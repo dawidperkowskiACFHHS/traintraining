@@ -112,7 +112,7 @@ export function orbitalDeck(): Town {
   for (const [x, y] of [
     [16, 29],
     [20, 29],
-    [17, 28],
+    [18, 28],
     [19, 28],
   ])
     fixture('chair', x, y);
@@ -149,7 +149,7 @@ export function orbitalDeck(): Town {
   fixture('locker', 43, 28);
   fixture('locker', 43, 29);
   fixture('rack', 37, 20, 1, 2);
-  fixture('toolboard', 38, 29);
+  fixture('toolboard', 38, 30);
   fixture('oxygen', 43, 23);
   // Five-cell concourse; its central walking line stays clear.
   fixture('seat', 25, 7);
@@ -168,7 +168,7 @@ export function orbitalDeck(): Town {
     { kind: 'crate' as const, x: 25.5, y: 15.5, hide: { x: 26.5, y: 15.5 } },
     { kind: 'crate' as const, x: 29.5, y: 21.5, hide: { x: 28.5, y: 21.5 } },
     { kind: 'crate' as const, x: 17.5, y: 19.5, hide: { x: 18.5, y: 19.5 } },
-    { kind: 'crate' as const, x: 37.5, y: 29.5, hide: { x: 38.5, y: 29.5 } },
+    { kind: 'crate' as const, x: 37.5, y: 29.5, hide: { x: 37.5, y: 30.5 } },
   ];
   for (const c of cover) {
     tiles[Math.floor(c.y) * width + Math.floor(c.x)] = 10;

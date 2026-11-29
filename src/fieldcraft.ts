@@ -213,7 +213,11 @@ export function nearbyFeatures(s: State, id = 0, range = 1.7) {
   return townFeatures(t)
     .filter((f) => f.kind !== 'salvage' || !s.training || !stationSupplySearched(s, f))
     .filter((f) => distance(a, f) <= range && lineOfSight(t, a, f))
-    .sort((a, b) => Number(!isHidingPlace(a.kind)) - Number(!isHidingPlace(b.kind)));
+    .sort(
+      (left, right) =>
+        Number(!isHidingPlace(left.kind)) - Number(!isHidingPlace(right.kind)) ||
+        distance(a, left) - distance(a, right),
+    );
 }
 export function crowdAt(s: State, actor: Actor) {
   if (insideBuilding(s.world.stations[actor.station].local, actor) !== null) return undefined;

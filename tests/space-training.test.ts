@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { orbitalDeck, trainingTerminal } from '../src/orbital-deck';
+import { orbitalDeck, trainingTerminal, ORBITAL_DECK_VERSION } from '../src/orbital-deck';
 import { pathfind, walkable, reachableTiles } from '../src/local';
 import { newGame, startRound, serialize, deserialize, tick, ask } from '../src/simulation';
 import { QUESTIONS } from '../src/questions';
@@ -35,10 +35,7 @@ describe('orbital adaptation of the travel game', () => {
       ...deck.cover!.map((c) => c.hide),
       ...deck.buildings.flatMap((b) => [b.door, b.interior]),
       trainingTerminal(deck),
-      { x: 20.5, y: 13.5 },
-      { x: 20.5, y: 18.5 },
-      { x: 18.5, y: 15.5 },
-      { x: 23.5, y: 15.5 },
+      ...deck.features!,
     ]) {
       expect(walkable(deck, target.x, target.y), JSON.stringify(target)).toBe(true);
       expect(pathfind(deck, deck.platform, target).length, JSON.stringify(target)).toBeGreaterThan(0);
@@ -49,7 +46,7 @@ describe('orbital adaptation of the travel game', () => {
         if (walkable(deck, x, y))
           expect(reachable[y * deck.width + x], 'isolated floor ' + x + ',' + y).toBe(1);
     expect(walkable(deck, 1, 1)).toBe(false);
-    expect(walkable(deck, 19, 14)).toBe(false);
+    expect(walkable(deck, 19, 13)).toBe(false);
     const terminal = trainingTerminal(deck);
     expect(walkable(deck, terminal.x, terminal.y - 1)).toBe(false);
   });
@@ -91,7 +88,7 @@ describe('orbital adaptation of the travel game', () => {
     s.actors[0].path = [{ x: 1, y: 1 }];
     expect(upgradeOrbitalDecks(s)).toBe(true);
     expect(s.training!.chapter).toBe(3);
-    expect(s.training!.deckVersion).toBe(2);
+    expect(s.training!.deckVersion).toBe(ORBITAL_DECK_VERSION);
     expect(s.time).toBe(time);
     expect(s.hand).toEqual(hand);
     expect(s.evidence).toBe(evidence);
@@ -99,7 +96,7 @@ describe('orbital adaptation of the travel game', () => {
     expect(s.actors[0].path).toEqual([]);
     expect(walkable(s.world.stations[0].local, s.actors[0].x, s.actors[0].y)).toBe(true);
     expect(upgradeOrbitalDecks(s)).toBe(false);
-    expect(deserialize(serialize(s)).training!.deckVersion).toBe(2);
+    expect(deserialize(serialize(s)).training!.deckVersion).toBe(ORBITAL_DECK_VERSION);
   });
   it('issues a real deck card at most once per assignment and round, retaining physical inventory', () => {
     const s = newGame('orbital-equipment', 20);

@@ -124,6 +124,11 @@ export class GameAudio {
     };
   }
   cue(kind: string) {
+    if (kind === 'salvage' || kind === 'craft') {
+      this.tone(kind === 'craft' ? 660 : 490, 0.08, 0.035, 0, 'triangle');
+      if (kind === 'craft') this.tone(880, 0.12, 0.035, 0.09, 'triangle');
+      return;
+    }
     if (kind === 'noise' || kind === 'sound-heard') {
       this.rustle(0.12, 700, 0.035);
       return;
@@ -270,10 +275,10 @@ export class GameAudio {
     }
     if (!quiet && c.currentTime > this.nextLocalSound) {
       this.nextLocalSound = c.currentTime + (local.cafe || local.crowd ? 2.6 : 8);
-      if(s.training){
-        this.rustle(1.1,220,0.035,this.localAmbience);
-        this.tone(110,1.4,0.035,0,'sine',this.localAmbience);
-        this.tone(880,0.045,0.025,.5,'square',this.localAmbience);
+      if (s.training) {
+        this.rustle(1.1, 220, 0.035, this.localAmbience);
+        this.tone(110, 1.4, 0.035, 0, 'sine', this.localAmbience);
+        this.tone(880, 0.045, 0.025, 0.5, 'square', this.localAmbience);
       } else if (local.cafe || local.crowd) {
         // A low conversational murmur, cups and chairs; no synthetic spoken words.
         this.rustle(0.65, local.cafe ? 900 : 650, 0.06, this.localAmbience);
