@@ -1,10 +1,50 @@
 # Verification and current limits
 
+## ORRBI station occupations · November 29, 2026
+
+The occupation update passes all **275 rules tests in 34 files** with `npm test -- --testTimeout=30000`. Seven added checks cover eight distinct jobs and reachable routines across all four deck layouts; actual movement and pressure-door clearance; closer equipment keeping its interaction; the eighth resident's conversation, speech event and save; expansion of older three-resident records while retaining memory; unchanged classic-town population; and security observations respecting hidden-information boundaries.
+
+Six targeted Edge scenarios pass together: the complete five-step station task with save/reload; Workshop/HUD/atlas presentation; the runtime crew atlas and enlarged training panel; all 1152 station-job sprite frames with eight distinct front views and binary alpha; and actual Security and Trader conversations with anchored bubbles and saved-role resumption. The cast sheet and live Operations/Cargo views were inspected at normal gameplay scale. Screenshots are `artifacts/orrbi-station-roles.png`, `artifacts/orrbi-security-station.png` and `artifacts/orrbi-trader-station.png`. Source frames remain 32×36, with four facings, twelve poses and three frames per pose. Existing player accessories and Mira/Kit artwork are retained.
+
+The production type check/build passes and bundles the new local station-role PNG. Residents have role-specific work, errands and breaks; job labels appear nearby and Talk names the job. Security remains a local non-scoring resident. The update does not add a trading economy, combat, or extra seeker powers. The full browser suite, a new Windows package and human role-recognition playtesting were not run for this occupation update.
+
+## Station repair and physical field practice · November 29, 2026
+
+The final rules run passes **268 tests in 33 files** with `npm test -- --testTimeout=30000`. The production build and TypeScript check pass; the offline release contains 124 files. An earlier run under concurrent browser/build load passed 267 tests and exceeded the five-second limit in the complete-match card-conservation test. The clean final run passes that test and the full suite together; it does not change match rules to satisfy a timing threshold.
+
+Fourteen distinct targeted Edge browser scenarios pass across the focused runs: the 14-prop/crew reference sheet; 864 crew frames and matching portraits; restriction recovery, complete question wording, actual pressure-door crossing and saved-role separation; salvage, assembly and the shared hatch; physical five-step field practice with a halfway save/reload and terminal verification; the workshop/HUD/atlas; runtime crew-source pixels and enlarged training text; direct clue delivery and truthful hider replies; and both legacy hiding-phase and search-phase campaign progression with consumed supplies. Older assignments explicitly carry their onboarding forward. Fresh Story assignments require actual collection, assembly, a shared walkable passage and physical verification.
+
+Rendered Workshop views at 1440×900 and 1280×800, the Star atlas, and the field-practice panel at 880×700 with 140% text were inspected. The compact object prompt clears its workbench and the crew; atlas crew markers clear nearby destination labels. Current evidence is `artifacts/station-workshop-updated.png`, `station-workshop-compact.png`, `station-atlas-updated.png`, `station-practice-enlarged.png`, `station-field-verification.png` and `artifacts/academy-quality/asset-sheet.png`.
+
+Rules checks cover connected walkable floor in all four compact layouts, reachable interaction approaches, real equipment effects and cooldowns, saved machine/repair state, untimed onboarding, shared hatch state, truthful equipment rewards/card conservation, per-role records and earlier deck/save migration. The crew PNG in the production bundle is byte-identical to its authored source. Asset credits and per-file licenses remain bundled. The entire browser suite, a new Windows package, physical-controller hardware and human pacing/enjoyment tests were not run for this station repair.
+
+## Academy handheld windows · November 29, 2026
+
+The approved pause-menu treatment now extends across ordinary game windows, training terminals, settings, notebooks, help, team commands, nearby interactions, deck tools, cards and protected rewards. The focused popup sweep checks the actual rendered background, foreground contrast and viewport bounds; enlarged reward/card decisions are checked at 880×700 with 140% text. The sweep caught and corrected dark Settings values and low-contrast help-step numbers. Screenshots are under `artifacts/academy-windows/`.
+
+Network selection and focused SVG nodes survive live ETA updates. The new atlas uses an original pixel-space environment and actual seeded service corridors with hub detours, while existing saved networks and journeys remain intact. Fifteen focused network/door/map-marker rules checks and thirty-two Academy compatibility/mechanics checks pass. Door coverage includes human seekers walking during head start. Atlas camera and focus browser checks pass; other captures under `artifacts/handheld/` cover the visible minimap and separated lower HUD rows. Current deck-version and equipment-feature save validation were synchronized with their runtime definitions.
+
+The earlier broad browser/rules attempts encountered concurrent deck revisions, stale label assumptions and resource-contention timeouts. Those attempts are not recorded as clean full-suite passes. The previous frame-time trace below predates this interface pass and is not a new performance measurement.
+
+Validation completed: the production build/type check passes and prepares 124 offline files. The full rules run passed 267 of 268 checks; its world-generation matrix exceeded a fixed 15-second allowance under concurrent machine load. After increasing that matrix allowance to 30 seconds, its isolated retry passed in 26.4 seconds, giving 268 distinct passing rules checks across the run and retry. The ordinary popup sweep, enlarged dark-card decisions, atlas selection/focus and quiet lower-HUD checks pass. Card badges, Settings values and help-step numbers retain measured readable contrast. The final evidence/hover check passes with ordinary guidance present: clues and equipment occupy separate layout rows, and hover effects do not change the tooltip containing block.
+
+## Academy readability pass · November 29, 2026
+
+The full deterministic suite passes 251 checks. The production build type-checks and prepares 122 offline files. Focused browser coverage exercises restriction recovery and expiry, complete orbital question wording, truthful clue delivery, crossing a pressure door, saved-role separation, enlarged text, map privacy, shuttle tools and customization. Rendering evidence is under `artifacts/academy-quality/` and `artifacts/orbital-upgrade/`; the furnishing reference sheet compares twelve prop categories with the same crew scale.
+
+ORRBI's new shell, broad side face and alternating foot contacts were inspected in rendered frames and in the deck. Foreground wall and door fading affects art only. Navigation checks cover all four deck variants and every field interaction approach. Canonical clue answers and exclusions remain unchanged; docking-sector paint now makes the renamed photo categories visible in the world.
+
+A short headless Edge walking/network capture recorded 252 frames: median 16.7 ms, p95 16.8 ms, p99 49.9 ms and maximum 149.9 ms. It included two frames over 50 ms and long tasks of 94 and 67 ms. CPU and timeline traces are retained beside `current-frames.json`. Local model requests were disabled for this controlled run. This does not establish performance with a live model or replace human checks of walking feel, navigation comprehension and physical controller use.
+
 ## Unified region map
 
-The Journey, Plan, Times and Station tabs are replaced by one station overview. First-service, route and departure-time choices, the complete itinerary, booking action, all service types in the selected station's departure list, clue status, landmark, clue-first comparison, forecasts and editable notes are rendered together. Compact screens retain the same content and can scroll vertically; no map-choice dropdown or disclosure is required.
+The region map now gives most space to the network diagram, with a shallow planning strip underneath and a narrow station sidebar. First-service, route and departure-time choices, the complete itinerary, booking action, all departures, clue status, landmark, clue-first comparison, forecasts and editable notes remain available together. There are no Journey/Plan/Times/Station tabs or map-choice dropdowns. Timetable rows combine service pictograms, destination, departure wait/frequency and ride duration; names remain accessible and available on hover.
 
-Thirteen focused Edge browser scenarios pass, including actual selected-route booking, saved notes, complete departure counts, controller/history controls, investigation/recharge and round-ending regressions. Desktop and 880×700 captures under artifacts/unified-map/ were visually reviewed. The production type check/build, Windows packaging and packaged compressed-loading, offline/save/preferences checks pass. Existing saves and route rules are preserved.
+The density regression checks current, busiest and distant stations in a 40-station world at 1836×1000, 1280×800 and 880×700, all at 140% text. It asserts both axes fit, every connection is listed, and no departure row, itinerary step, button or notes field lies outside the window. The ordinary 20-station scenario additionally verifies note saving, changed departure preferences and actual booking. Screenshots in artifacts/unified-map/ show the map as the main surface; supported compact views no longer rely on scrolling or hidden overflow to conceal content.
+
+Thirteen focused Edge browser scenarios pass for the map refinement, including actual selected-route booking, saved notes, complete departure counts, the enlarged-text density matrix, controller/history controls, investigation/recharge and round-ending regressions. The three map scenarios also pass after the final large-screen typography adjustment. Desktop and 880×700 captures under artifacts/unified-map/ were visually reviewed. The production type check/build and Windows packaging pass. Packaged compressed-loading, offline/save/preferences checks passed before this layout refinement and were not repeated for these interface-only changes. Existing saves and route rules are preserved.
+
+The readability pass redraws bullet-train and walking SVG pictograms, enlarges departure pictograms, labels candidate status and landmarks explicitly, and removes the visible generic title/pause header. The dialog width follows the diagram's aspect ratio and available height, reducing letterboxing while preserving every station and undistorted text. Default-size station details are checked at a minimum of 12px; large-screen timetable names and values use 16px. The header-free and no-overflow assertions also pass at enlarged text. Current captures include readability-1848.png and transport-icons.png under artifacts/unified-map/.
 
 ## Performance refinement
 
@@ -28,13 +68,11 @@ The production type check/build and Windows packaging pass. Packaged verificatio
 
 The production type check/build passes, with the final CSS bundle rebuilt and offline assets regenerated. The HUD layout browser scenario passes at 1848×1000, 1280×800 and 880×700 with enlarged text. The focused wardrobe regression passes at 880×700 and 140% text: player status, contextual action and objective are inside the viewport, do not intersect, and both status and feedback use game-window.svg. The rendered wardrobe-consistent.png and world-actions.png captures were inspected. World actions share a single pale surface and readable plum text; hand-count and object-detail contrast were corrected. Duplicate actionable canvas labels were removed, and condition/context/objective spacing uses measured heights. No gameplay rules changed in this refinement. The complete browser suite and Windows packaging were not rerun.
 
-
 ## Player route planning
 
 The production build/type check passes. The rules suite passed 192 checks across twenty files; after adding half-speed support, sixteen targeted route/transport/readability checks pass, including a new half-speed save round trip (five new planner tests in total). Three targeted browser scenarios pass across the focused runs: the existing enlarged-text menu matrix, service information, and the new Plan selectors/booking flow. The final Plan and selected Journey both fit at 880×700 with 140% text without scrolling, clipping or controls outside their window. The final route-planning capture under artifacts/transit/route-planning.png was visually reviewed.
 
 Tests cover two-second versus eight-second interchange costs, same-line continuity, bus avoidance, delayed departure thresholds, deterministic cancelled departures being unavailable, persistence/validation of booking preferences and identical party journeys. Map paths use the selected plan. Existing autonomous NPC planning retains its previous earliest-arrival policy. Service incidents and cancellations are seeded and reflected in live routing; percentages estimate incident-free travel using independent per-leg rates, not the probability of making a particular connection. This pass does not introduce hidden new random incidents after booking or establish human pacing/balance. The full browser suite and Windows packaging were not rerun.
-
 
 ## Menu and transit refinement
 
@@ -60,7 +98,7 @@ An earlier release validation covered **50 regular scenarios and two opt-in live
 
 | Area                     | What is checked                                                                                                                                             |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Human decisions          | Six truthful field tools, keyboard/controller preparation, sending and rewards; player-approved questions; photo and spatial evidence                                        |
+| Human decisions          | Six truthful field tools, keyboard/controller preparation, sending and rewards; player-approved questions; photo and spatial evidence                       |
 | Movement and stealth     | Keyboard, click-to-walk, analog input, sprint, real cover, manual tag, roof fading and same-party travel                                                    |
 | Clock and pacing         | NPC head-start skip, protected decision pause, running paperwork, actionable curse hold/completion, 1×/2×/4×/8× selection and saved speed                   |
 | World and travel         | All eight district families, route/exclusion map, reserved stopping service, boarding and moving train/bus/ferry/foot scenes; visible repair and resumption |
@@ -93,6 +131,10 @@ npm run release:windows builds the static bundle, offline cache, x64 .NET Framew
 The launcher serves bundled files on IPv4 loopback and opens installed Edge in an app window. The distribution requires 64-bit Windows, Edge and .NET Framework 4.8, and is unsigned. The substantial Phaser engine chunk is intentional; all runtime assets are bundled locally.
 
 ## Remaining manual gates
+
+After moving the town minimap left, all three minimap browser scenarios passed again against the production bundle. Bounds checks verify clearance from the location plaque, clock, objective, condition, prompts, notices and movement controls, including an artificially enlarged location plaque. The final 1848×1000, 1280×800 and 880×700 captures were inspected; canvas, heading and legend remain inside the frame. The Windows archive was refreshed with this bundle.
+
+The November 29 map presentation pass passed seven focused rules checks and eight distinct production-browser scenarios covering traveler identity, public and stale sightings, transit movement, separated sprite labels, readable journey details, booking, notes, and the town minimap. The production build and TypeScript check passed. Minimap coverage includes actual movement, room exits, transit/panel visibility, saved visibility preferences, frame containment and supported desktop sizes including 880×700 at 140% text. Screenshots are in `artifacts/map-markers/`, `artifacts/unified-map/` and `artifacts/town-minimap/`. These checks establish presentation and behavior, not human navigation comprehension.
 
 - Five observed human sessions, deduction comprehension, voluntary replay and actual wall-clock match duration; protocol in PLAYTEST.md.
 - A physical controller, disconnect/reconnect and focus/fullscreen transitions.

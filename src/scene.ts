@@ -143,7 +143,7 @@ export class TownScene extends Phaser.Scene {
             );
           }
     for (let id = 0; id < 3; id++)
-      for (const pose of ['idle', 'walk', 'interact'] as const)
+      for (const pose of ['idle', 'walk', 'interact', 'wait'] as const)
         for (let dir = 0; dir < 4; dir++)
           for (let frame = 0; frame < 3; frame++)
             this.textures.addCanvas(
@@ -173,7 +173,7 @@ export class TownScene extends Phaser.Scene {
       .setAlpha(0.28)
       .setDepth(9999)
       .setVisible(false);
-    this.resident = [3, 4, 5].map((id) => this.add.image(0, 0, `person-${id}-2-0`).setOrigin(0.5, 0.92));
+    this.resident = [0, 1, 2].map((id) => this.add.image(0, 0, `resident-${id}-idle-2-0`).setOrigin(0.5, 0.92));
     this.markers = this.add.graphics().setDepth(10000);
     this.life = new TownLife(this);
     const g = this.add.graphics();
@@ -462,7 +462,7 @@ export class TownScene extends Phaser.Scene {
         bounds.right > playerBounds.left + 4 &&
         bounds.top < playerBounds.bottom - 5 &&
         bounds.bottom > playerBounds.top + 5;
-      const target = overlap ? 0.35 : 1;
+      const target = overlap ? (a.hiding ? 0.7 : 0.35) : 1;
       sprite.setAlpha(
         s.settings.reducedMotion
           ? target
@@ -472,7 +472,7 @@ export class TownScene extends Phaser.Scene {
     }
     this.silhouette!.setTexture(player.texture.key)
       .setPosition(player.x, player.y)
-      .setVisible(occluded && player.visible);
+      .setVisible(occluded && player.visible && !a.hiding);
     this.resident.forEach((sprite, i) => {
       const resident = residentAt(s, i);
       const pose =
@@ -493,9 +493,30 @@ export class TownScene extends Phaser.Scene {
     const crowdPoints = crowds
       .flatMap((f) =>
         Array.from({ length: 5 }, (_, i) => {
-          const angle = (i * Math.PI * 2) / 5,
-            sway = s.settings.reducedMotion ? 0 : Math.sin(s.time * 0.7 + i) * 0.12;
-          return { x: f.x + Math.cos(angle) * (1.4 + sway), y: f.y + Math.sin(angle) * (1.4 + sway) };
+          const offsets = [
+            [-2.1, -0.6],
+            [0.5, -2.2],
+            [2.2, 0.8],
+            [-1.4, 2],
+            [0.4, 0.7],
+          ];
+          const [dx, dy] = offsets[i];
+          const home = { x: f.x + dx, y: f.y + dy };
+          const phase = s.settings.reducedMotion ? 0 : (s.time + i * 7) % 32;
+          const step = phase < 3 ? phase / 3 : phase < 16 ? 1 : phase < 19 ? 1 - (phase - 16) / 3 : 0;
+          const target = { x: home.x + (i % 2 ? 0 : 0.65), y: home.y + (i % 2 ? 0.65 : 0) };
+          const canPace = walkable(t, target.x, target.y) && lineOfSight(t, home, target);
+          return {
+            x: home.x + (canPace ? (target.x - home.x) * step : 0),
+            y: home.y + (canPace ? (target.y - home.y) * step : 0),
+            dir: i % 4,
+            pose:
+              canPace && (phase < 3 || (phase >= 16 && phase < 19)) && !s.settings.reducedMotion
+                ? 'walk'
+                : i % 2
+                  ? 'interact'
+                  : 'wait',
+          };
         }),
       )
       .filter((p) => walkable(t, p.x, p.y) && distance(p, a) > 0.6);
@@ -506,7 +527,10 @@ export class TownScene extends Phaser.Scene {
       sprite.setVisible(!!p);
       if (p)
         sprite
-          .setTexture(`resident-${i % 3}-idle-2-0`)
+          .setTexture(
+            `resident-${i % 3}-${p.pose}-${p.dir}-${poseFrame(p.pose as 'walk' | 'interact' | 'wait', s.time + i, s.settings.reducedMotion)}`,
+          )
+          .setScale(i % 3 === 0 ? 0.94 : 0.88)
           .setPosition(p.x * 16, p.y * 16)
           .setDepth(p.y * 16 + 30);
     });
@@ -528,7 +552,9 @@ export class TownScene extends Phaser.Scene {
       const f = sign.getData('fieldFeature');
       if (f) {
         const ready = f.id === actionableFeature?.id;
-        sign.setVisible(!ready && f.id === closestFeature?.id && distance(a, f) < 3.2);
+        sign.setVisible(
+          !ready && f.id !== a.hidingPlace && f.id === closestFeature?.id && distance(a, f) < 3.2,
+        );
         sign.setText(
           ready
             ? `${s.settings.bindings.interact.replace('Key', '')} / A · ${fieldAction(s, f)} ${f.label.toLowerCase()}`
@@ -558,18 +584,24 @@ export class TownScene extends Phaser.Scene {
     this.markers!.clear();
     const research = s.investigation?.active;
     if (research?.actor === 0 && research.station === a.station) {
-      const site = investigationSites(s).find(p => p.id === research.site);
+      const site = investigationSites(s).find((p) => p.id === research.site);
       if (site) this.markers!.lineStyle(2, 0x40374d, 0.9).strokeCircle(site.x * 16, site.y * 16, 16);
     }
     const hint = searchHint(s);
-    if (hint && a.inside === null) this.markers!.lineStyle(2, 0x73546c, 0.8)
-      .strokeRoundedRect((hint.x - hint.radius / 2) * 16, (hint.y - hint.radius / 2) * 16, hint.radius * 16, hint.radius * 16, 8);
+    if (hint && a.inside === null)
+      this.markers!.lineStyle(2, 0x73546c, 0.8).strokeRoundedRect(
+        (hint.x - hint.radius / 2) * 16,
+        (hint.y - hint.radius / 2) * 16,
+        hint.radius * 16,
+        hint.radius * 16,
+        8,
+      );
     for (const f of townFeatures(t)) {
       if (f.building !== undefined && f.building !== a.inside && !['window', 'backdoor'].includes(f.kind))
         continue;
       if (f.kind === 'crowd') {
         this.markers!.lineStyle(1, 0xe9d8a6, 0.25).strokeEllipse(f.x * 16, f.y * 16, 70, 32);
-      } else if (distance(a, f) < 4) {
+      } else if (!a.hiding && distance(a, f) < 4) {
         const selected = f.id === actionableFeature?.id;
         this.markers!.lineStyle(
           selected ? 2 : 1,
@@ -581,6 +613,7 @@ export class TownScene extends Phaser.Scene {
     for (const noise of s.fieldcraft?.noises ?? []) {
       if (noise.station !== a.station || (noise.source !== 0 && !hearsNoise(s, a, noise))) continue;
       const age = (s.time - noise.at) / 6;
+      if (a.hiding && distance(a, noise) < 2) continue;
       this.markers!.lineStyle(
         1,
         noise.source === 0 && noise.decoy ? 0xebbc7c : 0xf4e2b3,
@@ -602,20 +635,19 @@ export class TownScene extends Phaser.Scene {
         this.markers!.lineBetween(x, y, x - 2, y + 7);
       }
     }
-    if (!inTransit(a, s.time)) {
+    if (!inTransit(a, s.time) && (s.settings.playerMarker ?? true) && !a.hiding) {
       this.markers!.lineStyle(1, 0xfff1bf, 0.8);
       this.markers!.strokeEllipse(a.x * 16, a.y * 16 + 1, 14, 6);
     }
-    const cover = s.hider === 0 ? coverAt(t, a) : null;
+    const cover =
+      s.hider === 0 ? (townFeatures(t).find((f) => f.id === a.hidingPlace) ?? coverAt(t, a)) : null;
     const stealth = stealthState(s),
       tagging = canTag(s);
     let status = '';
     if (!inTransit(a, s.time) && ['headstart', 'search'].includes(s.phase)) {
       if (s.hider === 0 && cover) {
-        this.markers!.lineStyle(2.5, 0x112a3a, 0.75);
-        this.markers!.strokeRoundedRect(cover.x * 16 - 9, cover.y * 16 - 9, 18, 18, 3);
-        this.markers!.lineStyle(1, stealth === 'spotted' ? 0xf0ad87 : 0xbee4d5, 0.85);
-        this.markers!.strokeRoundedRect(cover.x * 16 - 9, cover.y * 16 - 9, 18, 18, 3);
+        this.markers!.lineStyle(1.5, stealth === 'spotted' ? 0xf0ad87 : 0xf3f6e8, 0.9);
+        this.markers!.strokeEllipse(cover.x * 16, cover.y * 16 + 2, 22, 9);
       }
       if (tagging) {
         const hider = s.actors[s.hider];
@@ -632,7 +664,7 @@ export class TownScene extends Phaser.Scene {
                 ? s.settings.bindings.hide.replace('Key', '') + ' / X · COVER'
                 : '';
       if (stealth === 'tracked') status = 'HIDING SPOT SEEN · MOVE TO LOSE THEM';
-      else if (a.hidingPlace)
+      else if (a.hidingPlace && stealth !== 'spotted')
         status =
           'HIDDEN · ' +
           (townFeatures(t)
@@ -687,10 +719,6 @@ export class TownScene extends Phaser.Scene {
           this.markers!.fillCircle(x, y, 2);
         }
       }
-    if (s.hider === 0 && s.hideSpot) {
-      this.markers!.lineStyle(1, 0xf9edb9);
-      this.markers!.strokeCircle(s.hideSpot.x * 16, s.hideSpot.y * 16, 6);
-    }
     if (this.lastEvent > s.events.length) this.lastEvent = 0;
     if (s.events.length > this.lastEvent) {
       const events = s.events.slice(this.lastEvent);

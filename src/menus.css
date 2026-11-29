@@ -840,128 +840,6 @@ details[open] > summary::before {
   margin: 10px 0;
 }
 
-/* One station, one decision surface: planning and local information stay together. */
-#overlay[data-panel='map'] .map-paper { display: grid; grid-template-rows: minmax(120px, 1fr) auto auto; }
-#overlay .station-overview table.departure-list { display: table; width: 100%; border-collapse: collapse; table-layout: auto; font-size: 0.73rem; }
-#overlay .station-overview .departure-list th { text-align: left; padding: 5px 3px; color: #485d54; font-size: 0.66rem; font-weight: 600; border-bottom: 1px solid #b6baae; }
-#overlay .station-overview .departure-row td { display: table-cell; padding: 6px 3px; vertical-align: top; border-bottom: 1px solid #d3cdbb; }
-#overlay .station-overview .departure-row td + td { white-space: nowrap; font-variant-numeric: tabular-nums; }
-#overlay .station-overview .departure-row strong { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 0.76rem; line-height: 1.2; }
-#overlay .station-overview .departure-row strong svg { flex: none; }
-#overlay .station-overview .departure-row small { display: block; font-size: 0.66rem; line-height: 1.2; margin: 3px 0 0; }
-#overlay .station-overview .visible-choices { padding: 0; }
-#overlay .station-overview .visible-choices legend { padding: 0; margin: 0 0 5px; }
-#overlay .station-overview .visible-choices button { min-height: 32px; padding: 6px 4px; }
-#overlay .station-overview .route-options { gap: 10px; }
-#overlay[data-panel='map'] .map-clue { grid-row: auto; }
-#overlay[data-panel='map'] .map-paper:has(.map-clue) { grid-template-rows: auto minmax(120px, 1fr) auto auto; }
-#overlay[data-panel='map'] .map-side-notes { padding-top: 8px; }
-#overlay[data-panel='map'] .map-side-notes .annotation-label { margin-top: 8px; }
-#overlay[data-panel='map'] .station-overview .route-options { gap: 0; margin: 4px 0; }
-#overlay[data-panel='map'] .station-overview .visible-choices { margin: 4px 0; }
-#overlay[data-panel='map'] .station-detail > h3 { font-size: 1.3rem; margin: 0 0 3px; }
-#overlay[data-panel='map'] .station-overview { margin-top: 8px; }
-#overlay[data-panel='map'] .station-overview .landmark-note { margin-bottom: 10px; }
-#overlay[data-panel='map'] .map-side-notes .route-decision h4 { font-size: 0.8rem; margin: 0 0 4px; }
-#overlay[data-panel='map'] .map-side-notes .route-decision p { margin: 0 0 4px; }
-#overlay[data-panel='map'] .map-side-notes .route-decision { padding: 7px 0; margin: 0; }
-#overlay[data-panel='map'] .map-side-notes textarea { height: 38px; min-height: 38px; padding: 5px 7px; resize: none; }
-#overlay[data-panel='map'] .map-legend { gap: 4px 8px; font-size: 0.65rem; padding-top: 5px; }
-#overlay[data-panel='map'] .map-side-notes .annotation-label { font-size: 0.72rem; }
-#overlay[data-panel='map'] .map-side-notes .route-forecast { margin: 4px 0; font-size: 0.66rem; line-height: 1.25; }
-#overlay[data-panel='map'] .station-overview .departure-row td { padding: 4px 2px; }
-#overlay[data-panel='map'] .modal {
-  width: min(1480px, 100%);
-  overflow: hidden;
-}
-#overlay[data-panel='map'] .map-body {
-  grid-template-columns: minmax(280px, 0.9fr) minmax(520px, 1.2fr);
-  height: 100%;
-  overflow: visible;
-  align-items: stretch;
-}
-#overlay[data-panel='map'] .station-detail {
-  padding: 12px 18px 18px;
-  overflow: visible;
-}
-.station-overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 18px;
-  margin-top: 10px;
-}
-.map-side-notes {
-  padding-top: 14px;
-  font-size: 0.76rem;
-  line-height: 1.4;
-}
-#overlay .map-side-notes .route-decision {
-  margin-top: 0;
-}
-#overlay .map-side-notes .route-forecast {
-  font-size: 0.72rem;
-  margin: 6px 0;
-}
-#overlay .map-side-notes textarea {
-  min-height: 54px;
-  height: 54px;
-  font-size: 0.8rem;
-}
-#overlay .station-overview h4 {
-  font-size: 0.92rem;
-  margin: 0 0 10px;
-}
-#overlay .station-overview .route-options {
-  margin: 10px 0;
-}
-#overlay .station-overview .visible-choices {
-  margin: 8px 0;
-}
-#overlay .station-overview .route-stops {
-  margin: 10px 0;
-}
-#overlay .station-overview .departure-list {
-  max-height: none;
-  overflow: visible;
-}
-#overlay .station-overview .departure-row {
-  display: table-row;
-}
-#overlay .station-overview .landmark-note {
-  margin: 0 0 18px;
-  padding: 0;
-}
-#overlay .station-overview textarea {
-  min-height: 62px;
-  height: 62px;
-}
-@media (max-width: 1050px) {
-  #overlay[data-panel='map'] .map-body {
-    grid-template-columns: minmax(240px, 0.75fr) minmax(470px, 1.25fr);
-  }
-  #overlay[data-panel='map'] .station-detail {
-    padding: 10px 12px;
-  }
-  .station-overview {
-    gap: 14px;
-  }
-}
-@media (max-width: 760px) {
-  #overlay[data-panel='map'] .map-body {
-    grid-template-columns: 1fr;
-  }
-  #overlay[data-panel='map'] .map-paper {
-    height: 300px;
-  }
-  #overlay[data-panel='map'] .station-detail {
-    border-left: 0;
-  }
-}
-@media (max-width: 440px) {
-  .station-overview {
-    grid-template-columns: 1fr;
-  }
-}
 #overlay .station-detail .candidate-status {
   font-size: 0.7rem;
   line-height: 1.25;
@@ -1081,61 +959,231 @@ details[open] > summary::before {
   font-size: 0.8rem;
   line-height: 1.2;
 }
-#overlay .distilled-setup {
-  padding: 8px 20px 18px;
+#overlay[data-panel='new'] .modal {
+  width: min(1080px, calc(100vw - 40px));
 }
-#overlay .new-traveler {
-  margin-bottom: 10px;
-  gap: 12px;
+#overlay .journey-setup {
+  padding: 6px 24px 18px;
 }
-#overlay .new-traveler .player-portrait {
-  width: 36px;
-  height: 48px;
-}
-#overlay .new-traveler .text-button {
-  font-size: 0.8rem;
-}
-#overlay #new-form {
+#overlay .journey-setup #new-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 18px;
 }
-#overlay .setup-tabs {
-  margin: 0;
-}
-#overlay .setup-stage {
+#overlay .setup-section {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15px 20px;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
 }
-#overlay .setup-stage[hidden] {
-  display: none;
+#overlay .setup-section > .setup-choices {
+  grid-column: 2;
+  grid-row: 1;
 }
-#overlay .setup-stage label {
-  font-size: 0.82rem;
-}
-#overlay .setup-stage small {
-  font-size: 0.73rem;
-  line-height: 1.35;
-}
-#overlay .setup-world fieldset {
-  grid-column: 1/-1;
-}
-#overlay .setup-world fieldset .mode-option {
-  padding: 8px;
-  width: 50%;
-}
-#overlay .setup-world legend {
-  font-size: 0.82rem;
+#overlay .journey-setup h3,
+#overlay .setup-seed > label {
   margin: 0;
+  padding-top: 11px;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: #40374d;
 }
-#overlay .setup-world > button {
-  font-size: 0.76rem;
+#overlay .setup-choices {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+#overlay .setup-modes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#overlay .setup-formats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#overlay :is(.setup-difficulties, .setup-sizes) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#overlay .setup-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid #c0bec3;
+  border-radius: 2px;
+  background: #f9faf2;
+  cursor: pointer;
+}
+#overlay .setup-choice input {
+  appearance: auto;
+  accent-color: #594665;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  margin: 3px 0 0;
+  padding: 0;
+}
+#overlay .setup-choice strong {
+  display: block;
+  color: #40374d;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+#overlay .journey-setup small {
+  display: block;
+  margin-top: 6px;
+  color: #5d5465;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  font-weight: 400;
+}
+#overlay .setup-choice:hover {
+  background: #eef0e6;
+  border-color: #8d8097;
+}
+#overlay .setup-choice:has(input:checked) {
+  border-color: #786680;
+  background: #e5e4ed;
+}
+#overlay .setup-choice:has(input:checked) strong {
+  text-decoration: underline;
+}
+#overlay .setup-choice:has(input:focus-visible) {
+  outline: 2px solid #644b69;
+  outline-offset: 2px;
+}
+#overlay .setup-choice input:focus-visible {
+  outline: none;
+}
+#overlay .setup-guided-note {
+  margin: 0;
+  padding: 10px;
+  background: #e8ecdf;
+  font-size: 0.9rem;
+}
+#overlay .setup-fixed .setup-choice {
+  cursor: default;
+  background: #eeeee7;
+  border-color: #cccad0;
+}
+#overlay .setup-fixed .setup-choice strong {
+  color: #675e6c;
+}
+#overlay .setup-world-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #c8c7d1;
+}
+#overlay .setup-world-row h3,
+#overlay .setup-seed > label {
+  display: block;
+  padding: 0 0 8px;
+}
+#overlay .setup-sizes .setup-choice {
+  align-items: center;
+  padding: 9px 8px;
+}
+#overlay .setup-sizes input {
+  margin-top: 0;
+}
+#overlay .setup-sizes strong {
+  font-size: 0.82rem;
+}
+#overlay .setup-seed > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#overlay .setup-seed input {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
+#overlay .journey-setup .text-button {
+  font-size: 0.78rem;
+  line-height: 1.3;
+  text-underline-offset: 3px;
+}
+#overlay .setup-seed button {
+  flex: none;
+  max-width: 7ch;
+  min-height: 44px;
+  padding: 4px 0;
   text-align: left;
 }
-#overlay #new-form > .primary-button {
+#overlay .setup-footer {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding-top: 14px;
+  border-top: 1px solid #c8c7d1;
+}
+#overlay .setup-footer .new-traveler {
   margin: 0;
-  font-size: 0.85rem;
+  gap: 10px;
+}
+#overlay .setup-footer .player-portrait {
+  flex: none;
+  width: 30px;
+  height: 40px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#overlay .setup-footer .primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: 210px;
+  min-height: 48px;
+  margin: 0 0 0 auto;
+  font-size: 0.95rem;
+}
+#overlay .setup-footer .text-button {
+  min-height: 44px;
+  padding: 6px 0;
+  text-align: left;
+}
+@media (max-width: 1050px) {
+  #overlay .journey-setup {
+    padding: 2px 18px 16px;
+  }
+  #overlay .journey-setup #new-form {
+    gap: 10px;
+  }
+  #overlay .setup-section {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 12px;
+  }
+  #overlay .setup-modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #overlay .setup-choice {
+    padding: 6px;
+  }
+  #overlay .journey-setup small {
+    margin-top: 4px;
+  }
+  #overlay .setup-world-row {
+    gap: 16px;
+    padding-top: 12px;
+  }
+  #overlay .setup-footer {
+    gap: 14px;
+    padding-top: 12px;
+  }
+  #overlay .setup-footer .primary-button {
+    min-width: 190px;
+  }
 }
 #overlay[data-panel='credits'] .modal {
   width: min(1000px, calc(100vw - 40px));

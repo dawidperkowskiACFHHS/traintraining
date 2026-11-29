@@ -1003,7 +1003,7 @@ export function photoData(st: Station, x: number, y: number, subject: string, re
   const orbital = isOrbitalDeck(st.local),
     scale = orbital ? 2 : 1;
   const source = orbital
-      ? stationPhotoCanvas(st.local, st.id)
+      ? stationPhotoCanvas(st.local, st.id, st.roof)
       : townCanvas(st, subject === 'position' ? insideBuilding(st.local, { x, y }) : null, true),
     out = document.createElement('canvas');
   out.width = 288;

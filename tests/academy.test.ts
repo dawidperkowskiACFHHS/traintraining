@@ -34,6 +34,8 @@ describe('Academy learning contract', () => {
       if (i < a.questions.length - 1) a.answered = false;
     }
     expect(finishAssessment(p, a)).toBe(true);
+    expect(unlocked(p, 'seeker', 1)).toBe(false);
+    p.fieldPractice!.seeker = { at: '2026-11-29T12:00:00Z' };
     expect(unlocked(p, 'seeker', 1)).toBe(true);
     expect(unlocked(p, 'hider', 1)).toBe(false);
     expect(qualified(p)).toBe(false);
@@ -60,6 +62,7 @@ describe('Academy learning contract', () => {
     for (const track of Object.keys(TRACKS) as (keyof typeof TRACKS)[]) {
       const p = freshProgress();
       p.track = track;
+      p.fieldPractice = { seeker: { at: '2026-11-29T12:00:00Z' }, hider: { at: '2026-11-29T12:00:00Z' } };
       for (const role of ['seeker', 'hider'] as const)
         for (const chapter of TRACKS[track].chapters) {
           expect(unlocked(p, role, chapter)).toBe(true);
@@ -108,5 +111,16 @@ describe('Academy learning contract', () => {
     expect(searchKnowledge('sponser vetting SVT')[0].text).toContain('SVT');
     expect(searchKnowledge('What is the moon made of?')).toEqual([]);
     expect(searchKnowledge('What is ORRbit?')[0].title).toBe('What is ORRbit?');
+  });
+  it('restores valid procedure work without carrying it into another role or chapter', () => {
+    const p = freshProgress();
+    p.practice = {
+      'seeker-5-practice': { step: 1, answer: null, hint: true },
+      'hider-5-practice': { step: 999, answer: null, hint: false },
+    };
+    const restored = readProgress(JSON.stringify(p));
+    expect(restored.practice?.['seeker-5-practice']).toEqual({ step: 1, answer: null, hint: true });
+    expect(restored.practice?.['hider-5-practice']).toBeUndefined();
+    expect(restored.practice?.['seeker-4-practice']).toBeUndefined();
   });
 });

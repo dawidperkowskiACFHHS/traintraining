@@ -11,6 +11,9 @@ export async function openMenu(page: Page) {
 }
 export async function menuAction(page: Page, action: string) {
   await openMenu(page);
+  const target = page.locator(`#overlay [data-action="${action}"]`).first();
+  if (!(await target.isVisible()) && (await page.locator('.pocket-more').isVisible()))
+    await page.locator('.pocket-more summary').click();
   await page.locator(`#overlay [data-action="${action}"]`).click();
 }
 export async function openLocalModelSettings(page: Page) {
@@ -24,6 +27,8 @@ export async function openLocalModelSettings(page: Page) {
 export const test = base.extend<{ isolateLocalModels: void }>({
   isolateLocalModels: [
     async ({ page }, use) => {
+      // Verification must not reload mid-scenario if a local preview rebuilds.
+      await page.routeWebSocket(/.*/, () => {});
       // Gameplay regressions never depend on a local model or consume its resources.
       await page.route('http://127.0.0.1:11434/**', (route) =>
         route.fulfill({

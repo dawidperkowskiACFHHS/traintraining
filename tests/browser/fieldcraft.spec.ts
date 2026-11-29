@@ -297,10 +297,11 @@ test('replay explains the largest clue and exposure, and timestamps navigate the
   s.time = 15;
   finishRound(s, 'Tagged by Mira');
   await load(page, s);
+  await page.getByText('Review this practice', { exact: true }).click();
   await page.locator('[data-action=replay]').click();
   await expect(page.locator('.capture-breakdown')).toContainText('A test clue');
   await expect(page.locator('.capture-breakdown')).toContainText('Seen beside the café window');
-  await page.locator('[data-action=replay-jump]').filter({ hasText: 'Seen beside' }).click();
+  await expect(page.locator('#replay-event')).toHaveAttribute('aria-valuetext', 'Seen beside the café window');
   await expect(page.locator('#replay-time')).toHaveValue('13');
   await page.screenshot({ path: 'artifacts/fieldcraft/replay-explanation.png' });
 });

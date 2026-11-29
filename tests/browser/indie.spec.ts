@@ -18,7 +18,6 @@ test('main menu flows into a fresh journey and customization returns to the menu
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('#time-tools')).toContainText('Head start');
   await menuAction(page, 'new-menu');
-  await page.getByRole('button', { name: 'New journey', exact: true }).click();
   expect(await page.locator('[name=seed]').inputValue()).not.toBe(first);
 });
 

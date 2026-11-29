@@ -101,7 +101,7 @@ test('map names service modes, exposes real departure frequency and compares rol
   await load(page, s);
   await page.keyboard.press('KeyM');
   await expect(page.locator('.departure-list')).toContainText('every');
-  await expect(page.locator('.departure-list')).toContainText('Bullet train');
+  await expect(page.locator('.departure-list [aria-label="Bullet train"]')).not.toHaveCount(0);
   await page.screenshot({ path: 'artifacts/transit/departures.png' });
   await page.locator('[data-action=map-tab][data-value=services]').click();
   await expect(page.locator('.transport-guide')).toContainText('traffic');
@@ -236,7 +236,6 @@ test('card, reward, answer and appearance views retain their complete decision a
   s.pending = { id: 'zone', origin: 0, previous: 0, askedBy: 1, changed: false };
   await load(page, s);
   expect(await fits(page), 'answer').toEqual({ outside: [], scroll: [], clipped: false, inViewport: true });
-  await page.locator('[data-action=prepare-answer]').click();
   expect(await fits(page), 'prepared answer').toEqual({
     outside: [],
     scroll: [],
@@ -272,11 +271,13 @@ test('setup, help, challenges, results and replay fit their purpose without pagi
   s.committed = 3;
   await load(page, s);
   await menuAction(page, 'new-menu');
-  await page.locator('[data-action=setup-journey]').click();
-  for (const tab of ['play', 'world']) {
-    await page.locator('[data-action=setup-tab][data-value=' + tab + ']').click();
-    expect(await fits(page), tab).toEqual({ outside: [], scroll: [], clipped: false, inViewport: true });
-  }
+  await expect(page.locator('#new-form select')).toHaveCount(0);
+  expect(await fits(page), 'journey setup').toEqual({
+    outside: [],
+    scroll: [],
+    clipped: false,
+    inViewport: true,
+  });
   await page.screenshot({ path: 'artifacts/transit/setup-distilled.png' });
   await load(page, s);
   await menuAction(page, 'challenges');
@@ -294,6 +295,7 @@ test('setup, help, challenges, results and replay fit their purpose without pagi
   finishRound(s, 'Time ran out.');
   await load(page, s);
   expect(await fits(page), 'results').toEqual({ outside: [], scroll: [], clipped: false, inViewport: true });
+  await page.getByText('Review this practice', { exact: true }).click();
   await page.locator('[data-action=replay]').click();
   expect(await fits(page), 'replay').toEqual({ outside: [], scroll: [], clipped: false, inViewport: true });
   await page.screenshot({ path: 'artifacts/transit/replay-distilled.png' });
@@ -307,9 +309,10 @@ test('route planning compares departure choices and books without changing views
   await load(page, s);
   await page.keyboard.press('KeyM');
   await page.locator('.station-node[data-index="39"]').click();
+  await page.locator('[data-disclosure=route-options] > summary').click();
   await page.locator('[data-action=route-strategy][data-value=buffered]').click();
   await page.locator('[data-action=route-delay][data-value="60"]').click();
-  await expect(page.locator('.map-body')).toContainText('Estimated incident-free');
+  await expect(page.locator('.map-body')).toContainText('incident-free estimate');
   await expect(page.locator('[data-action=route-delay][data-value="60"]')).toHaveAttribute(
     'aria-pressed',
     'true',

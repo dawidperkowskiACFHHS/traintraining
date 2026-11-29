@@ -1,0 +1,349 @@
+/* Field decisions use the same plum, ivory and sage as the pixel towns. */
+.hiding-pressure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px;
+  max-width: 360px;
+  background: #40374d;
+  color: #f3f6e8;
+  border: 1px solid #c8c7d1;
+  border-left: 4px solid #94b9a1;
+  text-align: left;
+}
+.hiding-pressure strong,
+.hiding-pressure small {
+  display: block;
+}
+.hiding-pressure strong {
+  font:
+    600 calc(14px * var(--text-scale)) / 1.25 Atkinson,
+    sans-serif;
+}
+.hiding-pressure small {
+  margin-top: 3px;
+  font-size: calc(12px * var(--text-scale));
+  color: #d6dfcf;
+}
+.danger-symbol {
+  font-size: 21px;
+  font-weight: 800;
+  min-width: 17px;
+  text-align: center;
+}
+.hiding-pressure[data-danger='district'] {
+  border-left-color: #d8c49b;
+}
+.hiding-pressure[data-danger='audible'] {
+  border-left: 5px double #f6d47b;
+}
+.hiding-pressure[data-danger='checking'] {
+  border-left: 5px dashed #f6d47b;
+}
+.hiding-pressure:is([data-danger='spotted'], [data-danger='tracked']) {
+  background: #653e42;
+  border: 2px solid #f0ad87;
+}
+body:not(.space-mode)[data-fast-forward='true'] .journey-clock {
+  outline: 2px solid #f6d47b;
+  outline-offset: 4px;
+}
+body:not(.space-mode)[data-fast-forward='true'] .clock-label > span {
+  color: #f6d47b;
+  font-weight: 800;
+}
+.hand-readiness,
+.hand-expand-label {
+  font-size: 12px;
+}
+.hand-expand-label {
+  font-weight: 700;
+}
+body:not(.space-mode) #hand-heading {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+}
+body:not(.space-mode) .travel-card img,
+body:not(.space-mode) .large-card-art {
+  image-rendering: pixelated;
+  object-fit: contain;
+  background: #d5dfcb;
+}
+#overlay .card-rule-sections {
+  margin: 10px 0;
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.3;
+}
+.card-rule-sections > div {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr);
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid #c8c7d1;
+}
+.card-rule-sections dt {
+  font-weight: 700;
+}
+.card-rule-sections dd {
+  margin: 0;
+}
+.full-card-rules {
+  margin: 8px 0;
+  font-size: calc(14px * var(--text-scale));
+}
+:is(.card-rules, .reward-detail):has(.full-card-rules[open]) > .card-rule-sections {
+  display: none;
+}
+#overlay[data-panel='card'] .large-card-art {
+  width: min(26vw, 230px);
+  align-self: center;
+}
+#overlay[data-panel='reward'] .modal {
+  height: min(640px, calc(100dvh - 32px));
+}
+#overlay[data-panel='reaction'] .modal {
+  width: min(780px, calc(100vw - 32px));
+}
+#overlay[data-panel='reaction'] .answer-device {
+  max-width: 270px;
+}
+#overlay[data-panel='reaction'] .answer-preparation {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+}
+.investigation-restriction {
+  color: #fff2cf;
+  border-left: 5px solid #f6d47b;
+}
+#overlay .investigation-restriction :is(h3, p) {
+  color: #fff2cf;
+}
+#overlay .investigation-restriction .text-button {
+  color: #fff2cf;
+  text-decoration: underline;
+}
+#overlay .investigation-restriction .primary-button {
+  color: #40374d;
+  background: #ffe1a0;
+}
+.question-families {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 12px 0;
+}
+#overlay .question-families button {
+  font-size: calc(12px * var(--text-scale));
+  padding: 7px 4px;
+  min-height: 36px;
+  border: 1px solid #b5acb7;
+  background: #fcfbf6;
+  color: #40374d;
+}
+#overlay .question-families [aria-pressed='true'] {
+  background: #40374d;
+  color: #f3f6e8;
+  box-shadow: inset 0 -3px #94b9a1;
+}
+.family-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+#overlay .unified-investigation:not(.orbital-investigation) .question-effect {
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.3;
+}
+#overlay[data-panel='questions'] .unified-investigation:not(.orbital-investigation) {
+  padding-bottom: 8px;
+}
+#overlay .family-questions .visible-question {
+  max-width: none;
+  min-width: 45px;
+}
+.radio-action {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
+}
+.investigation-evidence {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid #c8c7d1;
+  font-size: calc(13px * var(--text-scale));
+}
+.hiding-plan-body {
+  padding: 8px 20px 18px;
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.3;
+}
+#overlay .hiding-plan-body h3 {
+  margin: 0 0 5px;
+  font-size: calc(16px * var(--text-scale));
+}
+.hiding-plan-body p {
+  margin: 5px 0 9px;
+}
+.hiding-plan-body section {
+  margin-top: 14px;
+}
+.hiding-plan-status {
+  padding: 10px;
+  border-left: 4px solid #669b99;
+  background: #e7e9df;
+}
+.hiding-plan-status:is([data-danger='spotted'], [data-danger='tracked'], [data-danger='checking']) {
+  border-left-color: #9b514e;
+  background: #f1dfd1;
+}
+.hiding-card-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+#overlay .hiding-card-options button {
+  text-align: left;
+  padding: 6px 8px;
+  font-size: calc(12px * var(--text-scale));
+  border: 1px solid #b5acb7;
+  background: #fcfbf6;
+}
+.hiding-card-options small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+}
+.hiding-routes,
+.hiding-plan-footer {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hiding-plan-footer {
+  margin: 12px 0 7px;
+  justify-content: space-between;
+  align-items: center;
+}
+#overlay .hiding-routes button {
+  flex: 1;
+  padding: 8px;
+  font-size: calc(13px * var(--text-scale));
+  border: 1px solid #b5acb7;
+  background: #e7e9df;
+}
+.escape-readiness {
+  font-size: calc(12px * var(--text-scale));
+}
+.capture-banner .capture-cause {
+  max-width: 420px;
+  font:
+    500 16px/1.4 Atkinson,
+    sans-serif;
+}
+.capture-recap {
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: #e7e9df;
+  color: #40374d;
+}
+#overlay .capture-recap h3 {
+  font-size: 1rem;
+  margin: 0 0 5px;
+}
+.capture-recap ol {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.capture-recap li {
+  display: flex;
+  gap: 10px;
+  font-size: calc(13px * var(--text-scale));
+  margin: 5px 0;
+}
+.capture-recap time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.regional-map:has(.selected-connection) .metro-connection:not(.selected-connection) {
+  opacity: 0.4;
+}
+.regional-map .selected-connection {
+  opacity: 1;
+}
+.regional-map .map-feature text {
+  fill: #61705c;
+  font-size: 8px;
+  font-weight: 400;
+}
+.regional-map .map-traveler-tether {
+  stroke-width: 1;
+}
+body:not(.space-mode) .game-notice {
+  max-width: 370px;
+  font-size: 14px;
+  padding: 8px 12px;
+}
+@media (max-width: 1000px), (max-height: 760px) {
+  #overlay[data-panel='card'] .inspect-body:has(.category-choices) {
+    display: block;
+  }
+  #overlay[data-panel='card'] .inspect-body:has(.category-choices) .large-card-art {
+    display: none;
+  }
+  #overlay[data-panel='card'] .card-rules .cost-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+  }
+  #overlay[data-panel='card'] .cost-picker legend {
+    font-size: calc(13px * var(--text-scale));
+    margin-bottom: 4px;
+  }
+  #overlay[data-panel='card'] .cost-picker legend span {
+    display: inline;
+    margin-left: 8px;
+    font-size: inherit;
+  }
+  #overlay[data-panel='card'] .cost-picker button {
+    flex: 1;
+    min-width: 100px;
+  }
+  #overlay[data-panel='card'] .card-rules:has(.category-choices) .card-rule-sections > div {
+    grid-template-columns: 130px minmax(0, 1fr);
+  }
+  #overlay .hiding-plan-body {
+    padding: 6px 16px 12px;
+    font-size: calc(12px * var(--text-scale));
+  }
+  .hiding-plan-body section {
+    margin-top: 9px;
+  }
+  #overlay .hiding-plan-body h3 {
+    font-size: calc(14px * var(--text-scale));
+  }
+  #overlay .hiding-card-options button {
+    font-size: calc(11px * var(--text-scale));
+    padding: 5px 7px;
+  }
+  #overlay .hiding-plan-body p {
+    margin-bottom: 6px;
+  }
+  #overlay .card-rule-sections {
+    font-size: calc(12px * var(--text-scale));
+  }
+  .card-rule-sections > div {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 8px;
+    padding: 4px 0;
+  }
+  .hand-readiness {
+    display: none;
+  }
+}

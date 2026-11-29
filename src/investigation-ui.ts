@@ -73,7 +73,7 @@ export function routeDecisionMarkup(
   const delta = Math.max(0, Math.ceil(trip.after.at(-1)!.arrive - trip.direct.at(-1)!.arrive));
   if (compact)
     return `<button class="route-choice-link text-button" data-action="map-tab" data-value="plan">Clue first: ${delta ? `+${delta}s` : 'same arrival'} · compare departures</button>`;
-  return `<div class="route-decision"><h4>Leave now or get a clue?</h4><p>Clue first: ${delta ? `+${delta}s · later arrival` : 'same arrival'}${trip.missed ? ' · later departure' : ' · catches this service'}.</p><button class="text-button" data-action="research" data-value="${trip.site.id}" data-target="${target}">Check ${esc(trip.site.label.toLowerCase())} first</button></div>`;
+  return `<div class="route-decision"><h4>Leave now or get a clue?</h4><p>Clue first: ${delta ? `+${delta}s` : 'same arrival'}${trip.missed ? ' · later departure' : ''}.</p><button class="text-button" data-action="research" data-value="${trip.site.id}" data-target="${target}">Check ${esc(trip.site.label.toLowerCase())} first</button></div>`;
 }
 export function journeyLeadMarkup(s: State, esc: Escape) {
   const a = s.actors[0],

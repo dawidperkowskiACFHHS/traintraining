@@ -37,7 +37,7 @@ test('salvage, assembly and a saved two-way maintenance shortcut work through E 
       mimeType: 'application/json',
       buffer: Buffer.from(serialize(state)),
     });
-    await expect(page.locator('body')).toHaveClass(/space-ready/);
+    await expect(page.locator('body')).toHaveClass(/space-ready/, { timeout: 30000 });
     await page.waitForTimeout(300);
   };
   await loadAt('space-workbench');
@@ -45,7 +45,10 @@ test('salvage, assembly and a saved two-way maintenance shortcut work through E 
     page.getByRole('button', { name: 'Assemble kit workshop assembly bench', exact: true }),
   ).toBeVisible();
   await page.keyboard.press('KeyE');
-  await expect(page.locator('.station-pocket')).toHaveText('Alloy 0 · Wire 0 · Kits 0');
+  await expect(page.locator('.deck-tools [data-action=orbital-workshop]')).toHaveAttribute(
+    'title',
+    /Alloy 0 · Wire 0/,
+  );
   await save();
   for (const [id, label] of [
     ['space-alloy', 'cargo alloy bin'],
@@ -54,19 +57,22 @@ test('salvage, assembly and a saved two-way maintenance shortcut work through E 
     await loadAt(id);
     await expect(page.getByRole('button', { name: 'Collect ' + label, exact: true })).toBeVisible();
     await page.keyboard.press('KeyE');
-    await expect(page.locator('.station-pocket')).toContainText(id === 'space-alloy' ? 'Alloy 1' : 'Wire 1');
+    await expect(page.locator('.deck-tools [data-action=orbital-workshop]')).toHaveAttribute(
+      'title',
+      new RegExp(id === 'space-alloy' ? 'Alloy 1' : 'Wire 1'),
+    );
     await save();
   }
   await loadAt('space-workbench');
   await page.keyboard.press('KeyE');
-  await expect(page.locator('.station-pocket')).toHaveText('Alloy 0 · Wire 0 · Kits 1');
+  await expect(page.locator('.deck-tools [data-action=orbital-workshop] em')).toHaveText('1');
   await page.screenshot({ path: 'artifacts/station-workshop-crafting.png', animations: 'disabled' });
   await save();
   await loadAt('space-hatch-cargo');
   await expect(page.getByRole('button', { name: 'Bypass maintenance hatch', exact: true })).toBeVisible();
   await page.screenshot({ path: 'artifacts/station-hatch-closed.png', animations: 'disabled' });
   await page.keyboard.press('KeyE');
-  await expect(page.locator('.station-pocket')).toContainText('Kits 0');
+  await expect(page.locator('.deck-tools [data-action=orbital-workshop] em')).toHaveText('0');
   await page.waitForTimeout(1300);
   await save();
   expect(state.actors[0].inside).toBe(2);
@@ -85,6 +91,6 @@ test('salvage, assembly and a saved two-way maintenance shortcut work through E 
   expect(state.actors[0].inside).toBe(1);
   expect(state.training!.workshop!.kits).toBe(0);
   await page.setViewportSize({ width: 880, height: 700 });
-  await expect(page.locator('.station-pocket')).toBeInViewport();
+  await expect(page.locator('.deck-tools [data-action=orbital-workshop]')).toBeInViewport();
   expect(errors).toEqual([]);
 });

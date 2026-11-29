@@ -14,6 +14,8 @@ export function actorPose(s: State, actor: Actor, moving: boolean): CharacterPos
     .find((e) => e.actor === actor.id && s.time >= e.time && s.time - e.time < 0.85);
   if (event?.type === 'escape-route' && /window/i.test(event.text)) return 'squeeze';
   if (actor.inspection && !moving) return 'inspect';
+  if (!moving && event?.type === 'salvage') return 'rummage';
+  if (!moving && event?.type === 'craft') return 'interact';
   if (event?.type === 'hide-enter' && !s.settings.reducedMotion) return 'rummage';
   if (actor.hiding) {
     const entered = [...recent].reverse().find((e) => e.type === 'cover' && e.actor === actor.id);

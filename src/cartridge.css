@@ -642,7 +642,7 @@ h2,
 }
 #overlay[data-panel='reaction'] .modal {
   width: min(680px, calc(100vw - 56px));
-  max-height: calc(100vh - 150px);
+  max-height: calc(100dvh - 56px);
 }
 .answer-help .regional-map {
   max-height: 260px;

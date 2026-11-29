@@ -9,7 +9,7 @@ async function load(page: Page, state: ReturnType<typeof newGame>) {
     buffer: Buffer.from(serialize(state)),
   });
   await expect
-    .poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).world.seed, SAVE))
+    .poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null")?.world?.seed, SAVE))
     .toBe(state.world.seed);
 }
 async function save(page: Page) {
@@ -29,7 +29,7 @@ test('organic region, sprint inputs and physical hiding stay readable and functi
   await load(page, state);
   await page.keyboard.press('KeyM');
   await expect(page.locator('.station-node')).toHaveCount(40);
-  await expect(page.locator('.railway-route').first()).toHaveAttribute('d', /Q/);
+  await expect(page.locator('.railway-route').first()).toHaveAttribute('d', /M.*L/);
   await page.screenshot({ path: 'artifacts/organic-region-40.png', animations: 'disabled' });
   await page.keyboard.press('Escape');
   const start = await save(page);

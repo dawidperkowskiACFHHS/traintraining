@@ -60,6 +60,7 @@ test('map service and time buttons remain visible and book the chosen journey', 
   await load(page, s);
   await page.keyboard.press('KeyM');
   await page.locator('[data-action=select-station][data-index="12"]').click();
+  await page.locator('[data-disclosure=route-options] > summary').click();
   await page.locator('[data-action=route-first-kind][data-value=local]').click();
   await page.screenshot({ path: 'artifacts/direct-controls/map-service-buttons.png' });
   expect(await page.locator('.modal').evaluate((el) => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
@@ -72,7 +73,7 @@ test('map service and time buttons remain visible and book the chosen journey', 
   await page.screenshot({ path: 'artifacts/direct-controls/map-timing-buttons.png' });
   expect(await page.locator('.modal').evaluate((el) => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
   await page.locator('[data-action=select-station][data-index="0"]').click();
-  await expect(page.locator('.departure-list')).toContainText('Bullet train');
+  await expect(page.locator('.departure-list [aria-label="Bullet train"]')).not.toHaveCount(0);
   expect(await page.locator('.modal').evaluate((el) => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
   await page.locator('[data-action=select-station][data-index="12"]').click();
   await page.locator('[data-action=travel]').click();

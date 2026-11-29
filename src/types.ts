@@ -32,6 +32,7 @@ export interface Building {
   interior: Point;
 }
 export interface Town {
+  doors?: DeckDoor[];
   features?: TownFeature[];
   cover?: Cover[];
   width: number;
@@ -44,7 +45,18 @@ export interface Town {
   bridge: Point;
   bench: Point;
   scenic: Point;
-  props: { kind: string; x: number; y: number; w?: number; h?: number }[];
+  props: { kind: string; x: number; y: number; w?: number; h?: number; facing?: number }[];
+}
+export interface DeckDoor extends Point {
+  id: string;
+  axis: 'x' | 'y';
+  length: number;
+  kind: 'door' | 'airlock';
+  openness: number;
+  holdUntil: number;
+  locked?: boolean;
+  powered?: boolean;
+  blockedUntil?: number;
 }
 export type FeatureKind =
   | 'wardrobe'
@@ -60,6 +72,7 @@ export type FeatureKind =
   | 'corridor'
   | 'salvage'
   | 'workbench'
+  | 'equipment'
   | 'crowd';
 export interface TownFeature extends Point {
   id: string;
@@ -114,6 +127,7 @@ export interface Edge {
   line: number;
 }
 export interface World {
+  terminals?: number[];
   seed: string;
   stations: Station[];
   edges: Edge[];
@@ -147,6 +161,8 @@ export interface Resident extends Point {
   greeted?: number;
 }
 export interface Actor extends Point {
+  stamina?: number;
+  winded?: boolean;
   travelPlan?: import('./route-planner').TravelPlan;
   pursuit?: Point & { station: number; seenAt: number; until: number; witnessed?: boolean; feature?: string };
   hideLuckUntil?: number;
@@ -253,11 +269,16 @@ export interface RoundResult {
   evidence?: Evidence[];
 }
 export interface Settings {
+  playerMarker?: boolean;
+  townMinimap?: boolean;
+  stationZoom?: number;
   autoQuestions?: boolean;
   masterVolume?: number;
   musicVolume?: number;
   effectsVolume?: number;
   ambienceVolume?: number;
+  uiVolume?: number;
+  orrbiAccessory?: number;
   textScale: number;
   reducedMotion: boolean;
   panelPause: boolean;
@@ -286,6 +307,13 @@ export interface State {
     hint?: Point & { station: number; radius: number; until: number; label: string };
   };
   training?: {
+    fieldPractice?: {
+      role: 'seeker' | 'hider';
+      station: number;
+      round: number;
+      assembled?: boolean;
+      verified?: boolean;
+    };
     deckVersion?: number;
     mechanicsVersion?: 1;
     workshop?: { round: number; alloy: number; wire: number; kits: number; searched: string[] };

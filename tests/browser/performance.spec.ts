@@ -18,16 +18,21 @@ test('travel keeps buffers stable and preserves pixels across a fresh canvas', a
     ];
     await page.goto('/');
     await page.getByRole('button', { name: 'Close panel' }).first().click();
-    await page
-      .locator('#save-file')
-      .setInputFiles({
-        name: 'travel.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(serialize(s)),
-      });
+    await page.locator('#save-file').setInputFiles({
+      name: 'travel.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(serialize(s)),
+    });
     await expect(page.locator('#journey-view')).toBeVisible();
-    const pause = page.getByRole('button', { name: 'Pause', exact: true });
-    if (await pause.isVisible()) await pause.click();
+    if (kind === 'orbital') {
+      await expect(page.locator('body')).toHaveClass(/space-ready/, { timeout: 30000 });
+      if (!(await page.locator('.clock-label').innerText()).includes('PAUSED'))
+        await page.keyboard.press('Space');
+      await expect(page.locator('.clock-label')).toContainText('PAUSED');
+    } else {
+      const pause = page.getByRole('button', { name: 'Pause', exact: true });
+      if (await pause.isVisible()) await pause.click();
+    }
     await page.waitForTimeout(200);
     const result = await page.evaluate(async () => {
       const canvas = document.getElementById('journey-canvas') as HTMLCanvasElement;

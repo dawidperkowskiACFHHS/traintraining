@@ -4,8 +4,12 @@ import { inTransit } from './transit';
 import { walkable, lineOfSight, pathfind, reachableTiles, insideBuilding } from './local';
 import type { CharacterPose } from './art';
 import { CARDS } from './cards';
-import { perceivesActor } from './fieldcraft';
+import { perceivesActor, nearbyFeatures } from './fieldcraft';
 import { doorwayAt, roomBuilding } from './room-space';
+import { ORRBI_ROLES } from './orrbi-roles';
+import { isStationResident, stationRole, stationResidentActivities } from './station-residents';
+
+export const residentCount = (s: State) => (s.training ? ORRBI_ROLES.length : 3);
 const names = [
   'Nora',
   'Elio',
@@ -45,6 +49,8 @@ export function residentPositions(st: Station) {
 }
 /** Short work routines stay on reachable ground; dialogue uses these same positions. */
 export function residentActivity(st: Station, index: number, time: number) {
+  if (isStationResident(st))
+    return { ...stationResidentActivities(st, index)[0].point, dir: 2, pose: 'idle' as const };
   const home = residentPositions(st)[index];
   const options = [
     [1, 0],
@@ -74,7 +80,9 @@ export const residentClock = (time: number) => (8 + time / 120) % 24;
 export function residentIdentity(st: Station, index: number) {
   return {
     name: names[(hash(st.name) + index * 5) % names.length],
-    job: ['station porter', 'gardener', 'shopkeeper'][index],
+    job: isStationResident(st)
+      ? stationRole(st, index).label
+      : ['station porter', 'gardener', 'shopkeeper'][index],
   };
 }
 interface Activity {
@@ -86,6 +94,7 @@ interface Activity {
 }
 const activities = new WeakMap<Station, Activity[][]>();
 export function residentActivities(st: Station, index: number) {
+  if (isStationResident(st)) return stationResidentActivities(st, index);
   let list = activities.get(st);
   if (!list) {
     const t = st.local,
@@ -185,7 +194,7 @@ export function residentAt(s: State, index: number, station = s.actors[0].statio
   if (!record)
     return {
       ...residentActivity(s.world.stations[station], index, s.settings.reducedMotion ? 0 : s.time),
-      visible: true,
+      visible: !s.training,
       activity: 'work',
     };
   const pose: CharacterPose = record.path.length
@@ -209,7 +218,7 @@ const workRoutes = new WeakMap<Station, Map<string, Point[]>>();
 export function updateResidents(s: State, dt: number) {
   const station = s.world.stations[s.actors[0].station];
   const records = (s.residents ??= []);
-  for (let index = 0; index < 3; index++) {
+  for (let index = 0; index < residentCount(s); index++) {
     let person = records.find((r) => r.station === station.id && r.index === index);
     if (!person) {
       const p = residentActivity(station, index, s.time);
@@ -238,6 +247,15 @@ export function updateResidents(s: State, dt: number) {
       while (budget > 0 && person.path.length) {
         const target = person.path[0],
           d = distance(person, target);
+        const travel = Math.min(1, budget / (d || 1));
+        if (
+          !walkable(
+            station.local,
+            person.x + (target.x - person.x) * travel,
+            person.y + (target.y - person.y) * travel,
+          )
+        )
+          break;
         person.dir =
           Math.abs(target.x - person.x) > Math.abs(target.y - person.y)
             ? target.x > person.x
@@ -275,7 +293,7 @@ export function updateResidents(s: State, dt: number) {
       const sequence = ['work', 'errand', 'work', 'break', 'errand', 'work', 'lunch'];
       const suggested = person.advice && person.advice.until > s.time ? person.advice.activity : null;
       const id =
-        hour >= 18 || hour < 7
+        !s.training && (hour >= 18 || hour < 7)
           ? 'home'
           : hour >= 12 && hour < 13
             ? 'lunch'
@@ -307,14 +325,14 @@ export function residentView(s: State, index: number) {
   if (!record || record.indoors) return null;
   const hour = residentClock(s.time),
     choices = residentActivities(station, index).filter((a) =>
-      hour >= 18 || hour < 7 ? a.id === 'home' : a.id !== 'home',
+      !s.training && (hour >= 18 || hour < 7) ? a.id === 'home' : a.id !== 'home',
     );
   return {
     context: {
       role: 'resident',
       ...residentIdentity(station, index),
       district: station.name,
-      districtType: station.kind,
+      districtType: s.training ? 'orbital station' : station.kind,
       localHour: Math.floor(hour),
       currentActivity:
         residentActivities(station, index).find((a) => a.id === record.activity)?.label ?? 'Working',
@@ -385,7 +403,18 @@ export function acceptResidentReply(
 export function residentLine(s: State, index: number) {
   const st = s.world.stations[s.actors[0].station],
     name = names[(hash(st.name) + index * 5) % names.length],
-    role = ['station porter', 'gardener', 'shopkeeper'][index];
+    role = residentIdentity(st, index).job;
+  if (s.training) {
+    const person = s.residents?.find((r) => r.station === st.id && r.index === index);
+    const activity = person && residentActivities(st, index).find((a) => a.id === person.activity);
+    const reply =
+      person?.dialogue &&
+      (person.dialogueUntil ?? 0) > s.time &&
+      (person.dialogueActivity === person.activity || person.advice?.activity === person.dialogueActivity)
+        ? person.dialogue
+        : (activity?.line ?? stationRole(st, index).line);
+    return `${name}, ${role}: ${reply}`;
+  }
   const localColor = {
     city: 'I like the quiet courtyard between the tall blocks.',
     market: 'These stalls are a maze when the awnings go up.',
@@ -445,16 +474,33 @@ export function nearbyResident(s: State) {
   const actor = s.actors[0],
     station = s.world.stations[actor.station];
   if (inTransit(actor, s.time)) return null;
-  for (let index = 0; index < 3; index++) {
+  let nearest: {
+    index: number;
+    x: number;
+    y: number;
+    dir: number;
+    pose: CharacterPose;
+    visible: boolean;
+    activity: string;
+    name: string;
+    job: string;
+  } | null = null;
+  for (let index = 0; index < residentCount(s); index++) {
     const person = residentAt(s, index);
-    if (person.visible && distance(actor, person) < 2 && lineOfSight(station.local, actor, person))
-      return {
+    if (
+      person.visible &&
+      distance(actor, person) < 2 &&
+      (!nearest || distance(actor, person) < distance(actor, nearest)) &&
+      lineOfSight(station.local, actor, person)
+    )
+      nearest = {
         index,
         ...person,
-        name: names[(hash(station.name) + index * 5) % names.length],
+        ...residentIdentity(station, index),
       };
   }
-  return null;
+  const object = s.training && nearbyFeatures(s).find((f) => f.kind !== 'crowd');
+  return nearest && object && distance(actor, object) + 0.25 < distance(actor, nearest) ? null : nearest;
 }
 export function districtRead(st: Station) {
   const t = st.local;

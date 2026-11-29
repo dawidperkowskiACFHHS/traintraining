@@ -10,6 +10,10 @@ import { fieldInvestigation } from './investigation-rules';
 
 export const RADIO_CAPACITY = 2;
 export { fieldInvestigation } from './investigation-rules';
+export function investigationRestriction(s: State) {
+  const effect = s.effects.find((e) => e.slot === 'investigation' && [0, 1, 2, 6].includes(e.card));
+  return effect ? { effect, remaining: Math.max(0, Math.ceil(effect.until - s.time)) } : null;
+}
 export function teamCommandLabel(s: State, command: string) {
   if (!s.training) return command;
   return (

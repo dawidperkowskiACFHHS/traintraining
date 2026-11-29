@@ -4,6 +4,14 @@ Build: 1.1.0-rc.2. Scope: single-player Windows, keyboard/mouse and standard con
 
 ## Session 1: five new players
 
+### Normal-speed hiding turn
+
+Observe one complete hiding turn with a new player at **1×**. Include the departure, choosing cover, one truthful reply and card reward, a nearby inspection or chase, and the capture explanation or survival result. Do not coach. Record real seconds in four mutually exclusive categories: making a decision, waiting, reading, and recovering from unclear instructions. Record accelerated time separately if the player chooses it; repeat the concealed segment at 1× before drawing pacing conclusions.
+
+At each danger change, ask what the player believes is known: arrival in town, audible movement, checking nearby cover, witnessed entry, or direct sight. A sound must not be interpreted as verified sight. Ask whether to retain or spend a card, whether a reachable cover route is worth exposing movement, and which nearby exit is already open. After capture, ask the player to explain its cause using the recap and route review.
+
+Use an observation sheet with columns **timestamp / category / action or wait / information used / confusion or recovery**. Total each category and record the longest uninterrupted wait, number of purposeful plan changes, redundant clicks, and misunderstood warnings. Repeat at 880×700 with 140% text. Automated short-turn tests establish state transitions and layout; they do not establish enjoyment or replace this new-player session. Keep observations local unless the participant explicitly shares them.
+
 For the investigation/travel update, compare a new journey with a legacy save on a matched seed. Observe the first departure, radio calls used while stationary, field checks selected, and any plan changed after new evidence. Ask each player why they chose a bus/train, which departure a clue cost, and what they gave up. Extra walking alone is not success: retain the change only if players can explain a consequential choice and show less repetitive approval without more aimless waiting. Try a timed witness, a missed opportunity, a clue stop during a connection, and continuing onward after the clue. New field checks must be useful rather than mandatory tolls.
 
 In the final district, ask players to assign their partner a different route and explain why checked rooms can become occupied again. Test both hiding roles at the announced late-clue deadlines. Compare time to the next useful action, repetitive searches and perceived fairness. At timeout, check whether players understand who outlasted whom and where the hiding place was. Finally, ask a practice player to start a full journey without guidance. Recheck these decisions at 880×700, 140% text, reduced motion and with a physical controller. Automated checks do not establish enjoyment or human win rates.

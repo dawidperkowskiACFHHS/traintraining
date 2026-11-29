@@ -57,6 +57,17 @@ export function stationSupplySearched(s: State, feature: TownFeature) {
 export function stationWorkshopHint(s: State, feature: TownFeature) {
   const bag = stationWorkshop(s);
   if (!bag) return '';
+  if (feature.kind === 'equipment') {
+    if (feature.id === 'space-galley')
+      return 'Take a refreshment to recover sprint stamina. Available every 30 seconds.';
+    if (feature.id === 'space-repair')
+      return feature.open
+        ? 'Relay repaired. The completed assembly stays on the stand.'
+        : 'Fit the loose relay module and verify its indicator. Makes a short mechanical noise.';
+    return feature.open
+      ? 'Running: machinery masks nearby footsteps. Stop the cycle to restore quiet.'
+      : 'Start a noisy fabrication cycle. Nearby footsteps are masked; the initial sound can draw attention.';
+  }
   if (feature.kind === 'salvage')
     return stationSupplySearched(s, feature)
       ? 'Empty for this turn.'
@@ -241,6 +252,12 @@ export function noiseMask(s: State, a: Actor) {
     s.world.stations[a.station].local.buildings[insideBuilding(s.world.stations[a.station].local, a) ?? -1];
   return (
     (crowdAt(s, a) ? 3 : 0) +
+    (s.training &&
+    s.world.stations[a.station].local.features?.some(
+      (f) => f.id === 'space-fabricator' && f.open && distance(a, f) < 5,
+    )
+      ? 3
+      : 0) +
     (building?.kind === 'cafe' ? 2 : 0) +
     (passingTrain(s, a) ? 5 : 0) +
     (a.inside === null && weatherAt(s, a.station) === 'rain' ? 1 : 0)
@@ -490,6 +507,7 @@ export function useFeature(s: State, featureId: string, id = 0): string | null {
       a.sprinting = false;
       a.inspection = { feature: feature.id, progress: 0 };
       a.goal = 'inspecting';
+      emitNoise(s, id, 'Cover inspection', 4);
       fieldEvent(
         s,
         'inspection',
@@ -529,6 +547,35 @@ export function useFeature(s: State, featureId: string, id = 0): string | null {
   }
   const key = `${a.station}:${feature.id}`;
   if ((fieldState(s).cooldowns[key] ?? 0) > s.time) return 'Give that object a moment before using it again.';
+  if (feature.kind === 'equipment') {
+    if (!s.training || id !== 0) return 'This equipment is for the orbital player.';
+    if (feature.id === 'space-galley') {
+      a.stamina = 1;
+      a.winded = false;
+      fieldState(s).cooldowns[key] = s.time + 30;
+      fieldEvent(s, 'refreshment', 'Refreshment taken. Sprint stamina restored.', id);
+    } else if (feature.id === 'space-repair') {
+      if (feature.open) return 'This relay is already repaired.';
+      feature.open = true;
+      emitNoise(s, id, 'Relay module clicking into place', 4);
+      fieldEvent(s, 'repair', 'Relay fitted and checked. Its status lamp is steady cyan.', id);
+    } else {
+      feature.open = !feature.open;
+      emitNoise(s, id, feature.open ? 'Fabrication cycle starting' : 'Fabricator shutting down', 10, a, true);
+      fieldEvent(
+        s,
+        'equipment',
+        feature.open
+          ? 'Fabricator running. Nearby footsteps are masked; the startup can attract attention.'
+          : 'Fabricator stopped. Sound carries normally again.',
+        id,
+      );
+    }
+    a.path = [];
+    a.sprinting = false;
+    fieldState(s).revision++;
+    return null;
+  }
   if (feature.kind === 'salvage' || feature.kind === 'workbench') {
     if (!s.training || id !== 0) return 'This work station is for the orbital player.';
     const bag = stationWorkshop(s)!;
@@ -550,6 +597,7 @@ export function useFeature(s: State, featureId: string, id = 0): string | null {
       bag.alloy--;
       bag.wire--;
       bag.kits++;
+      if (s.training.fieldPractice?.station === a.station) s.training.fieldPractice.assembled = true;
       emitNoise(s, id, 'Assembly bench humming', 5);
       fieldEvent(
         s,

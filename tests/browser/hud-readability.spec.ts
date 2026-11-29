@@ -103,7 +103,7 @@ test('normal plus three fast-forward speeds are visible, selectable, saved and k
       mimeType: 'application/json',
       buffer: Buffer.from(serialize(s)),
     });
-  await expect(page.getByRole('group', { name: 'Game speed' }).getByRole('button')).toHaveCount(4);
+  await expect(page.getByRole('group', { name: 'Game speed' }).getByRole('button')).toHaveCount(5);
   for (const rate of [1, 2, 4, 8] as const) {
     await setSpeed(page, rate);
     await expect(page.locator(`.speed-rates [data-value="${rate}"]`)).toHaveAttribute('aria-pressed', 'true');

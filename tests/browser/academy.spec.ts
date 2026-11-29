@@ -7,6 +7,7 @@ import { prepareSpaceTraining } from '../../src/space-training';
 test('orbital mode uses the real walking game, industrial sprites and sourced field terminals', async ({
   page,
 }) => {
+  test.setTimeout(90000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(
@@ -25,7 +26,8 @@ test('orbital mode uses the real walking game, industrial sprites and sourced fi
   await expect(page.locator('body')).toHaveClass(/space-mode/);
   await expect(page.locator('body')).toHaveClass(/space-ready/);
   await expect(page.getByRole('button', { name: 'Begin search', exact: true })).toBeVisible();
-  await expect(page.locator('#objective')).toContainText('finding a hiding place');
+  await expect(page.locator('.pocket-phase')).toHaveText('Crew hiding');
+  await expect(page.locator('#objective')).toContainText('Mira is hiding');
   await page.screenshot({ path: 'artifacts/space-ready.png', animations: 'disabled' });
   await page.locator('[data-action=skip-headstart]').click();
   await page.waitForTimeout(1200);
@@ -61,6 +63,13 @@ test('orbital mode uses the real walking game, industrial sprites and sourced fi
     mimeType: 'application/json',
     buffer: Buffer.from(serialize(walking)),
   });
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('last-stop-space-training-v1')!).world.seed),
+    )
+    .toBe('space-walking-check');
+  await expect(page.locator('body')).toHaveClass(/space-ready/);
+  await expect(page.locator('.pocket-phase')).toHaveText('Search');
   await page.keyboard.down('KeyW');
   await page.waitForTimeout(500);
   await page.keyboard.up('KeyW');
@@ -68,17 +77,17 @@ test('orbital mode uses the real walking game, industrial sprites and sourced fi
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('last-stop-space-training-v1')!));
   expect(saved.training.mode).toBe('free');
   expect(saved.actors[0].y).not.toBe(saved.world.stations[saved.actors[0].station].local.platform.y);
-  await page.keyboard.press('Escape');
   await page.keyboard.press('KeyM');
   await expect(page.getByRole('dialog', { name: 'Region map' })).toBeVisible();
   await page.screenshot({ path: 'artifacts/space-transit-map.png', animations: 'disabled' });
-  expect((await page.locator('#overlay button').allTextContents()).join('')).not.toMatch(/[↗→←]/);
+  await page.locator('.atlas-view-more summary').click();
+  await expect(page.getByRole('button', { name: 'Pan network left', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await menuAction(page, 'new-menu');
   if (await page.getByRole('dialog', { name: 'New journey', exact: true }).isVisible())
     await page.keyboard.press('Escape');
   await page.locator('.title-screen [data-action=academy]').click();
-  await expect(page.locator('.ac-title-actions .ac-primary')).toHaveText('CONTINUE ASSIGNMENT');
+  await expect(page.locator('.ac-saved-assignment .ac-primary')).toContainText('CONTINUE ASSIGNMENT');
   await page.locator('[data-academy=exit]').click();
   await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
   await expect(page.locator('body')).not.toHaveClass(/space-mode/);
@@ -88,49 +97,73 @@ test('orbital mode uses the real walking game, industrial sprites and sourced fi
   expect(errors).toEqual([]);
 });
 
-test('story assessment records separate role mastery inside the playable station', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('.title-screen [data-action=academy]').click();
-  await page.locator('[data-academy=story]').click();
-  await page.keyboard.press('F1');
-  await page.locator('[data-academy=test]').click();
-  const a = createAssessment(freshProgress(), 'seeker', 0);
-  for (const q of a.questions) {
-    await page.locator('.ac-answers button').filter({ hasText: q.correct }).click();
-    await page.locator('[data-academy=test-next]').click();
-  }
-  await expect(page.locator('.ac-console')).toContainText('Independent mastery recorded');
-  await page.locator('[data-academy=next-chapter]').click();
-  await expect(page.locator('.ac-console h2')).toHaveText('Your Role, Your Tools');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#space-learning-objective')).toHaveAttribute(
-    'aria-label',
-    /Assignment 2: Your Role, Your Tools/,
-  );
-  await page.keyboard.press('F1');
-  await expect(page.locator('.ac-console h2')).toHaveText('Your Role, Your Tools');
-  const p = await page.evaluate(() => JSON.parse(localStorage.getItem('last-stop-academy-v1')!));
-  expect(p.completed.seeker[0]).toBeTruthy();
-  expect(p.completed.hider[0]).toBeUndefined();
-});
+for (const phase of ['headstart', 'search'] as const) {
+  test(`legacy Story ${phase} retains its phase and academic progression`, async ({ page }) => {
+    const legacy = newGame('legacy-story-search', 20, 'seeker');
+    prepareSpaceTraining(legacy, 'story', 'seeker', 0);
+    startRound(legacy);
+    legacy.phase = phase;
+    legacy.time = legacy.searchAt = legacy.phaseAt = phase === 'search' ? 130 : 30;
+    legacy.training!.workshop = {
+      round: legacy.round,
+      alloy: 0,
+      wire: 0,
+      kits: 0,
+      searched: ['0:space-alloy', '0:space-wire'],
+    };
+    legacy.committed = 9;
+    legacy.actors[1].station = 9;
+    legacy.actors.forEach((actor) => (actor.nextThink = 1e9));
+    await page.goto('/');
+    await page.locator('#save-file').setInputFiles({
+      name: 'legacy-story.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(serialize(legacy)),
+    });
+    await expect(page.locator('.pocket-phase')).toHaveText(phase === 'search' ? 'Search' : 'Crew hiding');
+    await page.keyboard.press('F1');
+    await page.locator('[data-academy=test]').click();
+    const a = createAssessment(freshProgress(), 'seeker', 0);
+    for (const q of a.questions) {
+      await page.locator('.ac-answers button').filter({ hasText: q.correct }).click();
+      await page.locator('[data-academy=test-next]').click();
+    }
+    await expect(page.locator('.ac-console')).toContainText('Independent mastery recorded');
+    await page.locator('[data-academy=next-chapter]').click();
+    await expect(page.locator('.ac-console h2')).toHaveText('Your Role, Your Tools');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#space-learning-objective')).toHaveAttribute(
+      'aria-label',
+      /Assignment 2: Your Role, Your Tools/,
+    );
+    await page.keyboard.press('F1');
+    await expect(page.locator('.ac-console h2')).toHaveText('Your Role, Your Tools');
+    const p = await page.evaluate(() => JSON.parse(localStorage.getItem('last-stop-academy-v1')!));
+    expect(p.fieldPractice.seeker.legacy).toBe(true);
+    expect(p.completed.seeker[0]).toBeTruthy();
+    expect(p.completed.hider[0]).toBeUndefined();
+  });
+}
 
-test('a location clue keeps its context through a focused training check', async ({ page }) => {
+test('a location clue arrives directly without an unrelated training interruption', async ({ page }) => {
+  const s = newGame('academy-clue-context', 20, 'seeker');
+  prepareSpaceTraining(s, 'free', 'seeker', 0);
+  startRound(s);
+  s.phase = 'search';
+  s.time = s.searchAt = s.phaseAt = 130;
+  s.committed = 9;
+  s.hand = []; // This check follows one request; reaction-card redirection is tested separately.
+  s.actors.forEach((a) => (a.nextThink = 1e9));
+  s.actors[1].station = 9;
   await page.goto('/');
-  await page.locator('.title-screen [data-action=academy]').click();
-  await page.locator('[data-academy=free]').click();
-  await page.getByRole('button', { name: 'Begin search', exact: true }).click();
-  await page.locator('#objective [data-action=questions]').click();
+  await page
+    .locator('#save-file')
+    .setInputFiles({ name: 'clue.json', mimeType: 'application/json', buffer: Buffer.from(serialize(s)) });
+  await expect(page.locator('body')).toHaveClass(/space-ready/);
+  await page.locator('.pocket-loadout [data-action=questions]').click();
   const request = page.locator('#overlay [data-action=ask]:enabled').first();
   const title = await page.locator('.selected-radio-question').textContent();
   await request.click();
-  await expect(page.locator('.ac-request-context')).toContainText(title!);
-  await expect(page.locator('.ac-terminal-tabs')).toHaveCount(0);
-  const prompt = await page.locator('.ac-console h3').textContent();
-  const question = CHAPTERS[0].questions.find((q) => q.prompt === prompt)!;
-  await page.locator('.ac-answers button').filter({ hasText: question.correct }).click();
-  await expect(page.getByRole('button', { name: 'VIEW CLUE', exact: true })).toBeVisible();
-  await page.screenshot({ path: 'artifacts/space-clue-check.png', animations: 'disabled' });
-  await page.getByRole('button', { name: 'VIEW CLUE', exact: true }).click();
   await expect(page.locator('#academy')).toBeHidden();
   await expect(page.locator('.notebook-reader')).toContainText(title!);
   await expect(page.locator('.verified-answer')).not.toBeEmpty();
@@ -142,7 +175,7 @@ test('a location clue keeps its context through a focused training check', async
   expect(saved.evidence.at(-1).question).toBe(title);
 });
 
-test('hider incoming lessons release the original truthful question and card reward', async ({ page }) => {
+test('hider prepares and sends the truthful reply without an unrelated quiz', async ({ page }) => {
   const s = newGame('space-hider-browser', 20, 'hider');
   prepareSpaceTraining(s, 'free', 'hider', 0);
   startRound(s);
@@ -165,14 +198,11 @@ test('hider incoming lessons release the original truthful question and card rew
   await page
     .locator('#save-file')
     .setInputFiles({ name: 'space.json', mimeType: 'application/json', buffer: Buffer.from(serialize(s)) });
-  await expect(page.locator('.ac-console h2')).toHaveText('Incoming crew request');
-  const prompt = await page.locator('.ac-console h3').textContent();
-  const q = CHAPTERS[2].questions.find((q) => q.prompt === prompt)!;
-  expect(q).toBeTruthy();
-  await page.locator('.ac-answers button').filter({ hasText: q.correct }).click();
-  await expect(page.locator('.ac-console')).toContainText('REQUEST RESOLVED');
-  await page.screenshot({ path: 'artifacts/space-incoming.png', animations: 'disabled' });
-  await page.locator('.ac-console [data-academy=back]').first().click();
+  await expect(page.locator('#academy')).toBeHidden();
+  await expect(page.locator('[data-action=prepare-answer]')).toBeVisible();
+  await page.locator('[data-action=prepare-answer]').click();
+  await expect(page.locator('.reply-value')).not.toHaveText('—');
+  await page.getByRole('button', { name: 'Send reply', exact: true }).click();
   await expect(page.locator('.reward-body')).toBeVisible();
 });
 
@@ -212,7 +242,7 @@ test('training decisions stay in view and secondary options remain reachable at 
   await page.locator('[name=academy-track]').selectOption('casework');
   await expect(page.locator('.ac-training-options summary')).toContainText('Casework');
   await page.locator('[data-academy=free]').click();
-  await expect(page.locator('.header-tools .space-terminal-button:visible')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Field manual', exact: true })).toBeVisible();
   await page.keyboard.press('F1');
   await page.locator('[data-academy=settings]').click();
   await page.locator('[name=academy-scale]').selectOption('1.4');
@@ -268,11 +298,18 @@ test('training decisions stay in view and secondary options remain reachable at 
   if (await page.getByRole('dialog', { name: 'New journey', exact: true }).isVisible())
     await page.keyboard.press('Escape');
   await page.locator('.title-screen [data-action=academy]').click();
-  await expect(page.locator('.ac-title-actions .ac-primary')).toHaveText('CONTINUE ASSIGNMENT');
-  expect(await page.locator('.ac-game-title').evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(
-    true,
-  );
+  await expect(page.locator('.ac-saved-assignment .ac-primary')).toContainText('CONTINUE ASSIGNMENT');
   await page.screenshot({ path: 'artifacts/space-distilled-title-compact.png', animations: 'disabled' });
+  const titleFit = await page.locator('.ac-game-title').evaluate((el) => ({
+    height: el.clientHeight,
+    scroll: el.scrollHeight,
+    children: Array.from(el.querySelector('.ac-game-menu')!.children).map((child) => ({
+      class: child.className,
+      height: child.getBoundingClientRect().height,
+      top: child.getBoundingClientRect().top,
+    })),
+  }));
+  expect(titleFit.scroll, JSON.stringify(titleFit)).toBeLessThanOrEqual(titleFit.height + 1);
 });
 
 test('station compartments keep their art local and cargo doors remain walkable', async ({ page }) => {
@@ -296,12 +333,12 @@ test('station compartments keep their art local and cargo doors remain walkable'
       mimeType: 'application/json',
       buffer: Buffer.from(serialize(state)),
     });
-    await expect(page.locator('body')).toHaveClass(/space-mode/);
+    await expect(page.locator('body')).toHaveClass(/space-ready/, { timeout: 15000 });
     await page.waitForTimeout(300);
   };
   await load();
   await page.keyboard.down('KeyA');
-  await page.waitForTimeout(700);
+  await expect(page.locator('#location')).toContainText('Cargo bay');
   await page.keyboard.up('KeyA');
   await menuAction(page, 'save');
   const walked = await page.evaluate(() => JSON.parse(localStorage.getItem('last-stop-space-training-v1')!));

@@ -3,6 +3,7 @@ import { hash, random } from './random';
 import { districtPlan } from './districts';
 import { interiorPlan } from './interiors';
 import { doorEdges, roomBuilding } from './room-space';
+import { deckDoorAt, doorOperable } from './deck-doors';
 export const TILE = 16;
 export const REVEAL_RANGE = 1.6;
 export const TAG_RANGE = 1.35;
@@ -15,12 +16,24 @@ const directions = [
 ] as const;
 const blocked = (tile: number) =>
   tile === 2 || tile === 3 || tile === 6 || tile === 7 || tile === 10 || tile === 11 || tile === 12;
-export const walkable = (t: Town, x: number, y: number) =>
+const floorWalkable = (t: Town, x: number, y: number) =>
   x >= 0 &&
   y >= 0 &&
   x < t.width &&
   y < t.height &&
   !blocked(t.tiles[Math.floor(y) * t.width + Math.floor(x)]);
+export const walkable = (t: Town, x: number, y: number) => {
+  if (!floorWalkable(t, x, y)) return false;
+  const door = deckDoorAt(t, x, y);
+  return !door || door.openness >= 0.92;
+};
+export const routeWalkable = (t: Town, x: number, y: number) => {
+  if (!floorWalkable(t, x, y)) return false;
+  const door = deckDoorAt(t, x, y);
+  return !door || door.openness >= 0.92 || doorOperable(door);
+};
+const routeCell = (t: Town, index: number) =>
+  routeWalkable(t, (index % t.width) + 0.5, Math.floor(index / t.width) + 0.5);
 export function makeTown(seed: string, kind: Archetype, variant: number, roof: number): Town {
   const r = { rng: hash(seed) },
     w = 60,
@@ -64,9 +77,13 @@ export function makeTown(seed: string, kind: Archetype, variant: number, roof: n
   };
   for (const lane of plan.lanes) road(lane.points, lane.width);
   if (['forest', 'hill', 'rural', 'lake'].includes(kind)) {
+    // Broad bends vary by landscape; the painted roads determine actual crossings.
+    const bend = kind === 'hill' ? 3.2 : kind === 'forest' ? 2.7 : kind === 'lake' ? 1.3 : 2;
+    const reach = kind === 'hill' ? 12 : kind === 'forest' ? 10 : kind === 'lake' ? 16 : 14;
     for (let x = 2; x < 58; x++) {
-      const y = 21 + Math.round(Math.sin(x / 8 + phase) * 2);
-      for (let dy = 0; dy < 2; dy++) {
+      const y = 21 + Math.round(Math.sin(x / reach + phase) * bend + Math.sin(x / 23 + phase) * 0.7);
+      const breadth = kind === 'lake' && x > 20 && x < 39 ? 3 : 2;
+      for (let dy = 0; dy < breadth; dy++) {
         const at = (y + dy) * w + x;
         tiles[at] = tiles[at] === 1 ? 5 : 2;
       }
@@ -75,8 +92,11 @@ export function makeTown(seed: string, kind: Archetype, variant: number, roof: n
     const bridge = bridges.sort((a, b) => Math.abs((a.index % w) - 30) - Math.abs((b.index % w) - 30))[0];
     if (bridge) t.bridge = { x: (bridge.index % w) + 0.5, y: Math.floor(bridge.index / w) + 0.5 };
   } else {
-    for (let x = 25; x < 36; x++)
-      for (let y = 20; y < 22; y++) tiles[y * w + x] = tiles[y * w + x] === 1 ? 5 : 2;
+    const banks = kind === 'market' ? [27, 34] : kind === 'city' ? [23, 38] : [25, 36];
+    for (let x = banks[0]; x < banks[1]; x++) {
+      const y0 = 20 + (x === banks[0] || x === banks[1] - 1 ? 1 : 0);
+      for (let y = y0; y < 22; y++) tiles[y * w + x] = tiles[y * w + x] === 1 ? 5 : 2;
+    }
     t.bridge = { x: 30.5, y: 20.5 };
     rect(29, 20, 3, 2, 5);
   }
@@ -304,7 +324,7 @@ export function reachableTiles(t: Town, from: Point) {
   const doors = doorEdges(t);
   const seen = new Uint8Array(t.width * t.height),
     queue = new Int32Array(t.width * t.height);
-  if (!walkable(t, from.x, from.y)) return seen;
+  if (!routeWalkable(t, from.x, from.y)) return seen;
   const start = Math.floor(from.y) * t.width + Math.floor(from.x);
   seen[start] = 1;
   queue[0] = start;
@@ -314,7 +334,7 @@ export function reachableTiles(t: Town, from: Point) {
       x = current % t.width,
       y = Math.floor(current / t.width);
     for (const index of doors.get(current) ?? []) {
-      if (seen[index] || blocked(t.tiles[index])) continue;
+      if (seen[index] || !routeCell(t, index)) continue;
       seen[index] = 1;
       queue[tail++] = index;
     }
@@ -322,7 +342,7 @@ export function reachableTiles(t: Town, from: Point) {
       const nx = x + dx,
         ny = y + dy,
         index = ny * t.width + nx;
-      if (nx < 0 || ny < 0 || nx >= t.width || ny >= t.height || seen[index] || blocked(t.tiles[index]))
+      if (nx < 0 || ny < 0 || nx >= t.width || ny >= t.height || seen[index] || !routeCell(t, index))
         continue;
       seen[index] = 1;
       queue[tail++] = index;
@@ -334,7 +354,7 @@ export function walkingDistances(t: Town, from: Point) {
   const doors = doorEdges(t);
   const costs = new Int16Array(t.width * t.height).fill(-1),
     queue = new Int32Array(costs.length);
-  if (!walkable(t, from.x, from.y)) return costs;
+  if (!routeWalkable(t, from.x, from.y)) return costs;
   const start = Math.floor(from.y) * t.width + Math.floor(from.x);
   costs[start] = 0;
   queue[0] = start;
@@ -344,7 +364,7 @@ export function walkingDistances(t: Town, from: Point) {
       x = current % t.width,
       y = Math.floor(current / t.width);
     for (const index of doors.get(current) ?? []) {
-      if (costs[index] !== -1 || blocked(t.tiles[index])) continue;
+      if (costs[index] !== -1 || !routeCell(t, index)) continue;
       costs[index] = costs[current] + 1;
       queue[tail++] = index;
     }
@@ -352,14 +372,7 @@ export function walkingDistances(t: Town, from: Point) {
       const nx = x + dx,
         ny = y + dy,
         index = ny * t.width + nx;
-      if (
-        nx < 0 ||
-        ny < 0 ||
-        nx >= t.width ||
-        ny >= t.height ||
-        costs[index] !== -1 ||
-        blocked(t.tiles[index])
-      )
+      if (nx < 0 || ny < 0 || nx >= t.width || ny >= t.height || costs[index] !== -1 || !routeCell(t, index))
         continue;
       costs[index] = costs[current] + 1;
       queue[tail++] = index;
@@ -375,7 +388,7 @@ export function pathfind(t: Town, from: Point, to: Point): Point[] {
     sy = Math.floor(from.y),
     tx = Math.floor(to.x),
     ty = Math.floor(to.y);
-  if (!walkable(t, tx, ty) || !walkable(t, sx, sy)) return [];
+  if (!routeWalkable(t, tx, ty) || !routeWalkable(t, sx, sy)) return [];
   const start = sy * t.width + sx,
     end = ty * t.width + tx;
   if (start === end) return [{ x: tx + 0.5, y: ty + 0.5 }];
@@ -396,7 +409,7 @@ export function pathfind(t: Town, from: Point, to: Point): Point[] {
     const x = cur % t.width,
       y = Math.floor(cur / t.width);
     for (const n of doors.get(cur) ?? []) {
-      if (prev[n] !== -1 || blocked(t.tiles[n])) continue;
+      if (prev[n] !== -1 || !routeCell(t, n)) continue;
       prev[n] = cur;
       queue[tail++] = n;
     }
@@ -404,7 +417,7 @@ export function pathfind(t: Town, from: Point, to: Point): Point[] {
       const nx = x + dx,
         ny = y + dy,
         n = ny * t.width + nx;
-      if (nx >= 0 && nx < t.width && ny >= 0 && ny < t.height && prev[n] === -1 && !blocked(t.tiles[n])) {
+      if (nx >= 0 && nx < t.width && ny >= 0 && ny < t.height && prev[n] === -1 && routeCell(t, n)) {
         prev[n] = cur;
         queue[tail++] = n;
       }

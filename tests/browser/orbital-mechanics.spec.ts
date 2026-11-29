@@ -1,7 +1,6 @@
 import { test, expect, menuAction } from './fixtures';
 import { newGame, startRound, serialize } from '../../src/simulation';
 import { prepareSpaceTraining } from '../../src/space-training';
-import { CHAPTERS } from '../../src/academy-content';
 
 function orbital() {
   const s = newGame('orbital-mechanics-browser', 20, 'seeker');
@@ -19,7 +18,7 @@ function orbital() {
   s.actors.forEach((a) => (a.nextThink = 1e9));
   return s;
 }
-test('deck checks refill calls and sensor requests still use the learning gate', async ({ page }) => {
+test('deck checks refill calls and sensor requests preserve their authoritative cost', async ({ page }) => {
   test.setTimeout(75000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -67,12 +66,7 @@ test('deck checks refill calls and sensor requests still use the learning gate',
   await page.locator('[data-action=inspect-question][data-value=zone]').click();
   const request = await page.locator('.selected-radio-question').textContent();
   await page.locator('[data-action=ask][data-id=zone]').click();
-  await expect(page.locator('.ac-request-context')).toContainText(request!);
-  await expect(page.locator('#objective')).toContainText('2 calls');
-  const prompt = await page.locator('.ac-console h3').textContent();
-  const question = CHAPTERS[2].questions.find((q) => q.prompt === prompt)!;
-  await page.locator('.ac-answers button').filter({ hasText: question.correct }).click();
-  await page.getByRole('button', { name: 'VIEW CLUE', exact: true }).click();
+  await expect(page.locator('#academy')).toBeHidden();
   await expect(page.locator('.notebook-reader')).toContainText(request!);
   await page.keyboard.press('Escape');
   await menuAction(page, 'save');

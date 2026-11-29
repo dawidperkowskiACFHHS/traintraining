@@ -13,9 +13,8 @@ test('custom traveler previews, saves, walks, appears on the map and survives re
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.getByRole('button', { name: 'New journey', exact: true }).click();
-  await page.locator('[data-action=setup-tab][data-value=world]').click();
   await page.locator('[name=seed]').fill('custom-traveler');
-  await page.locator('[name=size]').selectOption('20');
+  await page.locator('[name=size][value="20"]').check();
   await page.locator('[name=mode][value=hider]').check();
   await page.locator('.new-game [data-action=appearance]').click();
   await expect(page.getByRole('dialog', { name: 'Your traveler' })).toBeVisible();
@@ -58,7 +57,7 @@ test('custom traveler previews, saves, walks, appears on the map and survives re
     custom,
   );
   await expect(page.locator('[name=seed]')).toHaveValue('custom-traveler');
-  await expect(page.locator('[name=size]')).toHaveValue('20');
+  await expect(page.locator('[name=size][value="20"]')).toBeChecked();
   await expect(page.locator('[name=mode][value=hider]')).toBeChecked();
   const portrait = await page.locator('#player-avatar img').getAttribute('src');
   await expect(page.locator('.new-traveler img')).toHaveAttribute('src', portrait!);
@@ -73,7 +72,8 @@ test('custom traveler previews, saves, walks, appears on the map and survives re
   await page.keyboard.press('Space');
   await page.screenshot({ path: 'artifacts/custom-traveler-world.png', animations: 'disabled' });
   await page.keyboard.press('KeyM');
-  await expect(page.locator('.player-map-marker')).toHaveAttribute('href', portrait!);
+  await expect(page.locator('.player-map-marker')).toHaveAttribute('href', /^data:image\/png/);
+  await expect(page.locator('[data-actor="0"] .map-character-name')).toHaveText('You');
   await page.screenshot({ path: 'artifacts/custom-traveler-map.png', animations: 'disabled' });
   await page.keyboard.press('Escape');
   await page.reload();
@@ -132,7 +132,9 @@ test('changing appearance from the startup menu preserves the existing saved mat
     buffer: Buffer.from(serialize(state)),
   });
   await expect
-    .poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).world.seed, MATCH))
+    .poll(async () =>
+      page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.world?.seed, MATCH),
+    )
     .toBe(state.world.seed);
   await page.reload();
   const before = await page.evaluate((key) => localStorage.getItem(key), MATCH);
@@ -168,7 +170,9 @@ test('keyboard and gamepad edit every field; legacy saves and reduced motion rem
     buffer: Buffer.from(JSON.stringify(legacy)),
   });
   await expect
-    .poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).world.seed, MATCH))
+    .poll(async () =>
+      page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.world?.seed, MATCH),
+    )
     .toBe(state.world.seed);
   await page.keyboard.press('KeyV');
   await expect(page.locator('.preview-sprite').first()).toHaveCSS('animation-name', 'none');

@@ -231,7 +231,11 @@ const labelCache = new WeakMap<World, Map<number, { x: number; y: number; anchor
 export function stationLabels(w: World) {
   const cached = labelCache.get(w);
   if (cached) return cached;
-  const occupied: { x: number; y: number; width: number }[] = [];
+  const occupied = w.landmarks.map((l) => ({
+    x: mapX(l.x) - l.name.length * 2.8,
+    y: mapY(l.y) - 26,
+    width: l.name.length * 5.6,
+  }));
   const result = new Map(
     w.stations.map((station) => {
       const width = station.name.length * 6.6;
@@ -242,6 +246,10 @@ export function stationLabels(w: World) {
         { dx: -width / 2 - 12, dy: 4 },
         { dx: 0, dy: 32 },
         { dx: 0, dy: -26 },
+        { dx: width / 2 + 14, dy: 22 },
+        { dx: -width / 2 - 14, dy: 22 },
+        { dx: width / 2 + 14, dy: -15 },
+        { dx: -width / 2 - 14, dy: -15 },
       ];
       const scored = options
         .map((option) => {
@@ -282,7 +290,7 @@ export function stationLabels(w: World) {
               overlaps * 100 +
               nodes * 100 +
               railCrossings * 8 +
-              (x < 8 || x + width > 551 || y < 54 || y > 491 ? 1000 : 0),
+              (x < 8 || x + width > 638 || y < 54 || y > 491 ? 1000 : 0),
           };
         })
         .sort((a, b) => a.score - b.score);

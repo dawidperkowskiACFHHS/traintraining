@@ -133,32 +133,28 @@
     url('/art/space/station-title.png') center/cover;
   display: flex;
   align-items: center;
-  padding: 24px 6%;
+  padding: 32px 7%;
   height: 100dvh;
-  overflow: auto;
+  overflow: hidden;
 }
 .ac-game-menu {
   width: min(480px, 100%);
-  padding: 24px;
+  padding: 24px 32px 20px;
   background: #080f18bf;
 }
 .ac-game-menu h1 {
   font-size: 72px;
   line-height: 0.85;
   color: #dfaf28;
-  margin: 0 0 16px;
+  margin: 0 0 24px;
 }
 .ac-game-menu h1 span {
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1.2;
   display: block;
   color: #b4c0cc;
   letter-spacing: 1px;
   margin-top: 12px;
-}
-.ac-title-tagline {
-  color: #b8c4cf;
-  font-size: 17px;
 }
 .ac-role-help {
   color: #c4d0db;
@@ -250,12 +246,6 @@
     sans-serif;
   color: #9dabb9;
   margin-top: 5px;
-}
-.ac-title-controls {
-  font-size: 12px;
-  line-height: 1.6;
-  color: #b0bdc9;
-  margin: 16px 0 0 !important;
 }
 .ac-game-menu > .ac-small {
   font-size: 11px;
@@ -650,9 +640,6 @@
   .ac-role-switch {
     margin: 16px 0;
   }
-  .ac-title-controls {
-    display: none;
-  }
   .ac-console-shade {
     padding: 12px;
   }
@@ -664,5 +651,89 @@
   }
   .ac-console h2 {
     font-size: 26px;
+  }
+}
+
+.training-open :is(.masthead, .game-layout, #space-minimap, #space-equipment, #space-evidence) {
+  visibility: hidden;
+}
+
+.ac-title-crew {
+  position: absolute;
+  right: 8vw;
+  bottom: 12vh;
+  display: flex;
+  align-items: end;
+  pointer-events: none;
+  gap: 10px;
+  padding: 12px 20px;
+  border-bottom: 8px solid #8195a2;
+  background: linear-gradient(0deg, #223e4e 0 12%, transparent 12%);
+}
+.ac-title-crew img {
+  width: 128px;
+  height: 144px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 0 #030b1966);
+}
+.ac-title-crew img:first-child {
+  width: 128px;
+  height: 144px;
+}
+.ac-saved-assignment {
+  margin: 0 0 16px;
+}
+.ac-saved-assignment button {
+  width: 100%;
+}
+.ac-saved-assignment small {
+  display: block;
+  font:
+    calc(16px * var(--ac-scale)) / 1.4 Atkinson,
+    sans-serif;
+  margin-top: 6px;
+}
+.ac-field-assignment {
+  display: grid;
+  gap: 8px;
+}
+.ac-field-assignment > :is(p, h3, ol) {
+  margin: 0;
+}
+.ac-field-assignment ol {
+  padding-left: 24px;
+  font-size: calc(14px * var(--ac-scale));
+  line-height: 1.6;
+}
+.ac-field-assignment li.complete {
+  color: #9ecbb9;
+}
+.ac-field-study {
+  border-top: 1px solid #607c884d;
+  padding-top: 10px;
+  margin-top: 14px;
+}
+.ac-field-study > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #d2bd89;
+}
+@media (max-width: 1000px) {
+  .ac-title-crew {
+    right: 3vw;
+  }
+  .ac-title-crew img {
+    width: 96px;
+    height: 108px;
+  }
+  .ac-title-crew img:first-child {
+    width: 96px;
+    height: 108px;
+  }
+}
+@media (max-width: 760px) {
+  .ac-title-crew {
+    display: none;
   }
 }

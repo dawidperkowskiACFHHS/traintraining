@@ -20,9 +20,8 @@ test('Ollama is on by default with discovery, model selection, persistence and a
   await expect(page.locator('.ollama-state')).toContainText('test-small:2b');
   await page.getByRole('button', { name: 'Close panel', exact: true }).click();
   await page.getByRole('button', { name: 'New journey', exact: true }).click();
-  await page.locator('[data-action=setup-tab][data-value=world]').click();
   await page.locator('[name=seed]').fill('keep-my-game-options');
-  await page.locator('[name=size]').selectOption('20');
+  await page.locator('[name=size][value="20"]').check();
   await page.locator('[name=mode][value=seeker]').check();
   await page.getByRole('button', { name: 'Close panel', exact: true }).click();
   await openLocalModelSettings(page);
@@ -30,9 +29,8 @@ test('Ollama is on by default with discovery, model selection, persistence and a
   await expect(page.locator('.ollama-state')).toContainText('test-large:8b');
   await page.getByRole('button', { name: 'Close panel', exact: true }).click();
   await page.getByRole('button', { name: 'New journey', exact: true }).click();
-  await page.locator('[data-action=setup-tab][data-value=world]').click();
   await expect(page.locator('[name=seed]')).toHaveValue('keep-my-game-options');
-  await expect(page.locator('[name=size]')).toHaveValue('20');
+  await expect(page.locator('[name=size][value="20"]')).toBeChecked();
   await expect(page.locator('[name=mode][value=seeker]')).toBeChecked();
   mkdirSync('artifacts', { recursive: true });
   await page.setViewportSize({ width: 1280, height: 800 });

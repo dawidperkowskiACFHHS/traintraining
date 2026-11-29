@@ -26,7 +26,7 @@ test('choosing a hiding district gives a lasting confirmation', async ({ page })
   await load(page, state);
   const button = page.locator('[data-action=commit]');
   await expect(button).toHaveText('Hide in ' + state.world.stations[2].name);
-  await expect(button).toHaveCSS('background-color', 'rgb(240, 222, 179)');
+  await expect(button).toHaveCSS('background-color', 'rgb(241, 244, 235)');
   expect(await button.evaluate((node) => getComputedStyle(node, '::before').content)).toBe('none');
   await button.click();
   await expect(page.locator('#objective')).toContainText(state.world.stations[2].name + ' chosen');
@@ -57,8 +57,8 @@ test('map shows expressive known positions without exposing the hidden seeker', 
   await load(page, state);
   await page.keyboard.press('KeyM');
   await expect(page.locator('.map-traveler')).toHaveCount(2);
-  await expect(page.locator('.map-traveler').filter({ hasText: '🧐' })).toHaveCount(1);
-  await expect(page.locator('.map-traveler').filter({ hasText: '😎' })).toHaveCount(0);
+  await expect(page.locator('.map-traveler[data-actor="1"] .map-character-sprite')).toHaveCount(1);
+  await expect(page.locator('.map-traveler[data-actor="2"]')).toHaveCount(0);
   await expect(page.locator('.atlas-landscape')).toHaveCount(1);
   await page.screenshot({ path: 'artifacts/world-variety/region-map.png' });
 });

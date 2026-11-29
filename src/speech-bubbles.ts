@@ -1,6 +1,7 @@
 import type { Event, State } from './types';
 import { NAMES, visibleEvent } from './simulation';
 import { inTransit } from './transit';
+import { ORRBI_ROLES } from './orrbi-roles';
 
 interface Speech {
   speaker: number;
@@ -19,7 +20,7 @@ export class SpeechBubbles {
       speaker = event.actor ?? NAMES.findIndex((name) => event.text.startsWith(name + ':'));
       if (speaker === s.hider || speaker === 0 || speaker < 0) return;
     }
-    if (speaker === undefined || speaker < 1 || speaker > 5) return;
+    if (speaker === undefined || speaker < 1 || speaker > (s.training ? ORRBI_ROLES.length + 2 : 5)) return;
     const station = speaker < 3 ? s.actors[speaker].station : event.station;
     if (station !== s.actors[0].station || (speaker < 3 && inTransit(s.actors[speaker], s.time))) return;
     for (const old of this.active.filter((entry) => entry.speaker === speaker)) old.element.remove();

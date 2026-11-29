@@ -33,7 +33,7 @@ export function fieldObjectCanvas(kind: FeatureKind, state: ObjectState = 'defau
     wood = station ? '#5e798e' : '#b59672',
     light = station ? '#dfc58b' : '#e8d6a6',
     teal = station ? '#8fb7c9' : '#79a69c';
-  if (kind === 'salvage' || kind === 'workbench') {
+  if (kind === 'salvage' || kind === 'workbench' || kind === 'equipment') {
     rect(3, 9, 26, 21, ink);
     rect(5, 11, 22, 16, wood);
     rect(5, 10, 22, 3, light);

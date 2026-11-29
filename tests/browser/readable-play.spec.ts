@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
 });
 
-test('human prepares a truthful reply with a field tool and transmits with keyboard or controller', async ({
+test('human reviews a truthful reply immediately and transmits with keyboard or controller', async ({
   page,
 }) => {
   const state = newGame('field-guide-replies', 20, 'hider');
@@ -43,11 +43,9 @@ test('human prepares a truthful reply with a field tool and transmits with keybo
   const challenge = answerChallenge(state)!;
   await load(page, state);
   await expect(page.locator('.panel-clock')).toContainText('Clock paused');
-  await expect(page.locator('[data-action=answer]')).toHaveCount(0);
+  await expect(page.locator('[data-action=answer]')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Yes', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'No', exact: true })).toHaveCount(0);
-  await page.locator('[data-action=prepare-answer]').focus();
-  await page.keyboard.press('Enter');
   await expect(page.locator('.reply-value')).toHaveText(challenge.correct);
   await expect(page.locator('.field-guide')).toContainText(state.world.stations[3].name);
   expect(
@@ -114,8 +112,7 @@ test('all six answer tools prepare only truth, including a real photograph and e
       buffer: Buffer.from(serialize(state)),
     });
     await expect(page.locator('.answer-fieldkit h3')).toHaveText(answerChallenge(state)!.q.title);
-    await expect(page.locator('[data-action=answer]')).toHaveCount(0);
-    await page.locator('[data-action=prepare-answer]').click();
+    await expect(page.locator('[data-action=answer]')).toHaveCount(1);
     await expect(page.locator('.reply-value')).toHaveText(
       id === 'photo-position' ? 'Photo attached' : answerChallenge(state)!.correct,
     );

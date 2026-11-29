@@ -23,6 +23,16 @@ export function fieldAction(s: State, f: TownFeature) {
   const b = f.building === undefined ? null : t.buildings[f.building];
   if (f.kind === 'salvage') return stationSupplySearched(s, f) ? 'Empty' : 'Collect';
   if (f.kind === 'workbench') return 'Assemble kit';
+  if (f.kind === 'equipment')
+    return f.id === 'space-galley'
+      ? 'Take refreshment'
+      : f.id === 'space-repair'
+        ? f.open
+          ? 'Repaired'
+          : 'Repair relay'
+        : f.open
+          ? 'Stop cycle'
+          : 'Start cycle';
   if (f.id.startsWith('space-hatch') && !f.open) return 'Bypass';
   if (isHidingPlace(f.kind))
     return s.hider === 0 ? (a.hidingPlace === f.id ? 'Leave' : 'Hide in') : 'Inspect';

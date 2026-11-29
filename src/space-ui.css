@@ -58,6 +58,19 @@
 .space-mode:not(.space-ready) #world canvas {
   visibility: hidden;
 }
+.space-mode:not(.space-ready)::after {
+  content: 'Preparing your deck…';
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: #0c1725;
+  color: #f0cf8a;
+  font:
+    700 24px Atkinson,
+    sans-serif;
+}
 .space-mode :is(button, input, select, textarea),
 .academy .ac-console :is(button, input, select, textarea) {
   font-family: Atkinson, 'Segoe UI', sans-serif !important;
@@ -422,4 +435,800 @@
   height: 46px;
   object-fit: contain;
   image-rendering: pixelated;
+}
+
+/* Flight deck: identity, one clock, local navigation, then equipment at hand. */
+.space-mode .masthead {
+  grid-template-columns: minmax(210px, 1fr) minmax(270px, 390px) minmax(210px, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.space-mode .party-plaque {
+  padding: 9px 14px;
+  width: min(100%, 330px);
+  max-width: none;
+  border: 2px solid #91a3b1 !important;
+  box-shadow:
+    inset 0 0 0 3px #07111c,
+    0 4px 0 #07111c99 !important;
+}
+.space-mode .party-location {
+  min-width: 0;
+}
+.space-mode #location h1 {
+  font:
+    700 calc(19px * var(--text-scale)) / 1.25 Atkinson,
+    sans-serif;
+}
+.space-mode #location > div > span {
+  display: block;
+  color: #b4c7d4;
+  font-size: calc(12px * var(--text-scale));
+}
+.space-mode .hud-role {
+  margin-top: 5px;
+  color: #f0cd83;
+}
+.space-mode .hud-role .practice-mode {
+  display: none;
+}
+.space-mode .role-job {
+  display: none;
+}
+.space-mode .player-portrait {
+  width: 50px;
+  height: 54px;
+}
+.space-mode .journey-clock {
+  width: 100%;
+  justify-self: center;
+  padding: 10px 18px;
+  border: 2px solid #91a3b1 !important;
+  text-align: center;
+  box-shadow:
+    inset 0 0 0 3px #07111c,
+    0 4px 0 #07111c99 !important;
+}
+.space-mode .clock-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+}
+.space-mode .clock-label > span {
+  color: #152232;
+  background: #f3c45d;
+  padding: 3px 12px;
+  font:
+    700 calc(22px * var(--text-scale)) / 1 Pixelify,
+    monospace;
+  text-shadow: none;
+}
+.space-mode .clock-label strong {
+  font:
+    700 calc(30px * var(--text-scale)) / 1 Pixelify,
+    monospace;
+  letter-spacing: 1px;
+}
+.deck-clock-objective {
+  margin: 5px 0 0;
+  color: #f1dfb6;
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 700;
+}
+.deck-clock-caption {
+  color: #bccbd6;
+  font-size: calc(11px * var(--text-scale));
+}
+.space-mode .header-tools {
+  position: fixed;
+  right: 20px;
+  top: 232px;
+  padding: 5px 8px;
+  gap: 8px;
+}
+.space-mode #space-learning-objective {
+  padding: 3px 6px;
+  font-size: calc(13px * var(--text-scale));
+}
+.space-mode .header-tools .menu-button {
+  font-size: calc(13px * var(--text-scale));
+}
+.space-mode #objective {
+  top: var(--deck-objective-top, 132px);
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(390px, 40vw);
+  width: max-content;
+  justify-content: center;
+  padding: 6px 10px;
+  text-align: center;
+  font-size: calc(13px * var(--text-scale));
+}
+.space-mode #objective .goal-note {
+  font-size: calc(12px * var(--text-scale));
+}
+.space-mode #objective .accent-button {
+  font-size: calc(13px * var(--text-scale));
+  padding: 5px 8px;
+}
+.space-mode .space-search-ready {
+  gap: 5px;
+}
+.space-mode .space-search-ready .accent-button {
+  justify-self: center;
+}
+.space-mode .space-search-ready .goal-note br {
+  display: none;
+}
+.space-mode #movement-tools,
+.space-mode.human-seeker #movement-tools {
+  bottom: 75px;
+}
+.space-mode #movement-tools [data-action='sprint-toggle']:not(.selected) {
+  background: #111f2dcf !important;
+  box-shadow: none !important;
+  border-color: #60798d88 !important;
+}
+.space-mode .rail-nav {
+  bottom: 20px;
+}
+.space-mode #context-prompt,
+.space-mode.human-seeker #context-prompt {
+  bottom: 150px;
+  z-index: 18;
+}
+.space-mode[data-object-anchor='true'] #context-prompt {
+  position: fixed;
+  left: clamp(190px, var(--object-x, 50vw), calc(100vw - 190px));
+  top: var(--object-y, 60vh);
+  bottom: auto;
+  transform: translateX(-50%);
+  max-width: 370px;
+}
+.space-mode .object-prompt {
+  border-color: #e8c47e !important;
+  box-shadow: 0 3px 0 #07111caa !important;
+}
+.space-mode .object-primary {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.space-mode .deck-interaction-detail {
+  display: block;
+  max-width: 250px;
+  font-size: calc(11px * var(--text-scale));
+  color: #c4d8dc;
+  line-height: 1.3;
+}
+#space-minimap,
+#space-equipment,
+#space-evidence {
+  position: fixed;
+  z-index: 15;
+}
+#space-minimap {
+  right: 20px;
+  top: 16px;
+}
+.deck-map {
+  display: grid;
+  width: 218px;
+  padding: 8px;
+  gap: 4px;
+  background: #0d1c2af5;
+  color: #e5edf2;
+  border: 2px solid #94a7b5;
+  box-shadow:
+    inset 0 0 0 3px #07111c,
+    0 4px 0 #07111c99;
+}
+.deck-map-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font:
+    700 13px Atkinson,
+    sans-serif;
+}
+.deck-map-title small {
+  color: #f0cf87;
+  font-size: 10px;
+}
+.deck-map svg {
+  width: 100%;
+  height: 150px;
+}
+.deck-map-key {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  color: #bed5dc;
+  font:
+    11px Atkinson,
+    sans-serif;
+}
+#space-equipment {
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.deck-tools {
+  display: flex;
+  gap: 10px;
+}
+.deck-tools button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 155px;
+  min-height: 62px;
+  padding: 8px 12px;
+  color: #e7edf0;
+  background: #0f2030f5;
+  border: 2px solid #95a8b5;
+  box-shadow:
+    inset 0 0 0 3px #07111c,
+    0 4px 0 #07111c99;
+  text-align: left;
+}
+.deck-tools button > svg {
+  color: #64dfdf;
+  flex-shrink: 0;
+}
+.deck-tools button > span {
+  display: grid;
+  gap: 2px;
+}
+.deck-tools b {
+  font:
+    700 calc(17px * var(--text-scale)) / 1.2 Atkinson,
+    sans-serif;
+  white-space: nowrap;
+}
+.deck-tools em {
+  font: inherit;
+  color: #f4d391;
+}
+.deck-tools small {
+  font-size: 10px;
+  color: #bdced7;
+  max-width: 150px;
+  line-height: 1.3;
+}
+.deck-tools kbd {
+  color: #162432;
+  background: #e5c68a;
+  padding: 2px 5px;
+  border: 0;
+  font-weight: 700;
+}
+.space-mode[data-input-mode='gamepad'] .deck-tools kbd {
+  display: none;
+}
+#space-evidence {
+  bottom: 104px;
+  left: 20px;
+  max-width: min(350px, 32vw);
+}
+.deck-clue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: #e4eef3;
+  background: #102131f2;
+  border: 2px solid #94a7b5;
+  text-align: left;
+  width: 100%;
+  box-shadow: 0 4px 0 #07111c99;
+}
+.deck-clue > span {
+  color: #65dddd;
+  flex-shrink: 0;
+}
+.deck-clue b {
+  display: block;
+  color: #f0c769;
+  font-size: calc(13px * var(--text-scale));
+}
+.deck-clue time {
+  color: #bdcdd8;
+  font-weight: 400;
+  margin-left: 8px;
+}
+.deck-clue p {
+  margin: 4px 0 0;
+  font:
+    600 calc(15px * var(--text-scale)) / 1.35 Atkinson,
+    sans-serif;
+}
+.deck-clue small {
+  display: block;
+  margin-top: 5px;
+  color: #b9ced8;
+  font-size: calc(11px * var(--text-scale));
+}
+.space-mode .hud-effects {
+  top: 290px;
+}
+.space-mode .panel-open #space-equipment {
+  visibility: hidden;
+}
+.space-mode.panel-open :is(#space-equipment, #space-evidence, #space-minimap),
+.space-mode.on-vehicle :is(#space-equipment, #space-evidence, #space-minimap),
+.space-mode.capture-active :is(#space-equipment, #space-evidence, #space-minimap) {
+  visibility: hidden;
+}
+.space-mode #game-notice {
+  bottom: 195px;
+}
+.space-mode #toast .toast {
+  top: auto;
+  bottom: 205px;
+  max-width: min(430px, 70vw);
+}
+.space-mode .hand-section .tray-status {
+  bottom: 94px;
+}
+.space-mode #hand > .travel-card {
+  bottom: 75px;
+}
+@media (max-width: 1100px) {
+  .space-mode .masthead {
+    grid-template-columns: minmax(180px, 1fr) minmax(255px, 320px) 180px;
+    gap: 12px;
+  }
+  .space-mode .party-plaque {
+    padding: 8px;
+  }
+  .space-mode .journey-clock {
+    padding: 9px 10px;
+  }
+  .space-mode #location h1 {
+    font-size: calc(16px * var(--text-scale));
+  }
+  .space-mode .player-portrait {
+    width: 36px;
+    height: 42px;
+  }
+  .deck-map {
+    width: 178px;
+  }
+  .deck-map svg {
+    height: 120px;
+  }
+  .space-mode .header-tools {
+    top: 205px;
+  }
+  .deck-tools {
+    gap: 7px;
+  }
+  .deck-tools button {
+    min-width: 140px;
+    gap: 7px;
+    padding: 7px 9px;
+  }
+  .deck-tools b {
+    font-size: calc(14px * var(--text-scale));
+  }
+  .deck-tools small {
+    display: none;
+  }
+  #space-evidence {
+    bottom: 110px;
+    max-width: min(320px, 40vw);
+  }
+}
+@media (max-width: 720px) {
+  .space-mode .masthead {
+    grid-template-columns: minmax(145px, 1fr) minmax(210px, 1.3fr);
+    left: 10px;
+    right: 10px;
+    gap: 8px;
+  }
+  .space-mode #location > div > span {
+    max-width: 130px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .space-mode .clock-label > span {
+    font-size: 17px;
+    padding: 3px 7px;
+  }
+  .space-mode .clock-label strong {
+    font-size: 26px;
+  }
+  .deck-clock-objective {
+    font-size: 12px;
+  }
+  #space-minimap {
+    right: 10px;
+    top: 260px;
+  }
+  .deck-map {
+    width: 140px;
+  }
+  .deck-map svg {
+    height: 96px;
+  }
+  .deck-map-title,
+  .deck-map-title small {
+    font-size: 9px;
+  }
+  .deck-map-key {
+    font-size: 8px;
+  }
+  .space-mode .header-tools {
+    top: 205px;
+    right: 10px;
+  }
+  .space-mode #objective {
+    top: var(--deck-objective-top, 135px);
+    max-width: calc(100vw - 30px);
+  }
+  #space-equipment {
+    bottom: 12px;
+  }
+  .deck-tools button {
+    min-width: 0;
+    min-height: 50px;
+    gap: 5px;
+    padding: 6px;
+  }
+  .deck-tools button > svg {
+    width: 20px;
+  }
+  .deck-tools b {
+    font-size: 13px;
+  }
+  .deck-tools kbd {
+    display: none;
+  }
+  #space-evidence {
+    left: 10px;
+    bottom: 125px;
+    max-width: min(310px, 68vw);
+  }
+  .deck-clue {
+    padding: 8px;
+    gap: 8px;
+  }
+  .deck-clue p {
+    font-size: 13px;
+  }
+  .space-mode .rail-nav {
+    bottom: 74px;
+    right: 10px;
+  }
+  .space-mode #movement-tools,
+  .space-mode.human-seeker #movement-tools {
+    bottom: 122px;
+    right: 10px;
+  }
+}
+
+/* Shared Academy controls and calm deck presentation. */
+.space-mode .party-plaque {
+  width: min(100%, 285px);
+  padding: 7px 10px;
+  border-width: 1px !important;
+  box-shadow: 0 3px 10px #03091266 !important;
+}
+.space-mode .party-plaque .player-portrait {
+  width: 36px;
+  height: 41px;
+}
+.space-mode .journey-clock {
+  border-width: 1px !important;
+  box-shadow: 0 3px 10px #03091266 !important;
+}
+.space-mode .journey-clock .accent-button {
+  margin-top: 7px;
+  padding: 5px 16px;
+}
+.space-mode #objective:empty,
+.space-mode #space-evidence:empty {
+  display: none;
+}
+.space-mode .deck-tools button:not(:last-child) small {
+  display: none;
+}
+.space-mode .deck-tools button {
+  min-height: 48px;
+}
+.space-mode .deck-tools small {
+  font-size: calc(11px * var(--text-scale));
+}
+.space-mode .deck-map {
+  border-width: 1px !important;
+}
+.space-mode .deck-map svg {
+  overflow: visible;
+}
+.deck-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 240px);
+  gap: 20px;
+  padding: 12px 20px 24px;
+  overflow: auto;
+}
+.deck-overview .local-deck-svg {
+  width: 100%;
+  max-height: 68vh;
+  min-height: 280px;
+}
+.deck-overview aside {
+  font-size: calc(14px * var(--text-scale));
+}
+.deck-room-choice {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.deck-room-choice button:first-child {
+  flex: 1;
+  text-align: left;
+}
+.shuttle-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.shuttle-tools button {
+  padding: 7px 10px;
+  font-size: calc(13px * var(--text-scale));
+}
+.space-mode .shuttle-caption {
+  color: #efd18e;
+}
+.space-mode .on-vehicle #space-minimap {
+  display: none;
+}
+@media (max-width: 700px) {
+  .deck-overview {
+    grid-template-columns: 1fr;
+  }
+}
+
+.space-mode .journey-clock #objective {
+  position: static;
+  transform: none;
+  width: auto;
+  max-width: none;
+  margin: 6px 0 0;
+  padding: 0;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.space-mode .deck-clock-objective:empty {
+  display: none;
+}
+
+/* One compact decision stack; advanced investigation remains a deliberate expansion. */
+.space-mode .journey-clock {
+  padding: 8px 14px;
+}
+.space-mode .clock-label strong {
+  font-size: calc(25px * var(--text-scale));
+}
+.space-mode .clock-label > span {
+  font-size: calc(17px * var(--text-scale));
+  padding: 3px 8px;
+}
+.space-mode .journey-clock #objective {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+}
+.space-mode .journey-clock #objective .accent-button {
+  margin-top: 0;
+}
+.space-mode .journey-clock #objective .goal-note {
+  flex: 1;
+  min-width: 110px;
+}
+.space-mode .journey-clock:has(#objective:not(:empty)) .deck-clock-caption {
+  display: none;
+}
+.space-mode .deck-clock-caption {
+  font-size: calc(10px * var(--text-scale));
+}
+.space-mode #overlay:has(.orbital-investigation) .modal {
+  width: min(760px, calc(100vw - 24px));
+}
+.orbital-investigation .investigation-actions {
+  display: block;
+}
+.space-mode #overlay .compact-panel .modal > .orbital-investigation {
+  overflow-y: auto;
+  min-height: 0;
+}
+.orbital-investigation .starter-questions {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0;
+}
+.space-mode #overlay .orbital-investigation .visible-question {
+  flex-direction: row;
+  max-width: none;
+  width: 100%;
+  min-height: 44px;
+  justify-content: flex-start;
+  padding: 9px 12px;
+  gap: 10px;
+  text-align: left;
+}
+.space-mode #overlay .orbital-investigation .visible-question span {
+  white-space: normal;
+  font-size: calc(14px * var(--text-scale));
+  line-height: 1.3;
+}
+.orbital-investigation .visible-question svg {
+  flex-shrink: 0;
+}
+.orbital-investigation .radio-question-family > div {
+  display: grid;
+  gap: 6px;
+}
+.orbital-investigation .visible-questions {
+  grid-template-columns: 1fr;
+}
+.orbital-investigation details > summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #dec68e;
+}
+.orbital-investigation .field-lead-options {
+  border-top: 1px solid #566a78;
+  margin-top: 16px;
+}
+.orbital-investigation .question-effect {
+  color: #b8d8d7;
+  font-size: calc(14px * var(--text-scale));
+}
+.investigation-restriction {
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 1px solid #dbb774;
+  background: #443720;
+}
+.investigation-restriction .primary-button {
+  margin: 8px 0;
+  white-space: normal;
+}
+.space-mode #overlay .investigation-restriction h3 {
+  color: #ffe1a0;
+}
+.space-mode[data-object-anchor='true'] #context-prompt {
+  z-index: 24;
+}
+.space-mode #player-condition {
+  bottom: 145px;
+  max-width: 210px;
+}
+
+.space-mode #journey-caption {
+  color: #edf2ee;
+  background: #132434f5;
+  border: 1px solid #8da3b1;
+  box-shadow: 0 4px 18px #030a1266;
+  width: min(570px, calc(100vw - 48px));
+  padding: 16px 20px;
+}
+.space-mode #journey-caption :is(h2, p, span) {
+  color: inherit;
+}
+.space-mode #journey-caption h2 {
+  font:
+    700 calc(23px * var(--text-scale)) / 1.2 Atkinson,
+    sans-serif;
+}
+.space-mode #journey-caption .shuttle-tools button {
+  background: #20394b;
+  color: #f0d496;
+  border: 1px solid #7893a6;
+}
+.space-mode #journey-caption .shuttle-tools button:last-child {
+  background: #dfc58b;
+  color: #132434;
+}
+.space-mode.on-vehicle #toast {
+  top: 30%;
+  bottom: auto;
+}
+
+.space-mode #journey-caption {
+  border-image: none;
+}
+.space-mode #journey-canvas {
+  object-fit: contain;
+  background: #0c1725;
+}
+
+.space-mode #player-condition {
+  position: fixed;
+  right: 20px;
+  bottom: 130px;
+  width: 205px;
+  padding: 8px 11px;
+  font-size: calc(12px * var(--text-scale));
+  z-index: 12;
+}
+.space-mode #player-condition label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+}
+.space-mode #player-condition meter {
+  grid-column: 1;
+  width: 100%;
+  height: 8px;
+  accent-color: #dfc58b;
+}
+.space-mode #player-condition span {
+  grid-column: 2;
+  grid-row: 2;
+}
+.space-mode.panel-open #player-condition {
+  visibility: hidden;
+}
+
+#shuttle-activity:not(:empty) {
+  margin-top: 12px;
+  border-top: 1px solid #60798d;
+  padding-top: 10px;
+  font-size: calc(13px * var(--text-scale));
+}
+#shuttle-activity .shuttle-stamps {
+  display: flex;
+  gap: 12px;
+  margin: 6px 0;
+}
+#shuttle-activity .shuttle-stamps span {
+  font-size: 22px;
+  color: #dfc58b;
+}
+#shuttle-activity .stamped {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.shuttle-stamp-buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.shuttle-stamp-buttons button {
+  padding: 5px 12px;
+  background: #253c4e;
+  color: #f3dcaa;
+}
+
+.space-mode #journey-caption {
+  left: auto;
+  right: 24px;
+  width: min(540px, calc(100vw - 48px));
+}
+.space-mode.on-vehicle #toast .toast {
+  position: fixed;
+  top: 140px;
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.space-mode .card-index-entry:is(:hover, :focus-visible) {
+  background: #30495c !important;
+  color: #fff4d9 !important;
+  border-color: #dfc58b !important;
+}
+.space-mode .card-index-entry:is(:hover, :focus-visible) :is(span, small) {
+  color: #fff4d9 !important;
 }

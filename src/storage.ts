@@ -43,10 +43,21 @@ export function readPreferences(storage: Storage, fallback: Settings): Settings 
     const p = JSON.parse(storage.getItem(PREFERENCES_KEY) || 'null');
     if (!p || typeof p !== 'object') return fallback;
     const out = { ...fallback, bindings: { ...fallback.bindings } };
-    for (const key of ['sound', 'reducedMotion', 'panelPause', 'simplified', 'autoQuestions'] as const)
+    for (const key of [
+      'sound',
+      'reducedMotion',
+      'panelPause',
+      'simplified',
+      'autoQuestions',
+      'townMinimap',
+      'playerMarker',
+    ] as const)
       if (typeof p[key] === 'boolean') out[key] = p[key];
     if (Number.isFinite(p.textScale)) out.textScale = Math.max(1, Math.min(1.4, p.textScale));
-    for (const key of ['masterVolume', 'musicVolume', 'effectsVolume', 'ambienceVolume'] as const)
+    if ([2, 4, 6].includes(p.stationZoom)) out.stationZoom = p.stationZoom;
+    if (Number.isInteger(p.orrbiAccessory) && p.orrbiAccessory >= 0 && p.orrbiAccessory <= 5)
+      out.orrbiAccessory = p.orrbiAccessory;
+    for (const key of ['masterVolume', 'musicVolume', 'effectsVolume', 'ambienceVolume', 'uiVolume'] as const)
       if (Number.isFinite(p[key])) out[key] = Math.max(0, Math.min(1, p[key]));
     if (p.bindings && typeof p.bindings === 'object')
       for (const key of Object.keys(out.bindings))

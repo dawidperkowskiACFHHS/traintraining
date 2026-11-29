@@ -2,6 +2,7 @@ import type { State } from './types';
 import { QUESTIONS, valueAt } from './questions';
 import { KIND_NAMES, LINE_NAMES, km } from './world';
 import { distance } from './random';
+import { questionPresentation, orbitalCopy } from './orbital-language';
 
 // A field guide for the hider only. Never include this in an NPC seeker view.
 export function answerChallenge(s: State) {
@@ -40,5 +41,11 @@ export function answerChallenge(s: State) {
   } else if (q.category === 'Tentacles') guide += ` Your closest marker is ${correct}.`;
   else if (q.category === 'Photo')
     guide += ` Look at your ${q.arg === 'station' ? 'station roof' : q.arg === 'landmark' ? 'district landmark' : 'immediate surroundings'}. Sending this shares an actual picture with the seekers.`;
-  return { q, correct, tool, guide, key: `${s.round}:${p.id}:${p.origin}:${p.previous}` };
+  return {
+    q: { ...q, title: questionPresentation(s, q).title },
+    correct,
+    tool,
+    guide: orbitalCopy(s, guide),
+    key: `${s.round}:${p.id}:${p.origin}:${p.previous}`,
+  };
 }

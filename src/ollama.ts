@@ -1,7 +1,7 @@
 import type { State } from './types';
 import { seekerView } from './simulation';
 import { seekerMenu, hiderMenu, parseNpcReply, offerNpcAdvice, clearNpcAdvice } from './npc-advice';
-import { residentView, acceptResidentReply } from './residents';
+import { residentView, acceptResidentReply, residentCount } from './residents';
 
 export const OLLAMA_KEY = 'last-stop-ollama-v1';
 const endpoint = 'http://127.0.0.1:11434';
@@ -121,7 +121,7 @@ export class OllamaNpcs {
     const chat = state.residentChat;
     const asked = chat && chat.station === state.actors[0].station && state.time - chat.at < 25;
     if (asked || (ollamaStatus.plans > 0 && now >= this.nextResident)) {
-      const view = residentView(state, asked ? chat.index : this.residentTurn++ % 3);
+      const view = residentView(state, asked ? chat.index : this.residentTurn++ % residentCount(state));
       this.nextResident = now + 30000;
       if (view) {
         this.nextRequest = now + 8000;
@@ -146,7 +146,7 @@ export class OllamaNpcs {
     }
     // Residents can think during a human hider's quiet head start too.
     if (now >= this.nextResident) {
-      const view = residentView(state, this.residentTurn++ % 3);
+      const view = residentView(state, this.residentTurn++ % residentCount(state));
       this.nextResident = now + 30000;
       if (view) {
         this.nextRequest = now + 8000;

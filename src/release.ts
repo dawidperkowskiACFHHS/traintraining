@@ -1,6 +1,7 @@
 import type { State } from './types';
 import { visibleEvent } from './simulation';
 import info from '../package.json';
+import { runtimeProfile } from './runtime-profile';
 export const VERSION = info.version;
 const frameTimes: number[] = [];
 let last = 0;
@@ -31,7 +32,12 @@ export function exportReport(s: State) {
       samples: sorted.length,
       medianMs: percentile(0.5),
       p95Ms: percentile(0.95),
+      p99Ms: percentile(0.99),
+      maxMs: sorted.at(-1) ?? 0,
       framesOver50ms: sorted.filter((n) => n > 50).length,
+      framesOver100ms: sorted.filter((n) => n > 100).length,
+      recentFrameTimesMs: frameTimes.slice(-600),
+      ...runtimeProfile(),
     },
     settings: s.settings,
     movement: s.movementMetrics ?? {},

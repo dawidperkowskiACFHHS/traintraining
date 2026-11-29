@@ -44,6 +44,9 @@ import {
 } from './fieldcraft';
 import { challengeCompletion, settleChallenge } from './challenges';
 import { doorwayAt, streetPassage } from './room-space';
+import { updateDeckDoors } from './deck-doors';
+import { sprintAllowed, spendSprintStamina, recoverStamina } from './stamina';
+import { stationAssignmentActive } from './station-assignment';
 import {
   fieldInvestigation,
   resetInvestigation,
@@ -51,6 +54,7 @@ import {
   startResearch,
   updateInvestigation,
   searchHint,
+  investigationRestriction,
 } from './investigation';
 export const RULES: Rules = balance.rules;
 export const NAMES = balance.personalities.map((p) => p.name);
@@ -116,6 +120,7 @@ export function newGame(seed = 'little-detour', size = 30, mode: State['mode'] =
         autoQuestions: false,
         textScale: 1,
         reducedMotion: false,
+        townMinimap: true,
         panelPause: true,
         simplified: false,
         sound: true,
@@ -311,7 +316,7 @@ export function move(s: State, id: number, dx: number, dy: number, dt: number, s
   const a = s.actors[id];
   if (id === 0 && (a.journey.length || a.destination !== null)) cancelTravel(s);
   if (s.investigation?.active?.actor === id) s.investigation.active = undefined;
-  a.sprinting = sprint;
+  a.sprinting = sprint && sprintAllowed(s, a);
   a.enterPlace = undefined;
   a.path = [];
   a.journey = [];
@@ -338,6 +343,7 @@ function turnLegal(s: State, a: Actor, dir: number): boolean {
   return options.every((o) => o.d === (a.dir + 2) % 4);
 }
 function moveActor(s: State, a: Actor, dx: number, dy: number, dt: number, strength = 1) {
+  if (!sprintAllowed(s, a)) a.sprinting = false;
   const len = Math.hypot(dx, dy);
   if (!len) return;
   dx /= len;
@@ -368,6 +374,7 @@ function moveActor(s: State, a: Actor, dx: number, dy: number, dt: number, stren
   if (allowed(nx, a.y)) a.x = nx;
   if (allowed(a.x, ny)) a.y = ny;
   if (distance(before, a) > 0.00001) {
+    spendSprintStamina(s, a, dt * Math.min(1, distance(before, a) / Math.max(speed, 0.00001)));
     if (a.hidingPlace) leaveHidingPlace(s, a);
     a.hiding = false;
     a.inspection = undefined;
@@ -439,7 +446,11 @@ export function travel(
   if (id === s.hider) s.committed = null;
   if (id === 0) log(s, 'route', `Walking to the platform for ${s.world.stations[target].name}.`, id);
   if (withParty && id !== s.hider) {
-    if (['Check the courtyard', 'Watch the back exit', 'Search the rooms'].includes(s.teamCommand))
+    if (
+      ['Check the courtyard', 'Watch the back exit', 'Search the rooms', 'Search assigned room'].includes(
+        s.teamCommand,
+      )
+    )
       s.teamCommand = 'Suggest a plan';
     const mate = s.actors.find((actor) => actor.id !== id && actor.id !== s.hider)!;
     if (mate.station === a.station && !mate.journey.length) travel(s, mate.id, target, false, plan);
@@ -650,6 +661,8 @@ export function submitHumanAnswer(s: State, choice?: string): string | null {
   return null;
 }
 export function skipHeadStart(s: State): string | null {
+  if (stationAssignmentActive(s))
+    return 'Finish station field practice and verify the open route at the dock terminal first.';
   if (s.phase !== 'headstart' || s.hider === 0 || s.coach)
     return 'Skip is available while an NPC is preparing to hide.';
   s.paused = false;
@@ -870,10 +883,41 @@ export function tag(s: State, id = 0): string | null {
   if (s.phase !== 'search' || id === s.hider) return 'Tag a hider during the search.';
   if (!canTag(s, id)) return 'No hider within clear tagging reach.';
   const h = s.actors[s.hider];
+  const inspection = [...s.events]
+    .reverse()
+    .find(
+      (e) =>
+        e.type === 'inspection-found' &&
+        e.actor === id &&
+        e.station === h.station &&
+        s.time - e.time <= 5 &&
+        !h.hiding &&
+        (h.revealedUntil ?? 0) > s.time &&
+        e.x !== undefined &&
+        e.y !== undefined &&
+        distance(e as { x: number; y: number }, h) < 3,
+    );
+  const pursuit = s.actors[id].pursuit;
+  const witnessed =
+    pursuit?.witnessed &&
+    pursuit.until > s.time &&
+    pursuit.station === h.station &&
+    (pursuit.feature ? pursuit.feature === h.hidingPlace : distance(pursuit, h) < 1);
+  const cause = inspection
+    ? `${NAMES[id]} inspected your hiding place. ${inspection.text}`
+    : h.hiding && witnessed
+      ? `${NAMES[id]} saw you entering cover and checked the same spot.`
+      : h.hiding
+        ? `${NAMES[id]} discovered your cover at close range.`
+        : h.path.length || (h.movingUntil ?? 0) > s.time
+          ? `${NAMES[id]} spotted you while you were moving.`
+          : `${NAMES[id]} reached you in the open with a clear sightline.`;
   log(
     s,
     'capture',
-    `${NAMES[id]} tagged ${NAMES[s.hider]} at close range with a clear sightline${h.hiding ? '; close inspection revealed the cover' : ''}.`,
+    s.hider === 0
+      ? cause
+      : `${NAMES[id]} tagged ${NAMES[s.hider]} at close range with a clear sightline${h.hiding ? '; close inspection revealed the cover' : ''}.`,
     id,
   );
   finishRound(s, 'Tagged by ' + NAMES[id], false);
@@ -1011,10 +1055,44 @@ function thinkSeeker(s: State, a: Actor) {
     return;
   }
   if (s.investigation?.active?.actor === a.id) return;
+  if (a.id !== leader.id && s.hider !== 0 && s.teamCommand === 'Search assigned room' && s.teamPoint) {
+    if (a.station !== s.teamTarget) return;
+    if (a.path.length || a.inspection) return;
+    const t = s.world.stations[a.station].local;
+    const room = insideBuilding(t, s.teamPoint);
+    if (insideBuilding(t, a) !== room) {
+      if (!walkTo(s, a.id, s.teamPoint) && a.goal !== 'assignment-blocked') {
+        a.goal = 'assignment-blocked';
+        log(s, 'teammate', `${NAMES[a.id]}: The room is inaccessible. Check its doors.`, a.id);
+      }
+      return;
+    }
+    const place = townFeatures(t).find(
+      (f) =>
+        f.building === room &&
+        isHidingPlace(f.kind) &&
+        (a.inspectedPlaces?.[`${a.station}:${f.id}`] ?? -1) < s.phaseAt,
+    );
+    if (place) {
+      if (distance(a, place) <= 1.7) useFeature(s, place.id, a.id);
+      else walkTo(s, a.id, place);
+    } else if (a.goal !== 'room-checked') {
+      a.goal = 'room-checked';
+      log(
+        s,
+        'teammate',
+        `${NAMES[a.id]}: Assigned room checked. I will watch here; it may be occupied again.`,
+        a.id,
+      );
+    }
+    return;
+  }
   if (
     a.id !== leader.id &&
     s.hider !== 0 &&
-    ['Check the courtyard', 'Watch the back exit', 'Search the rooms'].includes(s.teamCommand)
+    ['Check the courtyard', 'Watch the back exit', 'Search the rooms', 'Search assigned room'].includes(
+      s.teamCommand,
+    )
   ) {
     if (a.path.length) return;
     const t = s.world.stations[a.station].local;
@@ -1286,7 +1364,9 @@ function coordinateSeekers(s: State) {
   if (follower.pursuit && follower.pursuit.until > s.time) return;
   if (
     s.hider !== 0 &&
-    ['Check the courtyard', 'Watch the back exit', 'Search the rooms'].includes(s.teamCommand)
+    ['Check the courtyard', 'Watch the back exit', 'Search the rooms', 'Search assigned room'].includes(
+      s.teamCommand,
+    )
   )
     return;
   const separation = distance(leader, follower);
@@ -1303,6 +1383,7 @@ function coordinateSeekers(s: State) {
   }
 }
 function followPath(s: State, a: Actor, dt: number) {
+  if (!sprintAllowed(s, a)) a.sprinting = false;
   if (!a.path.length || !canMove(s, a.id)) return;
   const seekers = s.actors.filter((actor) => actor.id !== s.hider);
   if (
@@ -1408,6 +1489,9 @@ export function tick(s: State, seconds: number, playerInput?: Point & { sprint?:
     if (s.hider === 0 && !s.autoHuman && (s.pending || s.rewards.length || s.hand.length > s.handLimit))
       break;
     s.time += dt;
+    // Untimed station onboarding precedes the scored turn; the full head start follows verification.
+    if (stationAssignmentActive(s)) s.phaseAt += dt;
+    if (s.training) updateDeckDoors(s, dt, (id, label, point) => emitNoise(s, id, label, 5, point));
     updatePursuits(s);
     coordinateSeekers(s);
     s.actors[0].sprinting = !!(
@@ -1423,6 +1507,7 @@ export function tick(s: State, seconds: number, playerInput?: Point & { sprint?:
       updateTransit(s, a);
     }
     updateResidents(s, dt);
+    recoverStamina(s, dt);
     updateFieldcraft(s, dt);
     updateInvestigation(s, dt, (type, text, actor) => log(s, type, text, actor));
     updatePursuits(s);
@@ -1687,6 +1772,21 @@ export function interact(s: State) {
   }
   if (nearbyFeatures(s).some((f) => f.kind !== 'crowd')) return 'field';
   if (distance(a, t.platform) < 5) return 'station';
+  if (s.training) {
+    if (s.hider === 0)
+      return a.hiding
+        ? 'Stay still to remain concealed. Move to leave cover.'
+        : 'Use H beside cover to hide; the local deck map shows cover when expanded.';
+    const restriction = investigationRestriction(s);
+    if (restriction)
+      return `Investigation restricted for ${restriction.remaining}s. Keep moving, review evidence, or complete the marked task.`;
+    if (s.candidates.length === 1 && s.candidates[0] === a.station)
+      return 'Search the compartments. Open Investigation to assign your partner a different route.';
+    const site = investigationSites(s).find((p) => p.available && p.useful);
+    return site
+      ? `Open Investigation to check the ${site.label.toLowerCase()} on this deck, or ask a radio question.`
+      : 'Review the remaining stations on the network map and travel to a new lead.';
+  }
   const b = t.buildings.find((b) => distance(a, b.door) < 2);
   if (b)
     return b.kind === 'house'

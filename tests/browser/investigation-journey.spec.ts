@@ -57,7 +57,7 @@ test('one investigation view explains radio and walking checks at enlarged text'
   s.settings.textScale = 1.4;
   await page.setViewportSize({ width: 880, height: 700 });
   await load(page, s);
-  await expect(page.locator('.search-remaining')).toContainText('Ends in');
+  await expect(page.locator('.search-remaining')).toContainText('Remaining');
   await page.keyboard.press('KeyQ');
   await expect(page.locator('[data-action=investigation-tab]')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Ask Mira by radio' })).toBeVisible();
@@ -67,7 +67,8 @@ test('one investigation view explains radio and walking checks at enlarged text'
   await expect(page.locator('.place-check')).toContainText('refill your radio to 2 calls');
   await expect(page.locator('.place-check')).toContainText('Here: clue only');
   await expect(page.locator('.unified-investigation select')).toHaveCount(0);
-  await expect(page.locator('.visible-question')).toHaveCount(22);
+  await expect(page.locator('.question-families button')).toHaveCount(6);
+  await expect(page.locator('.visible-question')).toHaveCount(5);
   await expect(page.locator('.pictured-place img')).toHaveCount(3);
   await page.screenshot({ path: 'artifacts/investigation/unified-investigation.png' });
   const outside = await page.locator('.visible-question,.pictured-place img').evaluateAll((elements) =>
@@ -80,10 +81,12 @@ test('one investigation view explains radio and walking checks at enlarged text'
   );
   expect(outside).toEqual([]);
   await fits(page);
+  await page.locator('[data-action=question-family][data-value=Photo]').click();
   await page.locator('[data-action=inspect-question][data-value=photo-landmark]').click();
   await expect(page.locator('.radio-check [data-action=ask]')).toBeDisabled();
   await expect(page.locator('.radio-check')).toContainText('Visit another district');
   await fits(page);
+  await page.locator('[data-action=question-family][data-value=Radar]').click();
   await page.locator('[data-action=inspect-question][data-value=radar-25]').click();
   await expect(page.locator('.selected-radio-question')).toContainText('25 km');
   await expect(page.locator('.radio-check [data-action=ask]')).toHaveAttribute('data-id', 'radar-25');
@@ -121,6 +124,7 @@ test('map makes the actual departure versus clue tradeoff visible', async ({ pag
   await load(page, s);
   await page.keyboard.press('KeyM');
   await page.locator('[data-action=select-station][data-index="12"]').click();
+  await page.locator('[data-disclosure=route-options] > summary').click();
   await page.locator('[data-action=route-first-kind][data-value=local]').click();
   await expect(page.locator('.route-decision')).toContainText('Leave now');
   await expect(page.locator('.route-decision')).toContainText('Clue first');
@@ -166,7 +170,7 @@ test('practice results offer another practice, a full journey and the menu direc
   await page.screenshot({ path: 'artifacts/investigation/practice-results.png' });
   await page.getByRole('button', { name: 'Start full journey' }).click();
   await expect(page.locator('#new-form')).toBeVisible();
-  await expect(page.locator('.mode-summary')).toContainText('Full journey');
+  await expect(page.getByRole('radio', { name: 'Full journey', exact: true })).toBeChecked();
   await page.getByRole('button', { name: 'Start game' }).click();
   await expect(page.locator('.title-screen')).toHaveCount(0);
   await expect(page.locator('#role-compact')).toContainText('HIDER');

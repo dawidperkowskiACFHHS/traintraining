@@ -1,3 +1,7 @@
+import { mapMarkerMarkup } from './map-markers';
+import { hidingPressure, hidingOptions } from './hiding-pressure';
+import { cardReading } from './card-reading';
+import { cardArtwork } from './card-art';
 import { plannedRoute, routeForecast, type TravelPlan } from './route-planner';
 import {
   fieldInvestigation,
@@ -5,7 +9,9 @@ import {
   questionAlternatives,
   searchHint,
   teamCommandLabel,
+  investigationRestriction,
 } from './investigation';
+import { questionPresentation, orbitalCopy } from './orbital-language';
 import { fieldLeadsMarkup, routeDecisionMarkup, journeyLeadMarkup } from './investigation-ui';
 import { watchReveals, revealMoment } from './round-reveal';
 import { nearbyResident } from './residents';
@@ -35,14 +41,28 @@ import { canTag, stealthState } from './stealth';
 import {
   metroLandscape,
   metroRoute,
-  metroPosition,
   metroLineLabels,
   stationLabels,
   METRO_COLORS,
   LINE_CODES,
 } from './map-art';
 import { photoData, avatarArt, playerCanvas, characterCanvas } from './art';
-import { orrbiPortrait, orrbiStill } from './orrbi';
+import { orrbiPortrait, orrbiStill, ORRBI_ACCESSORIES } from './orrbi';
+import { deckRoomName } from './orbital-presentation';
+import { stationAssignmentActive, stationAssignmentStatus } from './station-assignment';
+import {
+  deckMapMarkup,
+  spaceToolsMarkup,
+  spaceEvidenceMarkup,
+  spaceInteractionDetail,
+  spaceClockMarkup,
+  spacePauseMarkup,
+} from './space-hud';
+import { deckOverviewMarkup } from './deck-map';
+import { inTransit } from './transit';
+import { measureWork } from './runtime-profile';
+import { patchChildren } from './dom-patch';
+import { orbitalNetwork, networkControls, orbitalDepartures } from './orbital-network';
 import { type Appearance } from './appearance';
 import { characterEditor } from './character-editor';
 import { ollamaSettings, ollamaStatus } from './ollama';
@@ -62,9 +82,10 @@ export const icon = (name: string, size = 20) => {
   if (spacePresentation && name === 'chevron') return '';
   const paths: Record<string, string> = {
     bus: 'M4 4h16v14H4zM4 12h16M7 18v3m10-3v3M7 7h10M7 15h1m8 0h1',
-    bullet: 'M2 16h20L17 6H4zM5 9h10l3 4H5zM6 19h12',
+    bullet:
+      'M2 17h19c1 0 1.5-1 .5-2L15 8c-2-2-4-3-7-3H2m1 3h5l4 4H3m12-2 4 4M2 14h12M5 17l-2 4m14-4 3 4M1 21h22',
     ferry: 'M3 14l3 6h12l3-6-9-3zM7 12V5h10v7M9 5V2',
-    walk: 'M12 5a2 2 0 1 0 0-4a2 2 0 0 0 0 4m-1 2-3 6 4 3-1 7m1-14 4 4h5M8 13l-5 6m10-3 5 6',
+    walk: 'M14 5a2 2 0 1 0 0-4a2 2 0 0 0 0 4M12 7l-3 6 4 3-2 6M12 7l4 5h4M10 9l-4 3H3M9 13l-3 8M13 16l5 5',
     train: 'M5 3h14v13H5zM8 7h3v4H8zm5 0h3v4h-3zM7 20l2-4m8 4l-2-4M5 13h14',
     map: 'M3 5l6-2l6 2l6-2v16l-6 2l-6-2l-6 2zm6-2v16m6-14v16',
     book: 'M3 4q5-2 9 1q4-3 9-1v15q-5-2-9 1q-4-3-9-1zm9 1v15',
@@ -95,7 +116,7 @@ export const icon = (name: string, size = 20) => {
     thermometer: 'M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0m3-7v11m5-11h3m-3 4h3',
     compass: 'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20m4 6l-2 6-6 2 2-6z',
   };
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.flag}"/></svg>`;
+  return `<svg class="game-icon icon-${esc(name)}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.flag}"/></svg>`;
 };
 const serviceGlyph = (kind: string) =>
   kind === 'express' ? 'bullet' : ['bus', 'ferry', 'walk'].includes(kind) ? kind : 'train';
@@ -123,6 +144,7 @@ function replayEventPicker(s: State, u: UIState) {
   );
 }
 export type Panel =
+  | 'deck'
   | 'new'
   | 'map'
   | 'questions'
@@ -144,6 +166,7 @@ export type Panel =
   | 'field'
   | 'challenges'
   | 'puzzle'
+  | 'hiding-plan'
   | null;
 export function panelClockPaused(s: State, panel: Panel) {
   return (
@@ -163,9 +186,10 @@ export interface UIState {
   answerPreparedKey?: string;
   panel: Panel;
   selectedStation: number;
+  mapZoom?: number;
+  mapCenter?: { x: number; y: number };
   mapTab: 'journey' | 'departures' | 'station' | 'services' | 'plan' | 'options';
   settingsTab: string;
-  setupTab: string;
   notebookTab: string;
   evidenceIndex: number;
   diaryIndex: number;
@@ -176,6 +200,7 @@ export interface UIState {
   routeDelay: number;
   category: Category;
   investigationQuestion?: string;
+  investigationCategory?: Category;
   selectedCard: number;
   extra: number[];
   reward: number[];
@@ -187,6 +212,7 @@ export interface UIState {
   mapPurpose?: 'meeting' | 'note';
   toast: string;
   hasSave: boolean;
+  hasAcademySave?: boolean;
   remap: string | null;
   notebookOpen: boolean;
   trayOpen: boolean;
@@ -206,7 +232,6 @@ export const initialUI = (): UIState => ({
   selectedStation: 0,
   mapTab: 'journey',
   settingsTab: 'general',
-  setupTab: 'play',
   notebookTab: 'clues',
   evidenceIndex: -1,
   diaryIndex: -1,
@@ -245,7 +270,9 @@ const markup = new Map<string, string>();
 const set = (id: string, html: string) => {
   if (spacePresentation)
     html = html
-      .replace(/[↗→←]/g, '')
+      .replace(/Bullet train/g, 'Express shuttle')
+      .replace(/Local train/g, 'Local shuttle')
+      .replace(/Compare trains, buses & ferries/g, 'Compare orbital services')
       .replace(/\/art\/cards\/(\d+)\.webp/g, '/art/space/cards/$1.png')
       .replace(/🧐/g, 'M')
       .replace(/😎/g, 'K')
@@ -259,11 +286,21 @@ const set = (id: string, html: string) => {
     else if (active.dataset.action)
       focus = `[data-action="${CSS.escape(active.dataset.action)}"]${active.dataset.index !== undefined ? `[data-index="${active.dataset.index}"]` : ''}${active.dataset.value ? `[data-value="${CSS.escape(active.dataset.value)}"]` : ''}`;
   }
-  el.innerHTML = html;
+  if (
+    id === 'overlay' &&
+    el.dataset.panel === 'map' &&
+    el.querySelector('.map-body') &&
+    /class="map-body(?: |")/.test(html)
+  ) {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    patchChildren(el, template.content);
+  } else el.innerHTML = html;
   markup.set(id, html);
   const restore = focus ? el.querySelector<HTMLElement>(focus) : null;
-  if (restore) restore.focus({ preventScroll: true });
-  else if (id === 'overlay' && html)
+  if (restore) {
+    if (restore !== document.activeElement) restore.focus({ preventScroll: true });
+  } else if (id === 'overlay' && html)
     el.querySelector<HTMLElement>('button:not(:disabled),input,select,[role=button]')?.focus({
       preventScroll: true,
     });
@@ -284,10 +321,24 @@ function smallCard(
   const fanStyle = fanCount
     ? `style="--fan-slot:${offset};--fan-angle:${offset * 5}deg;--fan-arc:${Math.abs(offset) * 8}px;--fan-order:${index}"`
     : '';
-  return `<button class="travel-card ${c.type} ${selected ? 'selected' : ''} ${preview ? 'preview' : ''}" data-action="${action}" data-index="${index}" ${fanStyle} aria-label="${esc(c.title)}" ${action === 'reward-pick' ? `aria-pressed="${selected}" aria-expanded="${preview}"` : ''}><div class="card-top"><span>${icon(c.type === 'curse' ? 'flag' : c.type === 'tool' ? 'cards' : 'trophy', 12)} ${c.type}</span>${c.duration || c.reaction ? `<b>${c.type === 'bonus' ? '+' : ''}${c.duration ? c.duration + 's' : 'React'}</b>` : ''}</div><img src="/art/cards/${c.id}.webp" alt=""/><div class="card-copy"><strong>${esc(c.title)}</strong><p>${esc(c.summary)}</p></div><span class="card-cost">${c.cost ? 'Discard ' + c.cost + ' extra' : c.type === 'bonus' ? 'Retain to score' : c.reaction ? 'Question reaction' : 'No extra cost'}</span><span class="card-selection">${icon('check', 16)}</span></button>`;
+  return `<button class="travel-card ${c.type} ${selected ? 'selected' : ''} ${preview ? 'preview' : ''}" data-action="${action}" data-index="${index}" ${fanStyle} aria-label="${esc(c.title)}" ${action === 'reward-pick' ? `aria-pressed="${selected}" aria-expanded="${preview}"` : ''}><div class="card-top"><span>${icon(c.type === 'curse' ? 'flag' : c.type === 'tool' ? 'cards' : 'trophy', 12)} ${c.type}</span>${c.duration || c.reaction ? `<b>${c.type === 'bonus' ? '+' : ''}${c.duration ? c.duration + 's' : 'React'}</b>` : ''}</div><img src="${spacePresentation ? '/art/space/cards/' + c.id + '.png' : cardArtwork(c)}" alt=""/><div class="card-copy"><strong>${esc(c.title)}</strong><p>${esc(c.summary)}</p></div><span class="card-cost">${c.cost ? 'Discard ' + c.cost + ' extra' : c.type === 'bonus' ? 'Retain to score' : c.reaction ? 'Question reaction' : 'No extra cost'}</span><span class="card-selection">${icon('check', 16)}</span></button>`;
+}
+function cardRules(c: Card) {
+  const reading = cardReading(c);
+  return `<dl class="card-rule-sections">${[
+    ['Effect', c.summary],
+    ['Who it affects', reading.affects],
+    ['How to clear it', reading.clear],
+    ['Duration', reading.duration],
+    ['Cost', reading.cost],
+  ]
+    .map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`)
+    .join(
+      '',
+    )}</dl><details class="full-card-rules" data-disclosure="full-rules-${c.id}"><summary>Full rules</summary><p class="card-rule-text">${esc(c.rules)}</p></details>`;
 }
 function cardFacts(c: Card) {
-  return `<ul class="card-facts" aria-label="Card details"><li class="${c.type}">${icon(c.type === 'curse' ? 'flag' : c.type === 'bonus' ? 'trophy' : 'cards', 15)} ${c.type}</li>${c.duration ? `<li>${c.type === 'bonus' ? '+' : ''}${c.duration}s</li>` : ''}${c.reaction ? '<li>Question reaction</li>' : c.slot ? `<li>${esc(c.slot)}</li>` : ''}<li>${c.type === 'bonus' ? 'Keep to score' : c.cost ? `Discard ${c.cost} extra` : 'No extra discard'}</li></ul>`;
+  return `<ul class="card-facts" aria-label="Card details"><li class="${c.type}">${icon(c.type === 'curse' ? 'flag' : c.type === 'bonus' ? 'trophy' : 'cards', 15)} ${c.type}</li>${c.reaction ? '<li>Question reaction</li>' : c.slot ? '<li>' + esc(c.slot) + '</li>' : ''}</ul>`;
 }
 function cardNote(c: Card) {
   return `<details class="card-note" data-disclosure="card-note"><summary>Card note</summary><blockquote>${esc(c.flavor)}</blockquote></details>`;
@@ -300,11 +351,13 @@ function effectMarkup(s: State, hider: boolean) {
           ? 'bridge'
           : e.card === 0
             ? 'attraction'
-            : e.card === 9
+            : e.card === 8
               ? 'scenic spot'
-              : e.card === 8
-                ? 'lost birds'
-                : 'marked target';
+              : e.card === 9
+                ? 'station bench'
+                : e.card === 11
+                  ? 'runaway suitcase'
+                  : 'marked target';
       const required = e.card === 1 ? 15 : [0, 9].includes(e.card) ? 20 : 0;
       const stage = e.target
         ? e.progress > 0
@@ -315,7 +368,7 @@ function effectMarkup(s: State, hider: boolean) {
           : e.card === 5
             ? e.category + ' questions locked'
             : e.card === 10
-              ? e.charges + ' questions left'
+              ? e.charges + ` question${e.charges === 1 ? '' : 's'} left`
               : 'Wait for the curse to end';
       return (
         '<button class="effect" data-action="effect" data-index="' +
@@ -354,7 +407,7 @@ export function paint(s: State, u: UIState) {
   set(
     'capture-moment',
     capture
-      ? `<div class="capture-banner"><h2>TAG!</h2><p>${capture.hider === 0 ? `${NAMES[capture.tagger]} caught you!` : `${capture.tagger === 0 ? 'You' : NAMES[capture.tagger]} caught ${NAMES[capture.hider]}!`}</p><span>Hidden for ${clock(s.results.at(-1)?.survival ?? 0)}</span><button id="capture-continue" data-action="results">Continue ${icon('chevron', 16)}</button></div>`
+      ? `<div class="capture-banner"><h2>TAG!</h2><p>${capture.hider === 0 ? `${NAMES[capture.tagger]} caught you!` : `${capture.tagger === 0 ? 'You' : NAMES[capture.tagger]} caught ${NAMES[capture.hider]}!`}</p><p class="capture-cause">${esc(capture.explanation)}</p><span>Hidden for ${clock(s.results.at(-1)?.survival ?? 0)}</span><button id="capture-continue" data-action="results">Review capture ${icon('chevron', 16)}</button></div>`
       : '',
   );
   if (capture) u.panel = null;
@@ -362,7 +415,10 @@ export function paint(s: State, u: UIState) {
   document.body.classList.toggle('panel-open', !!u.panel);
   document.body.classList.toggle(
     'compact-tools-open',
-    !!u.panel && ['questions', 'notebook', 'team', 'puzzle'].includes(u.panel),
+    !!u.panel &&
+      ['questions', 'notebook', 'team', 'puzzle', 'reaction', 'card', 'reward', 'hiding-plan'].includes(
+        u.panel,
+      ),
   );
   const notice = notices.get(s) ?? { count: s.events.length, text: '', until: 0, clue: false };
   if (notice.count > s.events.length) notice.count = 0;
@@ -374,6 +430,7 @@ export function paint(s: State, u: UIState) {
         ['answer', 'curse', 'arrival', 'observation', 'phase', 'warning'].includes(event.type),
     );
   const latest =
+    [...important].reverse().find((event) => event.type === 'warning' || event.type === 'phase') ??
     [...important].reverse().find((event) => event.type === 'answer' || event.type === 'curse') ??
     important.at(-1);
   if (latest) {
@@ -387,9 +444,10 @@ export function paint(s: State, u: UIState) {
   }
   notice.count = s.events.length;
   notices.set(s, notice);
+  const noticeActive = performance.now() < notice.until && !(s.training && notice.clue);
   set(
     'game-notice',
-    performance.now() < notice.until
+    noticeActive
       ? `<div class="game-notice"><span>${esc(notice.text)}</span>${notice.clue && s.hider !== 0 ? '<button data-action="map">See clue on map</button>' : ''}</div>`
       : '',
   );
@@ -405,6 +463,10 @@ export function paint(s: State, u: UIState) {
         ? s.time - s.searchAt
         : s.results.at(-1)?.survival || 0;
   document.body.dataset.role = hider ? 'hider' : 'seeker';
+  document.body.dataset.fastForward = String(active && !s.paused && s.speed > 1);
+  set('space-minimap', s.training ? deckMapMarkup(s, esc) : '');
+  set('space-equipment', s.training ? spaceToolsMarkup(s, esc, icon) : '');
+  set('space-evidence', s.training ? spaceEvidenceMarkup(s, esc, icon) : '');
   document.body.classList.toggle('travel-planned', !!a.journey.length || a.destination !== null);
   const roleKey = `${s.world.seed}:${s.round}:${s.hider}`;
   if (!u.panel && !s.coach && head && s.time - s.phaseAt < 8 && u.roleIntroKey !== roleKey) {
@@ -435,7 +497,7 @@ export function paint(s: State, u: UIState) {
   trayToggle.disabled = !s.hand.length;
   trayToggle.setAttribute('aria-expanded', String(expanded));
   trayToggle.setAttribute('aria-label', expanded ? 'Collapse card tray' : 'Expand card tray');
-  const parts = stationWorkshop(s);
+  const parts = s.training ? undefined : stationWorkshop(s);
   set(
     'role-compact',
     `<span class="hud-role ${hider ? 'hider' : 'seeker'}">${icon(hider ? 'leaf' : 'search', 17)}<strong>${hider ? 'HIDER' : 'SEEKER'}</strong>${s.mode === 'hider' || s.mode === 'seeker' ? '<small class="practice-mode">Practice</small>' : ''}<span class="role-job">${s.mode === 'hider' || s.mode === 'seeker' ? 'Practice · one turn' : hider ? 'Stay unseen' : `Find ${NAMES[s.hider]}`}</span></span>${parts ? `<small class="station-pocket" title="Optional workshop recipe: 1 alloy + 1 wire makes a bypass kit for the Cargo / Crew maintenance hatch.">Alloy ${parts.alloy} · Wire ${parts.wire} · Kits ${parts.kits}</small>` : ''}`,
@@ -451,16 +513,24 @@ export function paint(s: State, u: UIState) {
   );
   set(
     'location',
-    `<span class="location-icon">${icon('pin', 22)}</span><div><h1>${esc(st.name)}</h1><span>${KIND_NAMES[st.kind]} <i>·</i> ${esc(st.zone)}</span></div>`,
+    s.training
+      ? `<div><h1>${inTransit(a, s.time) ? 'Aboard shuttle' : esc(deckRoomName(st.local, a))}</h1><span>${inTransit(a, s.time) ? 'To ' + esc(s.world.stations[a.journey[0].to].name) : 'Deck ' + String(a.station + 1).padStart(2, '0') + ' · ' + esc(st.name)}</span></div>`
+      : `<span class="location-icon">${icon('pin', 22)}</span><div><h1>${esc(st.name)}</h1><span>${KIND_NAMES[st.kind]} <i>·</i> ${esc(st.zone)}</span></div>`,
   );
   set(
     'time-tools',
-    `<div class="clock-label"><span>${s.paused ? 'Paused' : head ? 'Head start' : search ? 'Search' : s.phase === 'preparation' ? 'Ready' : 'Turn complete'}${s.speed !== 1 ? ' · ' + s.speed + '×' : ''}</span><strong class="${head && time < 25 ? 'urgent' : ''}">${s.coach && head ? 'Practice' : clock(time)}</strong>${search ? `<small class="search-remaining">Ends in ${clock(s.rules.searchCap - time)}</small>` : ''}</div><div class="speed-tools"><button data-action="pause" aria-label="${s.paused ? 'Resume' : 'Pause'}" title="${s.paused ? 'Resume' : 'Pause'} [Space]">${icon(s.paused ? 'play' : 'pause', 16)}</button><div class="speed-rates" role="group" aria-label="Game speed">${PLAYBACK_SPEEDS.map((rate) => `<button data-action="speed" data-value="${rate}" class="${s.speed === rate ? 'active' : ''}" aria-pressed="${rate === s.speed}" aria-label="${rate === 0.5 ? 'Slow speed' : rate === 1 ? 'Normal speed' : 'Fast forward'} ${rate}×" title="${rate}× speed · [ / ]">${rate}×</button>`).join('')}</div></div>`,
+    s.training
+      ? spaceClockMarkup(s, search ? s.rules.searchCap - time : time, esc, icon)
+      : `<div class="clock-label"><span>${s.paused ? 'Paused' : head ? 'Head start remaining' : search ? 'Search elapsed' : s.phase === 'preparation' ? 'Ready' : 'Turn complete'}${s.speed !== 1 ? ' · ' + (s.speed > 1 ? 'Fast forward ' : '') + s.speed + '×' : ''}</span><strong class="${head && time < 25 ? 'urgent' : ''}">${s.coach && head ? 'Practice' : clock(time)}</strong>${search ? `<small class="search-remaining">Remaining ${clock(s.rules.searchCap - time)}</small>` : ''}</div><div class="speed-tools"><button data-action="pause" aria-label="${s.paused ? 'Resume' : 'Pause'}" title="${s.paused ? 'Resume' : 'Pause'} [Space]">${icon(s.paused ? 'play' : 'pause', 16)}</button><div class="speed-rates" role="group" aria-label="Game speed">${PLAYBACK_SPEEDS.map((rate) => `<button data-action="speed" data-value="${rate}" class="${rate === s.speed ? 'active' : ''}" aria-pressed="${rate === s.speed}" aria-label="${rate === 0.5 ? 'Slow speed' : rate === 1 ? 'Normal speed' : 'Fast forward'} ${rate}×" title="${rate}× speed · [ / ]">${rate}×</button>`).join('')}</div></div>`,
   );
   set(
     'role-panel',
     `<div class="role-label ${hider ? 'hiding' : 'seeking'}">${icon(hider ? 'leaf' : 'search', 18)} YOU ARE ${hider ? 'HIDING' : 'SEEKING'}</div><div class="notebook-stat"><strong>${hider ? clock(search ? time : 0) : s.candidates.length}</strong><span>${hider ? 'Survived' : 'Candidate districts'}<small>${hider ? `+${bonusScore(s)}s retained bonuses` : `${s.world.stations.length - s.candidates.length} ruled out of ${s.world.stations.length}`}</small></span></div>`,
   );
+  if (s.training) {
+    const clockBottom = document.querySelector('.journey-clock')!.getBoundingClientRect().bottom;
+    document.body.style.setProperty('--deck-objective-top', `${Math.ceil(clockBottom) + 8}px`);
+  }
   set('effects', effectMarkup(s, hider));
   set('coach', coachMarkup(s));
   const mate = s.actors.find((a) => a.id !== 0 && a.id !== s.hider);
@@ -487,6 +557,14 @@ export function paint(s: State, u: UIState) {
     `<div class="section-label activity-label"><h3>Recent events</h3><button data-action="notebook" class="text-button">View all</button></div><div class="activity-list">${events.length ? events.map((e) => `<div class="activity-item"><div><time>${clock(e.time)}</time><p>${esc(e.text)}</p></div></div>`).join('') : `<p class="empty-copy">${hider ? 'No questions yet. Seekers can ask after the head start.' : 'No clues yet. Ask a question when the search begins.'}</p>`}</div>`,
   );
   const journey = a.journey[0];
+  const showStamina = !!s.training && active && !journey && (a.stamina ?? 1) < 0.999;
+  document.getElementById('player-condition')!.hidden = !showStamina;
+  set(
+    'player-condition',
+    showStamina
+      ? `<label>${a.winded ? 'Recovering · walk until 25%' : a.sprinting ? 'Sprint stamina' : 'Stamina recovering'}<meter min="0" max="1" value="${a.stamina}" aria-label="Sprint stamina"></meter><span>${Math.round((a.stamina ?? 1) * 100)}%</span></label>`
+      : '',
+  );
   set('world-label', `<span class="world-locale">${icon('pin', 14)} ${esc(st.landmark)}</span>`);
   set(
     'world-status',
@@ -522,16 +600,19 @@ export function paint(s: State, u: UIState) {
         ? '<button class="context-talk" data-action="interact"><kbd>' +
           esc(s.settings.bindings.interact.replace('Key', '')) +
           ' / A</kbd> ' +
-          (canTag(s) ? 'Tag' : 'Talk to ' + esc(speaker!.name)) +
+          (canTag(s)
+            ? 'Tag'
+            : 'Talk to ' + esc(speaker!.name) + (s.training ? ' · ' + esc(speaker!.job) : '')) +
           '</button>'
         : active && !journey && activeErrand
           ? curseTask(s, activeErrand.card, esc)
           : active && !journey && nearestObject
-            ? `<div class="object-prompt"><button class="context-talk object-primary" ${objectCooling ? 'disabled' : ''} data-action="field-use" data-value="${esc(nearestObject.id)}" aria-label="${fieldAction(s, nearestObject)} ${esc(nearestObject.label.toLowerCase())}"><img src="${fieldObjectImage(st.local, nearestObject)}" alt="" width="24" height="27"/><span><strong>${fieldAction(s, nearestObject)}</strong><small>${esc(nearestObject.label)}${objectCooling ? ' · Wait a moment' : ''}</small></span><kbd>${esc(s.settings.bindings.interact.replace('Key', ''))} / A</kbd></button><button class="object-more" data-action="field" aria-label="More nearby objects" title="More nearby objects">${icon('expand', 18)}</button></div>`
+            ? `<div class="object-prompt"><button class="context-talk object-primary" ${objectCooling ? 'disabled' : ''} data-action="field-use" data-value="${esc(nearestObject.id)}" aria-label="${fieldAction(s, nearestObject)} ${esc(nearestObject.label.toLowerCase())}"><img src="${fieldObjectImage(st.local, nearestObject)}" alt="" width="24" height="27"/><span><strong>${fieldAction(s, nearestObject)}</strong><small>${esc(nearestObject.label)}${objectCooling ? ' · Wait a moment' : ''}${s.training && spaceInteractionDetail(s) ? '<small class=deck-interaction-detail>' + esc(spaceInteractionDetail(s)) + '</small>' : ''}</small></span><kbd>${s.training ? (document.body.dataset.inputMode === 'gamepad' ? 'A' : esc(s.settings.bindings.interact.replace('Key', ''))) : esc(s.settings.bindings.interact.replace('Key', '')) + ' / A'}</kbd></button><button class="object-more" data-action="field" aria-label="More nearby objects" title="More nearby objects">${icon('expand', 18)}</button></div>`
             : '',
   );
   const cover = coverAt(st.local, a);
   const stealth = stealthState(s);
+  const pressure = hidingPressure(s);
   const tagReady = canTag(s);
   document.getElementById('movement-tools')!.dataset.stealth = stealth;
   document.getElementById('world-wrap')!.dataset.tagReady = String(tagReady);
@@ -582,15 +663,11 @@ export function paint(s: State, u: UIState) {
           : s.training
             ? '<div class="space-search-ready"><span class="goal-note"><b>' +
               esc(NAMES[s.hider]) +
-              ' is finding a hiding place</b><br/>Search starts in ' +
-              Math.ceil(time) +
-              's.</span><button data-action="skip-headstart" class="accent-button" title="Fast-forward the remaining preparation time">Begin search</button></div>'
+              ' is finding a hiding place</b></span><button data-action="skip-headstart" class="accent-button" title="Complete the crew’s remaining hiding setup">Begin search</button></div>'
             : '<button data-action="skip-headstart" class="accent-button">Skip remaining head start</button>'
         : search
           ? hider
-            ? '<span class="goal-note">' +
-              (s.locked ? 'Seekers nearby. Stay hidden.' : 'Stay unseen. Use cover.') +
-              '</span>'
+            ? `<button class="hiding-pressure" data-action="hiding-plan" data-danger="${pressure.level}"><span class="danger-symbol" aria-hidden="true">${pressure.level === 'spotted' ? '!!' : ['tracked', 'checking'].includes(pressure.level) ? '!' : pressure.level === 'audible' ? ')))' : '·'}</span><span><strong>${esc(pressure.title)}</strong><small>Hiding plan · cards & exits ${icon('chevron', 12)}</small></span></button>`
             : teamChasing(s)
               ? '<span class="goal-note">Chase active · close in or check the last sighting.</span>'
               : '<button data-action="questions" class="accent-button">' +
@@ -612,16 +689,43 @@ export function paint(s: State, u: UIState) {
     } else if (s.hider !== 0) {
       objective =
         journeyLeadMarkup(s, esc) ||
-        `<button data-action="${s.candidates.length === 1 && s.candidates[0] === a.station ? 'field-leads' : 'questions'}" class="accent-button">${s.candidates.length === 1 && s.candidates[0] === a.station ? 'Coordinate the search' : s.investigation!.radio ? 'Find ' + NAMES[s.hider] : 'Look for a clue'}</button><span class="goal-note">${hint ? esc(hint.label) + ' · recent sound' : `${s.candidates.length} places · ${s.investigation!.radio} calls`}</span>${s.investigation!.onward !== undefined && !a.journey.length ? `<button class="text-button" data-action="onward">Plan onward journey</button>` : ''}`;
+        `<button data-action="${s.candidates.length === 1 && s.candidates[0] === a.station ? 'field-leads' : 'questions'}" class="accent-button">${s.candidates.length === 1 && s.candidates[0] === a.station ? 'Coordinate the search' : s.investigation!.radio ? (s.training ? 'Investigate' : 'Find ' + NAMES[s.hider]) : 'Look for a clue'}</button><span class="goal-note">${hint ? esc(hint.label) + ' · recent sound' : `${s.candidates.length} ${s.training ? 'stations' : 'places'} · ${s.investigation!.radio} calls`}</span>${s.investigation!.onward !== undefined && !a.journey.length ? `<button class="text-button" data-action="onward">Plan onward journey</button>` : ''}`;
     }
+    const restriction = investigationRestriction(s);
+    if (restriction && s.hider !== 0)
+      objective = `<span class="goal-note"><b>Investigation restricted · ${restriction.remaining}s</b><br/>${restriction.effect.card === 2 ? 'Match the stamps, or keep moving while it clears.' : restriction.effect.target ? 'Travel, review evidence, or complete the marked task.' : 'Travel or review evidence while the radio recovers.'}</span><button class="accent-button" data-action="${restriction.effect.card === 2 ? 'handle-curse' : 'map'}">${restriction.effect.card === 2 ? 'Match stamps' : 'Plan a route'}</button>`;
+  }
+  if (stationAssignmentActive(s)) {
+    const task = stationAssignmentStatus(s);
+    const completed = task.steps.filter((step) => step.done).length;
+    objective = `<span class="goal-note"><b>Station field practice · ${completed} / 5</b><br/>${esc(task.next?.label ?? 'Route verified')}</span><button class="accent-button" data-action="${completed === 4 && task.nearby ? 'verify-station-assignment' : 'station-task'}">${completed === 4 && task.nearby ? 'Verify open route' : 'Walk to task'}</button>`;
   }
   set(
     'objective',
     s.challenge && active
       ? `<span class="goal-note"><b>${esc(challengeSpec(s.challenge.id, !!s.training).title)}</b><br/>${s.challenge.id === 'three-questions' ? s.challenge.questions + ' / 3 questions used · ' + s.candidates.length + ' districts left' : s.challenge.id === 'shopping-escape' ? (s.challenge.usedExit ? (s.training ? 'Hatch open · reach the shuttle dock' : 'Side route opened · reach the platform') : s.training ? 'Assemble a bypass kit · open the maintenance hatch' : 'Open a window or back door · reach the platform') : 'Survive using cover and distractions'}</span><button class="accent-button" data-action="${s.challenge.id === 'three-questions' ? (s.challenge.questions >= 3 ? 'map' : 'questions') : 'field'}">${s.challenge.id === 'three-questions' ? (s.challenge.questions >= 3 ? 'Plan a route' : 'Ask a question') : 'Nearby objects'}</button>`
-      : objective,
+      : stationAssignmentActive(s)
+        ? objective
+        : s.training && head && !hider
+          ? `<span class="goal-note"><b>${esc(NAMES[s.hider])} is hiding.</b><br/>Explore the deck, or begin the search.</span>`
+          : objective,
   );
-  set('hand-heading', `<strong>${s.hand.length}/${s.handLimit}</strong><kbd>R / LB</kbd>`);
+  const readyCards = s.hand.filter(
+    (id, i) =>
+      CARDS[id].type !== 'bonus' &&
+      !cardLegal(
+        s,
+        i,
+        s.hand
+          .map((_, j) => j)
+          .filter((j) => j !== i)
+          .slice(0, CARDS[id].cost),
+      ),
+  ).length;
+  set(
+    'hand-heading',
+    `<strong>${s.hand.length}/${s.handLimit} cards</strong><span class="hand-readiness">${readyCards} ready</span><span class="hand-expand-label">${expanded ? 'Stow' : 'Open'}</span><kbd>R / LB</kbd>`,
+  );
   set(
     'hand',
     hider
@@ -637,7 +741,10 @@ export function paint(s: State, u: UIState) {
           )
           .join('')}</div>`,
   );
-  set('toast', u.toast && !u.panel ? `<div class="toast">${esc(u.toast)}</div>` : '');
+  set(
+    'toast',
+    u.toast && !u.panel && (!s.training || !noticeActive) ? `<div class="toast">${esc(u.toast)}</div>` : '',
+  );
   document.body.classList.toggle('toast-open', !!u.toast && !u.panel);
   document.documentElement.style.setProperty('--text-scale', String(s.settings.textScale));
   document.body.classList.toggle('reduced-motion', s.settings.reducedMotion);
@@ -664,7 +771,7 @@ export function paint(s: State, u: UIState) {
 }
 function modal(title: string, kicker: string, body: string, wide = false, closable = true) {
   const context = /^(CURSE|TOOL|BONUS)/.test(kicker) ? kicker.toLowerCase() : '';
-  return `<div class="modal-backdrop"><section class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="modal-header"><div><h2>${title}</h2>${context ? `<p class="modal-context">${context}</p>` : ''}</div>${closable ? `<button class="icon-button" data-action="close" aria-label="Close panel">${icon('close', 22)}</button>` : ''}</header>${body}</section></div>`;
+  return `<div class="modal-backdrop"><section class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="modal-header"><div><h2>${spacePresentation ? `<img class="pocket-window-crew" src="${orrbiPortrait()}" alt="" width="26" height="30"/>` : ''}${title}</h2>${context ? `<p class="modal-context">${context}</p>` : ''}</div>${closable ? `<button class="icon-button" data-action="close" aria-label="Close panel">${icon('close', 22)}</button>` : ''}</header>${body}</section></div>`;
 }
 function ollamaPanel(u: UIState, compact = false) {
   const expanded = !compact || u.ollamaExpanded;
@@ -677,48 +784,61 @@ function ollamaPanel(u: UIState, compact = false) {
 let renderedPanel: Panel = null;
 function journeySetup(s: State, u: UIState) {
   const pace = u.newGameDraft?.pace ?? 'quick',
-    difficulty = u.newGameDraft?.difficulty ?? 'standard';
-  const world = `<label>World seed<input name="seed" value="${esc(u.newGameDraft?.seed ?? s.world.seed)}" maxlength="60" autocomplete="off"/><button type="button" data-action="random-seed" class="text-button">Randomize seed</button></label><label>Region size<select name="size">${[20, 30, 40].map((n) => `<option value="${n}" ${(u.newGameDraft?.size ?? '30') === String(n) ? 'selected' : ''}>${n} stations</option>`).join('')}</select></label><fieldset><legend>Mode</legend>${[
-    ['match', 'Full journey'],
-    ['hider', 'Practice hiding'],
-    ['seeker', 'Practice seeking'],
-    ['tutorial', 'Guided introduction'],
-  ]
-    .map(
-      ([value, label]) =>
-        `<label class="mode-option"><input type="radio" name="mode" value="${value}" ${(u.newGameDraft?.mode ?? 'match') === value ? 'checked' : ''}/><span><b>${label}</b></span></label>`,
-    )
-    .join(
-      '',
-    )}</fieldset><button data-action="import" type="button" class="text-button">Import a saved journey</button>`;
-  return `<div class="new-game distilled-setup"><div class="new-traveler"><img class="player-portrait" src="${s.training ? orrbiPortrait() : avatarArt(s.appearance).portrait}" alt="Your traveler"/><button type="button" data-action="appearance" class="text-button">Customize character</button></div><form id="new-form"><p class="mode-summary">${(u.newGameDraft?.mode ?? 'match') === 'match' ? 'Full journey · everyone takes a hiding turn' : u.newGameDraft?.mode === 'tutorial' ? 'Guided introduction' : `${u.newGameDraft?.mode === 'seeker' ? 'Seeking' : 'Hiding'} practice · one turn`}</p><nav class="purpose-tabs setup-tabs">${[
-    ['play', 'Match'],
-    ['world', 'World & practice'],
-  ]
-    .map(
-      ([value, label]) =>
-        `<button type="button" data-action="setup-tab" data-value="${value}" aria-pressed="${u.setupTab === value}">${label}</button>`,
-    )
-    .join(
-      '',
-    )}</nav><div class="setup-stage" ${u.setupTab !== 'play' ? 'hidden' : ''}><label>Match format<select name="pace">${Object.entries(
-    FORMATS,
-  )
-    .map(([key, v]) => `<option value="${key}" ${pace === key ? 'selected' : ''}>${v.title}</option>`)
-    .join(
-      '',
-    )}</select><small id="format-description">${FORMATS[pace as keyof typeof FORMATS].description}</small></label><label>Difficulty<select name="difficulty">${Object.entries(
-    DIFFICULTIES,
-  )
-    .map(([key, v]) => `<option value="${key}" ${difficulty === key ? 'selected' : ''}>${v.title}</option>`)
-    .join(
-      '',
-    )}</select><small id="difficulty-description">${DIFFICULTIES[difficulty as keyof typeof DIFFICULTIES].description}</small></label></div><div class="setup-stage setup-world" ${u.setupTab !== 'world' ? 'hidden' : ''}>${world}</div><button class="primary-button full" type="submit" aria-label="Start game">Start journey ${icon('chevron', 17)}</button></form></div>`;
+    difficulty = u.newGameDraft?.difficulty ?? 'standard',
+    mode = u.newGameDraft?.mode ?? 'match',
+    size = u.newGameDraft?.size ?? '30';
+  const choice = (name: string, value: string, title: string, description: string, selected: string) =>
+    `<label class="setup-choice"><input id="journey-${name}-${value}" type="radio" name="${name}" value="${value}" ${selected === value ? 'checked' : ''} aria-labelledby="setup-${name}-${value}" ${description ? `aria-describedby="setup-${name}-${value}-help"` : ''}/><span><strong id="setup-${name}-${value}">${title}</strong>${description ? `<small id="setup-${name}-${value}-help">${description}</small>` : ''}</span></label>`;
+  const guided = mode === 'tutorial';
+  return `<div class="new-game journey-setup"><form id="new-form">
+    <div class="setup-section"><h3 id="setup-mode-heading">Journey type</h3><div class="setup-choices setup-modes" role="radiogroup" aria-labelledby="setup-mode-heading">${[
+      ['match', 'Full journey', 'You, Mira & Kit take turns hiding.'],
+      ['hider', 'Practice hiding', 'One turn as the hider.'],
+      ['seeker', 'Practice seeking', 'One turn as a seeker.'],
+      ['tutorial', 'Guided introduction', 'Learn both roles, step by step.'],
+    ]
+      .map(([value, title, description]) => choice('mode', value, title, description, mode))
+      .join('')}</div></div>
+    <div class="setup-section"><h3 id="setup-pace-heading">${!guided && mode !== 'match' ? 'Practice length' : 'Match format'}</h3>${
+      guided
+        ? '<p class="setup-guided-note"><strong>Guided rules</strong><small>Learn at your own pace, with 15-minute searches.</small></p>'
+        : `<fieldset class="setup-choices setup-formats" aria-labelledby="setup-pace-heading">${Object.entries(
+            FORMATS,
+          )
+            .map(([value, format]) =>
+              choice(
+                'pace',
+                value,
+                format.title,
+                mode === 'match'
+                  ? format.description
+                  : `One practice turn · ${format.searchCap / 60}-minute search cap`,
+                pace,
+              ),
+            )
+            .join('')}</fieldset>`
+    }</div>
+    <div class="setup-section"><h3 id="setup-difficulty-heading">Difficulty</h3>${
+      guided
+        ? `<p class="setup-guided-note"><strong>Relaxed seekers</strong><small>${DIFFICULTIES.relaxed.description}</small></p>`
+        : `<fieldset class="setup-choices setup-difficulties" aria-labelledby="setup-difficulty-heading">${Object.entries(
+            DIFFICULTIES,
+          )
+            .map(([value, level]) => choice('difficulty', value, level.title, level.description, difficulty))
+            .join('')}</fieldset>`
+    }</div>
+    <div class="setup-world-row"><div class="setup-region ${guided ? 'setup-fixed' : ''}"><h3 id="setup-size-heading">Region size${guided ? '<small>Introduction uses 20 stations</small>' : ''}</h3><fieldset ${guided ? 'disabled' : ''} class="setup-choices setup-sizes" aria-labelledby="setup-size-heading">${[20, 30, 40].map((n) => choice('size', String(n), `${n} stations`, '', guided ? '20' : size)).join('')}</fieldset></div><div class="setup-seed"><label for="journey-seed">World seed</label><div><input id="journey-seed" name="seed" value="${esc(u.newGameDraft?.seed ?? s.world.seed)}" maxlength="60" autocomplete="off" spellcheck="false"/><button type="button" data-action="random-seed" class="text-button">Randomize seed</button></div></div></div>
+    <div class="setup-footer"><div class="new-traveler"><img class="player-portrait" src="${s.training ? orrbiPortrait() : avatarArt(s.appearance).portrait}" alt="Your traveler"/><button type="button" data-action="appearance" class="text-button">Customize character</button></div><button data-action="import" type="button" class="text-button setup-import">Import a saved journey</button><button class="primary-button" type="submit" aria-label="Start game">${guided ? 'Start introduction' : mode === 'match' ? 'Start journey' : 'Start practice'} ${icon('chevron', 17)}</button></div>
+  </form></div>`;
 }
 function investigationMarkup(s: State, u: UIState) {
   if (!fieldInvestigation(s))
     return `<div class="investigation-body"><div class="question-summary"><span><b>${s.candidates.length}</b> candidate districts</span><span>${s.questionReady > s.time ? `Ready in <b>${Math.ceil(s.questionReady - s.time)}s</b>` : 'Ready to ask'}</span></div>${questionPicker(s, u.category)}${questionSuggestionMarkup(s)}<details class="question-help" data-disclosure="question-help"><summary>Question rules</summary><p>Distances are straight-line fictional kilometres. Thermometers compare your last completed station journey. Every answer is truthful.</p></details></div>`;
-  const summary = `<div class="question-summary"><span><b>${s.candidates.length}</b> districts left to search</span><span>${s.investigation!.radio} radio calls left</span></div>`;
+  const restriction = investigationRestriction(s);
+  const recovery = restriction
+    ? `<section class="investigation-restriction" role="status"><h3>Investigation restricted · ${restriction.remaining}s</h3><p>Radio questions and field leads are temporarily blocked. This timer waits while the clock is paused.</p><button class="primary-button" data-action="resume-investigation">Close and resume — restriction ends in ${restriction.remaining}s</button><div class="button-row"><button class="text-button" data-action="notebook">Review evidence</button><button class="text-button" data-action="${restriction.effect.card === 2 || restriction.effect.target ? 'handle-curse' : 'map'}">${restriction.effect.card === 2 ? 'Match stamps to clear sooner' : restriction.effect.target ? 'Go to the marked task' : 'Plan a route'}</button></div></section>`
+    : '';
+  const summary = `${recovery}<div class="question-summary"><span><b>${s.candidates.length}</b> ${s.training ? 'stations' : 'districts'} left to search</span><span>${s.investigation!.radio} radio calls left</span></div>`;
   if (s.candidates.length === 1 && s.candidates[0] === s.actors[0].station)
     return `<div class="investigation-body unified-investigation">${summary}<p>You found the district. Search its hiding places to find ${esc(NAMES[s.hider])}.</p>${fieldLeadsMarkup(s, esc)}</div>`;
   const recommended = questionAlternatives(
@@ -726,7 +846,15 @@ function investigationMarkup(s: State, u: UIState) {
     0,
     QUESTIONS.filter((q) => !questionLegal(s, q.id, 0)),
   )[0];
-  const question = QUESTIONS.find((q) => q.id === u.investigationQuestion) ?? recommended?.q ?? QUESTIONS[0];
+  const selectedFamily = u.investigationCategory ?? recommended?.q.category ?? 'Matching';
+  const question =
+    QUESTIONS.find(
+      (q) => q.id === u.investigationQuestion && (s.training || q.category === selectedFamily),
+    ) ??
+    (s.training || recommended?.q.category === selectedFamily
+      ? recommended?.q
+      : QUESTIONS.find((q) => q.category === selectedFamily)) ??
+    QUESTIONS[0];
   const error = questionLegal(s, question.id, 0);
   const groupNames = [
     'Compare districts',
@@ -735,6 +863,14 @@ function investigationMarkup(s: State, u: UIState) {
     'Closer or farther',
     'Regional bearings',
     'Photographs',
+  ];
+  const familyLabels = [
+    'District facts',
+    'Landmarks',
+    'Distance rings',
+    'Your journey',
+    'Nearest place',
+    'Photos',
   ];
   const shortLabels: Record<string, string> = {
     landmarks: 'Sites',
@@ -746,19 +882,49 @@ function investigationMarkup(s: State, u: UIState) {
     warmer: 'Nearer',
     'much-warmer': '+10km',
   };
+  const starters = [
+    recommended?.q ?? QUESTIONS[0],
+    ...['zone', 'radar-25', 'measure-hub'].map((id) => QUESTIONS.find((q) => q.id === id)!),
+  ]
+    .filter((q, i, all) => all.findIndex((a) => a.id === q.id) === i)
+    .slice(0, 3);
+  const questionButton = (q: (typeof QUESTIONS)[number]) => {
+    const reason = questionLegal(s, q.id, 0),
+      view = questionPresentation(s, q);
+    return `<button class="visible-question ${reason ? 'question-unavailable' : ''}" data-action="inspect-question" data-value="${q.id}" aria-pressed="${q.id === question.id}" aria-label="${esc(view.title)}" title="${esc(reason ?? view.effect)}">${icon(QUESTION_LABELS[q.id]?.[0] ?? 'search', 20)}<span>${esc(s.training ? view.title : (shortLabels[q.id] ?? QUESTION_LABELS[q.id]?.[1] ?? q.id))}</span></button>`;
+  };
   const choices = CATEGORIES.map(
     (category, i) =>
       `<div class="radio-question-family"><h4>${groupNames[i]}</h4><div>${QUESTIONS.filter(
-        (q) => q.category === category,
+        (q) => q.category === category && (!s.training || !starters.includes(q)),
       )
-        .map((q) => {
-          const reason = questionLegal(s, q.id, 0);
-          return `<button class="visible-question ${reason ? 'question-unavailable' : ''}" data-action="inspect-question" data-value="${q.id}" aria-pressed="${q.id === question.id}" aria-label="${esc(q.title)}" title="${esc(q.title + (reason ? ' ' + reason : ''))}">${icon(QUESTION_LABELS[q.id]?.[0] ?? 'search', 20)}<span>${esc(shortLabels[q.id] ?? QUESTION_LABELS[q.id]?.[1] ?? q.id)}</span></button>`;
-        })
+        .map(questionButton)
         .join('')}</div></div>`,
   ).join('');
-  const radio = `<section class="radio-check" aria-labelledby="radio-title"><h3 id="radio-title">Ask ${esc(NAMES[s.hider])} by radio</h3><p class="action-detail">Choose an icon, then ask to narrow your map.</p><div class="visible-questions">${choices}</div><div class="radio-reading"><p class="selected-radio-question">${esc(question.title)}</p><p class="action-detail">1 radio call · ${esc(NAMES[s.hider])} gets ${question.keep} card${question.keep === 1 ? '' : 's'}${recommended?.q.id === question.id ? ' · Partner suggestion' : ''}</p>${error ? `<p class="action-unavailable">${esc(error)}</p>` : ''}<button class="${!error ? 'primary' : 'outline'}-button" data-action="ask" data-id="${question.id}" ${error ? 'disabled' : ''}>Ask this question</button></div></section>`;
-  return `<div class="investigation-body unified-investigation">${summary}<div class="investigation-actions">${radio}${fieldLeadsMarkup(s, esc, !!error)}</div></div>`;
+  const view = questionPresentation(s, question);
+  const options = s.training
+    ? `<div class="starter-questions">${starters.map(questionButton).join('')}</div><details class="all-radio-questions" data-disclosure="all-radio-questions"><summary>Browse all question types</summary><div class="visible-questions">${choices}</div></details>`
+    : `<nav class="question-families" aria-label="Question categories">${CATEGORIES.map((category, i) => `<button data-action="question-family" data-value="${category}" aria-pressed="${category === selectedFamily}">${familyLabels[i]}</button>`).join('')}</nav><div class="family-questions">${QUESTIONS.filter(
+        (q) => q.category === selectedFamily,
+      )
+        .map(questionButton)
+        .join('')}</div>`;
+  const radio = `<section class="radio-check" aria-labelledby="radio-title"><h3 id="radio-title">Ask ${esc(NAMES[s.hider])} by radio</h3><p class="action-detail">Choose a category, then review the complete question.</p>${options}<div class="radio-reading"><p class="selected-radio-question">${esc(view.title)}</p><p class="question-effect">${esc(view.effect)}</p>${error ? `<p class="action-unavailable">${esc(orbitalCopy(s, error))}</p>` : ''}<div class="radio-action"><button class="${!error ? 'primary' : 'outline'}-button" data-action="ask" data-id="${question.id}" ${error ? 'disabled' : ''}>Ask this question</button><p class="action-detail">Costs 1 radio call<br/>${esc(NAMES[s.hider])} draws ${question.draw}, keeps ${question.keep} card${question.keep === 1 ? '' : 's'}${recommended?.q.id === question.id ? '<br/>Partner suggestion' : ''}</p></div></div></section>`;
+  const leads = s.training
+    ? `<details class="field-lead-options" data-disclosure="field-lead-options" ${!s.investigation!.radio && !restriction ? 'open' : ''}><summary>Check a place on this deck · no radio call needed</summary>${fieldLeadsMarkup(s, esc, !!error)}</details>`
+    : fieldLeadsMarkup(s, esc, !!error);
+  const evidence = s.evidence.at(-1);
+  return `<div class="investigation-body unified-investigation ${s.training ? 'orbital-investigation' : ''}">${summary}<div class="investigation-evidence"><span>${evidence ? `Latest reply: ${esc(evidence.answer)} · ${evidence.excluded.length} ruled out` : 'No verified replies yet.'}</span><button class="text-button" data-action="notebook">Review evidence (${s.evidence.length})</button></div><div class="investigation-actions">${radio}${leads}</div></div>`;
+}
+function hidingPlanMarkup(s: State) {
+  const pressure = hidingPressure(s),
+    options = hidingOptions(s),
+    a = s.actors[0];
+  const place = a.hidingPlace
+    ? (nearbyFeatures(s).find((f) => f.id === a.hidingPlace)?.label ?? 'Furniture')
+    : coverAt(s.world.stations[a.station].local, a)?.kind;
+  const heard = [...s.events].reverse().find((e) => e.type === 'sound-heard' && s.time - e.time < 12);
+  return `<div class="hiding-plan-body"><div class="hiding-plan-status" data-danger="${pressure.level}"><h3>${esc(pressure.title)}</h3><p>${esc(pressure.advice)}</p><small>${a.hiding ? `Concealed in ${esc(place ?? 'cover')}. Movement leaves cover.` : 'You are outside concealment.'}${heard ? ' ' + esc(heard.text) : ''}</small></div><section><h3>Keep a card or spend it?</h3><p>Retained bonuses: <b>+${bonusScore(s)}s</b>. Playing a card may cost other cards.</p><div class="hiding-card-options">${s.hand.map((id, i) => `<button class="outline-button" data-action="inspect" data-index="${i}"><b>${esc(CARDS[id].title)}</b><small>${CARDS[id].type === 'bonus' ? 'Retain to score' : CARDS[id].reaction ? 'Pending-question reaction' : s.cardReady > s.time ? `Cooldown · ${Math.ceil(s.cardReady - s.time)}s` : `Review · ${CARDS[id].cost} extra discards`}</small></button>`).join('') || '<p>No cards yet. Answer questions to earn a choice.</p>'}</div></section><section><h3>Plan your next move</h3><p>Routes are reachable, but may be watched. Moving leaves cover; hide again at the end.</p><div class="hiding-routes">${options.routes.map((p, i) => `<button class="outline-button" data-action="hiding-route" data-index="${i}">Move to ${esc(p.label)} <b>~${p.seconds}s</b></button>`).join('') || '<span>No alternative cover route found nearby.</span>'}</div><p class="escape-readiness">${options.exits.length ? options.exits.map((f) => `${esc(f.label)}: ${f.open ? 'open' : 'closed · open it at the object'}`).join(' · ') : 'No alternate window or back exit nearby.'}</p></section><div class="hiding-plan-footer"><button class="text-button" data-action="field">Nearby objects & distractions</button><button class="primary-button" data-action="close">Return to hiding</button></div><small>A distraction creates a lead and can expose activity. Check the object’s noise and exit before using it.</small></div>`;
 }
 function questionSuggestionMarkup(s: State) {
   const proposal = suggestedQuestion(s);
@@ -820,10 +986,11 @@ function questionPicker(s: State, category: Category) {
 }
 function settingsBody(s: State, u: UIState) {
   const toggle = (key: string, label: string) =>
-    `<label class="toggle-row"><span>${label}</span><input type="checkbox" data-setting="${key}" ${s.settings[key as keyof typeof s.settings] ? 'checked' : ''}/></label>`;
+    `<label class="toggle-row"><span>${label}</span><input type="checkbox" data-setting="${key}" ${(s.settings[key as keyof typeof s.settings] ?? ['townMinimap', 'playerMarker'].includes(key)) ? 'checked' : ''}/></label>`;
   const mixer = [
     ['musicVolume', 'Music', 0.22],
     ['effectsVolume', 'Effects', 0.7],
+    ['uiVolume', 'Interface', 0.55],
     ['ambienceVolume', 'Ambience', 0.4],
   ]
     .map(([key, label, fallback]) => {
@@ -848,7 +1015,7 @@ function settingsBody(s: State, u: UIState) {
   ];
   const nav = `<nav class="purpose-tabs">${tabs.map(([value, label]) => `<button data-action="settings-tab" data-value="${value}" aria-pressed="${u.settingsTab === value}">${label}</button>`).join('')}</nav>`;
   const content: Record<string, string> = {
-    general: `<div class="settings-essential"><label>Text size<output>${Math.round(s.settings.textScale * 100)}%</output><input id="text-scale" type="range" min="1" max="1.4" step=".1" value="${s.settings.textScale}"/></label>${toggle('reducedMotion', 'Reduce motion')}${toggle('panelPause', 'Pause while reading panels')}<button data-action="fullscreen" class="outline-button">Fullscreen</button></div>`,
+    general: `<div class="settings-essential"><label>Text size<output>${Math.round(s.settings.textScale * 100)}%</output><input id="text-scale" type="range" min="1" max="1.4" step=".1" value="${s.settings.textScale}"/></label>${s.training ? `<label>ORRBI accessory<select data-crew-accessory aria-label="ORRBI accessory">${ORRBI_ACCESSORIES.map((name, i) => `<option value="${i}" ${i === (s.settings.orrbiAccessory ?? 0) ? 'selected' : ''}>${name}</option>`).join('')}</select><small>Appearance only · concealment stays the same.</small></label>` : ''}${toggle('reducedMotion', 'Reduce motion')}${toggle('panelPause', 'Pause while reading panels')}${toggle('townMinimap', 'Town minimap')}${!s.training ? toggle('playerMarker', 'Show player marker') : ''}<button data-action="fullscreen" class="outline-button">Fullscreen</button></div>`,
     sound: `${toggle('sound', 'Enable audio')}<div class="audio-mixer"><label>Master<output>${Math.round(master * 100)}%</output><input type="range" min="0" max="1" step=".05" data-volume="masterVolume" aria-label="Master volume" value="${master}"/></label>${mixer}</div>`,
     controls: `<div class="bindings">${bindings}</div>${toggle('simplified', 'Simplify paperwork puzzles')}${toggle('autoQuestions', 'Let teammate ask questions automatically')}<p class="fine">Controller: stick to walk · A interact · X hide · Y map · LB hand · B back · Start menu.</p>`,
     ai: ollamaPanel(u),
@@ -875,33 +1042,40 @@ function paintPanel(s: State, u: UIState) {
   )
     return;
   let html = '';
+  if (u.panel === 'deck') html = modal('Local deck', 'ROOMS & ACCESS', deckOverviewMarkup(s, esc), true);
+  if (u.panel === 'hiding-plan') html = modal('Your hiding plan', '', hidingPlanMarkup(s));
   if (u.panel === 'appearance' && u.appearanceDraft) {
     html = modal('Your traveler', '', characterEditor(u.appearanceDraft, u.previewAnimated));
   }
   if (u.panel === 'new' && u.setupOpen) html = modal('New journey', '', journeySetup(s, u));
   if (u.panel === 'new' && !u.setupOpen)
-    html = `<div class="title-screen" role="dialog" aria-modal="true" aria-label="New game"><div class="title-art" aria-hidden="true"></div><button class="title-close icon-button" data-action="close" aria-label="Close panel">${icon('close', 22)}</button><div class="title-content"><div class="title-brand"><img class="title-emblem" src="/brand/last-stop-mark.svg" width="88" height="88" alt=""/><div class="title-mark">LAST<span>STOP</span></div></div><p class="title-tagline">Every stop has a secret.</p><div class="title-actions">${u.hasSave ? '<button class="title-button continue-button" data-action="resume" aria-label="Resume saved match">Continue journey</button>' : ''}<button class="title-button ${u.hasSave ? '' : 'primary'}" data-action="setup-journey">New journey ${icon('chevron', 20)}</button><button class="title-button" data-action="start-coach">Learn to play</button><button class="title-button academy-entry" data-action="academy">ORRbit Academy <span>Space training adventure</span></button></div><div class="title-utilities"><button data-action="challenges">Short challenges</button><button data-action="fullscreen">Fullscreen</button><button data-action="appearance">Your traveler</button><button data-action="settings">Settings</button></div><p class="title-footnote"><button class="text-button" data-action="credits">Credits · v${VERSION}</button></p></div></div>`;
+    html = `<div class="title-screen" role="dialog" aria-modal="true" aria-label="New game"><div class="title-art" aria-hidden="true"></div><button class="title-close icon-button" data-action="close" aria-label="Close panel">${icon('close', 22)}</button><div class="title-content"><div class="title-brand"><img class="title-emblem" src="/brand/last-stop-mark.svg" width="88" height="88" alt=""/><div class="title-mark">LAST<span>STOP</span></div></div><p class="title-tagline">Every stop has a secret.</p><div class="title-actions">${u.hasSave ? '<button class="title-button continue-button" data-action="resume" aria-label="Resume saved match">Continue Last Stop</button>' : ''}<button class="title-button ${u.hasSave ? '' : 'primary'}" data-action="setup-journey">New journey ${icon('chevron', 20)}</button><button class="title-button" data-action="start-coach">Learn to play</button>${u.hasAcademySave ? '<button class="title-button continue-button" data-action="resume-space">Continue Academy</button>' : ''}<button class="title-button academy-entry" data-action="academy">ORRbit Academy <span>Space training adventure</span></button></div><div class="title-utilities"><button data-action="challenges">Short challenges</button><button data-action="fullscreen">Fullscreen</button><button data-action="appearance">Your traveler</button><button data-action="settings">Settings</button></div><p class="title-footnote"><button class="text-button" data-action="credits">Credits · v${VERSION}</button></p></div></div>`;
   if (u.panel === 'map') {
-    const station = stationDetail(s, u);
+    const station = measureWork('Travel details', () => stationDetail(s, u));
     html = modal(
       'Region map',
       'REGIONAL RAILWAY & FIELD MAP',
       u.mapTab === 'services'
         ? serviceGuide(s)
-        : `<div class="map-body"><div class="map-paper">${s.hider !== 0 && s.evidence.length ? `<div class="map-clue"><b>${s.evidence.at(-1)!.excluded.length} places crossed off</b> · ${esc(s.evidence.at(-1)!.question)} <strong>${esc(s.evidence.at(-1)!.answer)}</strong></div>` : ''}${regionalMap(s, u)}<div class="map-legend">${LINE_NAMES.slice(
-            0,
-            4,
-          )
-            .map((l, i) => `<span><i style="background:${METRO_COLORS[i]}">${LINE_CODES[i]}</i>${['Local', 'Local', 'Bullet', 'Bullet'][i]}</span>`)
-            .join('')}${[...new Set(s.world.edges.filter((e) => e.line >= 4).map((e) => e.line))]
-            .sort()
-            .map(
-              (i) =>
-                `<span><i style="background:${METRO_COLORS[i]}">${LINE_CODES[i]}</i>${({4:'Walk',5:'Ferry',6:'Bus'} as Record<number,string>)[i] ?? LINE_NAMES[i]}</span>`,
+        : s.training
+          ? `<div class="map-body pocket-atlas"><div class="map-paper"><div class="atlas-title"><h2>Star atlas</h2><span>${s.hider === 0 ? 'Choose your hiding station' : s.candidates.length + ' possible stations'}</span></div>${regionalMap(s, u)}${networkControls()}<details class="atlas-services" data-disclosure="atlas-services"><summary>Services</summary><div>${LINE_CODES.map((code, i) => `<span><i style="background:${METRO_COLORS[i]}">${code}</i>${i < 2 ? 'Local shuttle' : i < 4 ? 'Express shuttle' : i === 4 ? 'Walkway' : i === 5 ? 'Ferry' : 'Feeder shuttle'}</span>`).join('')}<button data-action="map-tab" data-value="services">Compare services</button><p>Connections meet at stations. × marks a verified exclusion.</p></div></details></div><aside class="station-detail">${station.main}</aside><div class="map-dock">${station.dock}</div></div>`
+          : `<div class="map-body"><div class="map-paper">${s.hider !== 0 && s.evidence.length ? `<div class="map-clue"><b>${s.evidence.at(-1)!.excluded.length} places crossed off</b> · ${esc(s.evidence.at(-1)!.question)} <strong>${esc(s.evidence.at(-1)!.answer)}</strong></div>` : ''}${s.training ? networkControls() : ''}${regionalMap(s, u)}<div class="map-legend">${LINE_NAMES.slice(
+              0,
+              4,
             )
-            .join(
-              '',
-            )}<span class="map-symbol-key">◎ transfer · × excluded</span><button class="text-button" data-action="map-tab" data-value="services">Compare trains, buses & ferries</button></div></div><aside class="station-detail">${station.main}</aside><div class="map-dock">${station.dock}</div></div>`,
+              .map(
+                (l, i) =>
+                  `<span><i style="background:${METRO_COLORS[i]}">${LINE_CODES[i]}</i>${['Local', 'Local', 'Bullet', 'Bullet'][i]}</span>`,
+              )
+              .join('')}${[...new Set(s.world.edges.filter((e) => e.line >= 4).map((e) => e.line))]
+              .sort()
+              .map(
+                (i) =>
+                  `<span><i style="background:${METRO_COLORS[i]}">${LINE_CODES[i]}</i>${({ 4: 'Walk', 5: 'Ferry', 6: 'Bus' } as Record<number, string>)[i] ?? LINE_NAMES[i]}</span>`,
+              )
+              .join(
+                '',
+              )}<span class="map-symbol-key">${s.training ? 'Numbered stops connect · × excluded · diagram not to scale' : '◎ transfer · × excluded'}</span><button class="text-button" data-action="map-tab" data-value="services">Compare trains, buses & ferries</button></div></div><aside class="station-detail">${station.main}</aside><div class="map-dock">${station.dock}</div></div>`,
       true,
     );
   }
@@ -933,7 +1107,7 @@ function paintPanel(s: State, u: UIState) {
     html = modal(
       c.title,
       '',
-      `<div class="inspect-body"><img class="large-card-art" src="/art/cards/${c.id}.webp" alt=""/><div class="card-rules">${cardFacts(c)}<p class="card-rule-text">${esc(c.rules)}</p>${
+      `<div class="inspect-body"><img class="large-card-art" src="${s.training ? `/art/space/cards/${c.id}.png` : cardArtwork(c)}" alt=""/><div class="card-rules">${cardFacts(c)}${cardRules(c)}${
         c.id === 5
           ? `${visibleChoices(
               'Category to disable',
@@ -952,7 +1126,7 @@ function paintPanel(s: State, u: UIState) {
       'THE HIDER’S FIELD GUIDE',
       u.libraryCard === null
         ? `<div class="card-index">${CARDS.map((c) => `<button class="card-index-entry ${c.type}" data-action="library-card" data-index="${c.id}" aria-label="${esc(c.title)}">${icon(c.type === 'curse' ? 'flag' : c.type === 'bonus' ? 'trophy' : 'cards', 18)}<span>${esc(c.title)}<small>${c.type}</small></span></button>`).join('')}</div>`
-        : `<div class="inspect-body"><img class="large-card-art" src="/art/cards/${u.libraryCard}.webp" alt=""/><div class="card-rules">${cardFacts(CARDS[u.libraryCard])}<p class="card-rule-text">${esc(CARDS[u.libraryCard].rules)}</p><div class="card-actions"><button class="outline-button" data-action="library-back">Back to all cards</button></div>${cardNote(CARDS[u.libraryCard])}</div></div>`,
+        : `<div class="inspect-body"><img class="large-card-art" src="${s.training ? `/art/space/cards/${u.libraryCard}.png` : cardArtwork(CARDS[u.libraryCard])}" alt=""/><div class="card-rules">${cardFacts(CARDS[u.libraryCard])}${cardRules(CARDS[u.libraryCard])}<div class="card-actions"><button class="outline-button" data-action="library-back">Back to all cards</button></div>${cardNote(CARDS[u.libraryCard])}</div></div>`,
       true,
     );
   }
@@ -966,7 +1140,7 @@ function paintPanel(s: State, u: UIState) {
     html = modal(
       'Choose your reward',
       'QUESTION REWARD · TACTICAL PAUSE',
-      `<div class="reward-body"><p class="reward-instruction">Choose <b>${r.keep} card${r.keep === 1 ? '' : 's'}</b>${r.keep > 1 ? ` · ${u.reward.length} selected` : ' to keep'}.</p><div class="reward-layout"><div class="reward-cards">${r.cards.map((id, i) => smallCard(CARDS[id], i, 'reward-pick', u.reward.includes(i), 0, u.rewardCard === i)).join('')}</div><div class="reward-detail" aria-live="polite">${u.rewardCard !== null && r.cards[u.rewardCard] !== undefined ? `<h3>${esc(CARDS[r.cards[u.rewardCard]].title)}</h3><p>${esc(CARDS[r.cards[u.rewardCard]].rules)}</p><button data-action="reward-take" class="primary-button">${u.reward.includes(u.rewardCard) ? 'Deselect' : r.keep === 1 ? 'Take' : 'Select'} ${esc(CARDS[r.cards[u.rewardCard]].title)}</button>` : '<p class="reward-hint">Select a card to read its rules.</p>'}</div></div></div>`,
+      `<div class="reward-body"><p class="reward-instruction">Choose <b>${r.keep} card${r.keep === 1 ? '' : 's'}</b>${r.keep > 1 ? ` · ${u.reward.length} selected` : ' to keep'}.</p><div class="reward-layout"><div class="reward-cards">${r.cards.map((id, i) => smallCard(CARDS[id], i, 'reward-pick', u.reward.includes(i), 0, u.rewardCard === i)).join('')}</div><div class="reward-detail" aria-live="polite">${u.rewardCard !== null && r.cards[u.rewardCard] !== undefined ? `<h3>${esc(CARDS[r.cards[u.rewardCard]].title)}</h3>${cardRules(CARDS[r.cards[u.rewardCard]])}<button data-action="reward-take" class="primary-button">${u.reward.includes(u.rewardCard) ? 'Deselect' : r.keep === 1 ? 'Take' : 'Select'} ${esc(CARDS[r.cards[u.rewardCard]].title)}</button>` : '<p class="reward-hint">Select a card to read its rules.</p>'}</div></div></div>`,
       true,
       false,
     );
@@ -1004,6 +1178,20 @@ function paintPanel(s: State, u: UIState) {
       ['fullscreen', 'Fullscreen', ''],
       ['save', 'Save match', ''],
       ['speed', 'Clock speed · ' + s.speed + '×', ''],
+      ...(s.training
+        ? [
+            [
+              'deck-zoom',
+              'Deck view · ' +
+                ((s.settings.stationZoom ?? 4) === 2
+                  ? 'Wide'
+                  : s.settings.stationZoom === 6
+                    ? 'Close'
+                    : 'Normal'),
+              '',
+            ],
+          ]
+        : []),
       ['new-menu', 'Journey menu', ''],
     ]
       .map(
@@ -1011,6 +1199,7 @@ function paintPanel(s: State, u: UIState) {
           `<button data-action="${action}" aria-label="${label}"><span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}</button>`,
       )
       .join('')}</div><p>Paused · Esc / B to return</p></section>`;
+  if (u.panel === 'tools' && s.training) html = spacePauseMarkup(s, esc, icon, NAMES);
   if (u.panel === 'credits')
     html = modal(
       'Made for the journey',
@@ -1050,13 +1239,22 @@ function paintPanel(s: State, u: UIState) {
     html = modal(
       'Round replay',
       'POST-ROUND REPLAY',
-      `<div class="replay-body"><div class="replay-map">${regionalMap(s, u, true)}</div><div class="replay-explanation">${breakdownMarkup(s, esc)}${replayEventPicker(s, u)}</div><label class="replay-slider">Replay time <output>${clock(u.replayTime)}</output><input id="replay-time" type="range" min="${s.results.at(-1)?.events[0]?.time || s.phaseAt}" max="${s.time}" value="${u.replayTime}" step="1"/></label></div>`,
+      `<div class="replay-body"><div class="replay-map">${regionalMap(s, u, true)}</div><div class="replay-explanation">${breakdownMarkup(s, esc)}${replayEventPicker(s, u)}</div><label class="replay-slider">Replay time <output>${clock(u.replayTime)}</output><input id="replay-time" type="range" min="${s.results.at(-1)?.events[0]?.time ?? s.phaseAt}" max="${s.time}" value="${u.replayTime}" step="1"/></label></div>`,
 
       true,
     );
   const focusedDisclosure =
     focused?.tagName === 'SUMMARY' ? (focused.parentElement as HTMLElement)?.dataset.disclosure : undefined;
-  const compact = ['questions', 'notebook', 'team', 'puzzle'].includes(u.panel);
+  const compact = [
+    'questions',
+    'notebook',
+    'team',
+    'puzzle',
+    'reaction',
+    'card',
+    'reward',
+    'hiding-plan',
+  ].includes(u.panel);
   const clockText = panelClockPaused(s, u.panel)
     ? 'Clock paused · everyone waits'
     : 'Clock running · close to move';
@@ -1064,14 +1262,15 @@ function paintPanel(s: State, u: UIState) {
     'class="modal-backdrop"',
     'class="modal-backdrop' + (compact ? ' compact-panel' : '') + '"',
   );
-  html = html.replace('</h2>', '</h2><p class="panel-clock">' + clockText + '</p>');
+  if (u.panel !== 'map' && !(u.panel === 'tools' && s.training))
+    html = html.replace('</h2>', '</h2><p class="panel-clock">' + clockText + '</p>');
   if (u.toast && u.toastPanel === u.panel) {
     const feedback = `<p class="modal-feedback" role="status">${esc(u.toast)}</p>`;
     html = html.includes('</header>')
       ? html.replace('</header>', '</header>' + feedback)
       : html.replace('<div class="title-content">', '<div class="title-content">' + feedback);
   }
-  set('overlay', html);
+  set('overlay', orbitalCopy(s, html));
   document.querySelectorAll<HTMLDetailsElement>('#overlay details[data-disclosure]').forEach((el) => {
     const key = el.dataset.disclosure!;
     if (key in u.disclosures) el.open = u.disclosures[key];
@@ -1083,23 +1282,11 @@ function paintPanel(s: State, u: UIState) {
   renderedPanel = u.panel;
 }
 function regionalMap(s: State, u: UIState, replay = false) {
+  if (s.training) return measureWork('Orbital network', () => orbitalNetwork(s, u, esc, replay));
   const w = s.world,
     px = (x: number) => x * 6 + 16,
     py = (y: number) => y * 5.1 + 24;
   const a = s.actors[0];
-  const actors: { id: number; station: number; time: number; x?: number; y?: number }[] = replay
-    ? s.actors.map((a) => {
-        const e = s.results
-          .at(-1)
-          ?.events.filter((e) => e.actor === a.id && e.station !== undefined && e.time <= u.replayTime)
-          .at(-1);
-        return { id: a.id, station: e?.station ?? s.start, time: e?.time || 0 };
-      })
-    : s.hider === 0
-      ? [{ id: 0, station: a.station, time: s.time, ...metroPosition(w, a, s.time) }, ...s.lastKnown]
-      : s.actors
-          .filter((a) => a.id !== s.hider)
-          .map((a) => ({ id: a.id, station: a.station, time: s.time, ...metroPosition(w, a, s.time) }));
   const features = w.landmarks
     .map(
       (l) =>
@@ -1140,7 +1327,7 @@ function regionalMap(s: State, u: UIState, replay = false) {
               : '';
       const width = e.line < 4 ? 5 : 2.5;
       return (
-        `<g class="metro-connection"><path d="${path}" fill="none" stroke="${selected ? '#253c45' : '#fcfbf6'}" stroke-width="${width + (selected ? 5 : 3)}" stroke-linejoin="round"/>` +
+        `<g class="metro-connection ${selected ? 'selected-connection' : ''}"><path d="${path}" fill="none" stroke="${selected ? '#253c45' : '#fcfbf6'}" stroke-width="${width + (selected ? 5 : 3)}" stroke-linejoin="round"/>` +
         `<path class="railway-route ${selected ? 'selected-route' : ''}" d="${path}" fill="none" stroke="${METRO_COLORS[e.line]}" style="--route-color:${METRO_COLORS[e.line]}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round" ${dashed}/></g>`
       );
     })
@@ -1161,21 +1348,19 @@ function regionalMap(s: State, u: UIState, replay = false) {
       (l) =>
         `<g class="metro-line-badge" aria-hidden="true" transform="translate(${l.x} ${l.y})"><rect x="-10" y="-9" width="20" height="18" rx="3" fill="${METRO_COLORS[l.line]}" stroke="#fcfbf6" stroke-width="2"/><text y="4" text-anchor="middle">${LINE_CODES[l.line]}</text></g>`,
     )
-    .join('')}${actors
-    .map((a) => {
-      const st = w.stations[a.station];
-      const stale = !replay && s.hider === 0 && a.id !== 0;
-      return `<g class="map-traveler" role="img" aria-label="${NAMES[a.id]}${stale ? ', last seen ' + Math.floor(s.time - a.time) + ' seconds ago' : ', current position'}" transform="translate(${px(a.x ?? st.x) + (a.id === 0 ? -12 : 12 + a.id * 22)} ${py(a.y ?? st.y) - 20})"><title>${NAMES[a.id]} · ${stale ? Math.floor(s.time - a.time) + 's ago · last known' : 'current position'}</title>${a.id === 0 ? `<rect class="player-marker-frame" x="-13" y="-23" width="26" height="34" rx="3" fill="#f8fbff" stroke="#675166" stroke-width="2"/><image class="player-map-marker" href="${s.training ? orrbiPortrait() : avatarArt(s.appearance).portrait}" x="-12" y="-22" width="24" height="32" style="image-rendering:pixelated"/>` : `<circle r="12" fill="${a.id === 1 ? '#528c87' : '#a47597'}" stroke="#fff8df" stroke-width="2" ${stale ? 'stroke-dasharray="3 2"' : ''}/><text y="5" text-anchor="middle" style="font-family:'Segoe UI Emoji',sans-serif;font-size:17px;stroke:none">${s.training ? '' : a.id === 1 ? '🧐' : '😎'}</text>${s.training ? `<image href="${orrbiPortrait(a.id)}" x="-16" y="-23" width="32" height="36"/>` : ''}<text y="24" text-anchor="middle" class="map-person-name">${NAMES[a.id]}${stale ? ' · ' + Math.floor(s.time - a.time) + 's' : ''}</text>`}</g>`;
-    })
-    .join('')}</svg>`;
+    .join('')}${mapMarkerMarkup(s, NAMES, esc, replay ? u.replayTime : undefined)}</svg>`;
 }
 function departureBoard(s: State, station: number, kind: string) {
+  if (s.training) return orbitalDepartures(s, station, esc);
   const edges = s.world.edges.filter((e) => e.a === station || e.b === station);
-  return `<table class="departure-list"><thead><tr><th scope="col">Destination / service</th><th scope="col">Leaves</th><th scope="col">Ride</th></tr></thead><tbody>${edges
+  return `<table class="departure-list"><thead><tr><th scope="col">To</th><th scope="col">Departs / every</th><th scope="col">Ride</th></tr></thead><tbody>${edges
     .map((e) => ({ e, leg: nextService(s.world, e, station, e.a === station ? e.b : e.a, s.time) }))
     .sort((a, b) => a.leg.depart - b.leg.depart)
-    .map(({e,leg}) => `<tr class="departure-row"><td><strong>${icon(serviceGlyph(e.kind), 15)} ${esc(s.world.stations[leg.to].name)}</strong><small>${TRANSPORT[e.kind].name}${e.kind === 'walk' ? '' : ' · every ' + e.every + 's'}${serviceNote(leg) ? ' · ' + esc(serviceNote(leg)) : ''}</small></td><td>${e.kind === 'walk' ? 'Now' : Math.ceil(leg.depart - s.time) + 's'}</td><td>${Math.ceil(leg.arrive-leg.depart)}s</td></tr>`).join('')}</tbody></table>`;
-
+    .map(
+      ({ e, leg }) =>
+        `<tr class="departure-row"><td><strong><span class="departure-mode" role="img" aria-label="${TRANSPORT[e.kind].name}" title="${TRANSPORT[e.kind].name}">${icon(serviceGlyph(e.kind), 20)}</span>${esc(s.world.stations[leg.to].name)}</strong>${serviceNote(leg) ? `<small>${esc(serviceNote(leg))}</small>` : ''}</td><td>${e.kind === 'walk' ? 'Now' : Math.ceil(leg.depart - s.time) + 's'}${e.kind === 'walk' ? '' : ` / ${e.every}s`}</td><td>${Math.ceil(leg.arrive - leg.depart)}s</td></tr>`,
+    )
+    .join('')}</tbody></table>`;
 }
 function serviceGuide(s: State) {
   const stops = {
@@ -1200,7 +1385,8 @@ function serviceGuide(s: State) {
 function stationDetail(s: State, u: UIState) {
   if (u.mapPurpose)
     return {
-      side: '', dock: '',
+      side: '',
+      dock: '',
       main: `<h3>Choose a station on the map</h3><p>${u.mapPurpose === 'meeting' ? 'Your choice sets the meeting place for your partner.' : 'Your choice opens that district’s notes.'}</p>`,
     };
   const st = s.world.stations[u.selectedStation],
@@ -1219,7 +1405,7 @@ function stationDetail(s: State, u: UIState) {
     '<div class="route-options">' +
     visibleChoices('Route', 'route-strategy', u.routeStrategy, [
       ['fastest', 'Fastest'],
-      ['buffered', 'More time'],
+      ['buffered', 'Transfer buffer'],
       ['rail', 'No buses'],
     ]) +
     visibleChoices('Leave', 'route-delay', String(u.routeDelay), [
@@ -1235,7 +1421,11 @@ function stationDetail(s: State, u: UIState) {
     arrival !== undefined &&
     arrival >= s.phaseAt + s.rules.headStart;
   const exclusion = [...s.evidence].reverse().find((e) => e.excluded.includes(st.id));
-  const excludedQuestion = exclusion && QUESTIONS.find((q) => q.title === exclusion.question);
+  const excludedQuestion =
+    exclusion &&
+    QUESTIONS.find(
+      (q) => q.title === exclusion.question || questionPresentation(s, q).title === exclusion.question,
+    );
   const reason =
     exclusion && excludedQuestion
       ? '<p class="map-exclusion-reason">Here the reply would be <b>' +
@@ -1248,7 +1438,11 @@ function stationDetail(s: State, u: UIState) {
         esc(s.world.stations[exclusion.origin].name) +
         '.</p>'
       : '';
-  const heading = `<h3>${esc(st.name)}</h3><p class="station-kind">${stationType(st)} · ${esc(st.zone)}</p>`;
+  const heading = `<h3>${esc(st.name)}</h3><p class="station-kind">${s.training ? 'Application station' : stationType(st)} · ${esc(st.zone)}</p>`;
+  const survey = s.training
+    ? `<p class="fine">Coordinates ${st.x.toFixed(1)}, ${st.y.toFixed(1)} · ${Math.hypot(st.x - s.world.stations[a.station].x, st.y - s.world.stations[a.station].y).toFixed(1)} navigation units from you. Straight-line clues use these coordinates.</p>`
+    : '';
+
   const firstService = visibleChoices(
     'First service',
     'route-first-kind',
@@ -1303,13 +1497,17 @@ function stationDetail(s: State, u: UIState) {
     a.station === st.id
       ? '<p class="here-note">You are here. Choose a destination on the map.</p>'
       : `<div class="journey-preview"><div class="journey-total"><strong>${summary}</strong><span>Walk ${Math.ceil(walk)}s · wait ${Math.max(0, Math.ceil((legs[0]?.depart ?? s.time) - s.time - walk))}s</span></div><ol class="route-stops">${steps}</ol>${late ? '<p class="warning">Arrives after the hiding deadline.</p>' : ''}</div>`;
-  const side = `<section class="map-side-notes">${routeDecisionMarkup(s, st.id, u.routeStrategy, esc, u.routeDelay, false, u.routeFirstKind)}${legs.length ? `<p class="route-forecast">Timetable ${scheduled === undefined ? 'unavailable' : Math.ceil(scheduled-s.time)+'s'} · ${forecast.buffer === null ? 'no interchange' : 'connection '+forecast.buffer+'s'} · ${forecast.incidentFree}% incident-free estimate. ETA includes known delays.</p>` : ''}<label class="annotation-label">Your notes<textarea id="annotation" placeholder="A hunch, a landmark, a reminder…" maxlength="240">${esc(s.notes[st.id] || '')}</textarea></label></section>`;
+  const side = `<section class="map-side-notes">${routeDecisionMarkup(s, st.id, u.routeStrategy, esc, u.routeDelay, false, u.routeFirstKind)}${legs.length ? `<p class="route-forecast">Timetable ${scheduled === undefined ? 'unavailable' : Math.ceil(scheduled - s.time) + 's'} · ${forecast.buffer === null ? 'no interchange' : 'connection ' + forecast.buffer + 's'} · ${forecast.incidentFree}% incident-free estimate. ETA includes known delays.</p>` : ''}<label class="annotation-label">Your notes<textarea id="annotation" placeholder="A hunch, a landmark, a reminder…" maxlength="240">${esc(s.notes[st.id] || '')}</textarea></label></section>`;
   return {
     side: '',
-    main: heading + `<section class="map-place" aria-label="Station information and departures"><p class="candidate-status">${possible ? 'Still possible' : 'Excluded by a clue'}</p>${reason}<p class="landmark-note">${icon('flag',19)}${esc(st.landmark)}</p><h4>Next departures</h4>${departureBoard(s,st.id,'')}</section>` + side,
-    dock: `<section class="map-controls" aria-label="Travel preferences">${firstService}${controls}</section><section class="map-route" aria-label="Plan your journey"><h4>Your journey</h4>${journey}${a.station !== st.id ? `<button data-action="travel" aria-label="Walk to platform & travel" class="primary-button full" ${!legs.length || late || (s.phase === 'search' && s.hider === 0) || a.journey.length ? 'disabled' : ''}>Walk & travel</button>` : ''}</section>`,
+    main: s.training
+      ? heading +
+        `<details class="atlas-station-more" data-disclosure="atlas-station-more"><summary>Station details</summary><div class="atlas-station-sheet"><p>${possible ? 'Possible hiding station' : 'Ruled out by a clue'}</p>${survey}${reason}<details class="atlas-departures" data-disclosure="atlas-departures"><summary>Next departures</summary>${departureBoard(s, st.id, '')}</details><details class="atlas-notes" data-disclosure="atlas-notes"><summary>Station notes</summary><p>${esc(st.landmark)}</p>${side}</details></div></details>`
+      : heading +
+        `<section class="map-place" aria-label="Station information and departures"><p class="candidate-status">${icon(possible ? 'search' : 'close', 16)}${possible ? 'Possible hiding district' : 'Ruled out by a clue'}</p>${reason}<p class="landmark-note">${icon('flag', 19)}<span><small>Landmark</small><b>${esc(st.landmark)}</b></span></p><h4>Next departures</h4>${departureBoard(s, st.id, '')}</section>` +
+        side,
+    dock: `<section class="map-controls" aria-label="Travel preferences"><details data-disclosure="route-options"><summary>Service & route preferences</summary>${firstService}${controls}</details></section><section class="map-route" aria-label="Plan your journey"><h4>Your journey</h4>${journey}${a.station !== st.id ? `<button data-action="travel" aria-label="Walk to platform & travel" class="primary-button full" ${!legs.length || late || (s.phase === 'search' && s.hider === 0) || a.journey.length ? 'disabled' : ''}>Walk & travel</button>` : ''}</section>`,
   };
-
 }
 const photos = new Map<string, string>();
 function notebook(s: State, u: UIState) {
@@ -1336,7 +1534,27 @@ function notebook(s: State, u: UIState) {
         `<button data-action="notebook-tab" data-value="${value}" aria-pressed="${u.notebookTab === value}">${label}</button>`,
     )
     .join('')}</nav>`;
-  const clues = `${s.evidence.length ? `${historyTimeline('evidence-select', 'Clue timeline', s.evidence.length, s.evidence.indexOf(e!), e?.question ?? '')}` : ''}${e ? `<article class="evidence"><p class="clue-anchor">Asked from <b>${esc(s.world.stations[e.origin].name)}</b> · ${e.category}</p><h4>${esc(e.question)}</h4><p class="verified-answer">${esc(e.answer)}</p><p>${e.excluded.length} districts crossed off · ${s.candidates.length} still possible.</p>${photo}<button class="outline-button" data-action="map">See clues on map</button></article>` : '<p>Ask a question to add your first verified clue.</p>'}`;
+  const clueQuestion = e && QUESTIONS.find((q) => q.title === e.question);
+  const explanation =
+    e && clueQuestion
+      ? '<details class="clue-explanation" data-disclosure="clue-reason"><summary>Why these stations were excluded</summary><p>The recorded reply was ' +
+        esc(e.answer) +
+        '.</p>' +
+        e.excluded
+          .map(
+            (id) =>
+              '<p><button class="text-button" data-action="evidence-station" data-index="' +
+              id +
+              '">' +
+              esc(s.world.stations[id].name) +
+              '</button> would answer <b>' +
+              esc(valueAt(s.world, clueQuestion, e.origin, e.previous, id)) +
+              '</b>.</p>',
+          )
+          .join('') +
+        '</details>'
+      : '';
+  const clues = `${s.evidence.length ? `${historyTimeline('evidence-select', 'Clue timeline', s.evidence.length, s.evidence.indexOf(e!), e?.question ?? '')}` : ''}${e ? `<article class="evidence"><p class="clue-anchor">Asked from <b>${esc(s.world.stations[e.origin].name)}</b> · ${e.category}${e.category === 'Thermometer' ? ' · Journey from ' + esc(s.world.stations[e.previous].name) + ' to ' + esc(s.world.stations[e.origin].name) : ''}</p><h4>${esc(e.question)}</h4><p class="verified-answer">${esc(e.answer)}</p><p>${e.excluded.length} districts crossed off · ${s.candidates.length} still possible.</p>${photo}${explanation}<button class="outline-button" data-action="map">See clues on map</button></article>` : '<p>Ask a question to add your first verified clue.</p>'}`;
   const notes = `<div class="map-pick"><span>Notes for <b>${esc(s.world.stations[u.selectedStation].name)}</b></span><button class="outline-button" data-action="choose-note-station">Choose on map</button></div><label>Personal annotation<textarea id="annotation" maxlength="240" placeholder="Your theory…">${esc(s.notes[u.selectedStation] ?? '')}</textarea></label><p class="fine">Your notes never change verified clues.</p>`;
   const diary = `${historyTimeline('diary-select', 'Diary timeline', events.length, events.indexOf(event!), event?.text ?? '')}${event ? `<article class="diary-entry"><time>${clock(event.time)}</time><p>${esc(event.text)}</p></article>` : '<p>No recorded events yet.</p>'}`;
   return `<div class="notebook-body"><div class="notebook-count">${s.candidates.length} possible districts · ${s.evidence.length} verified clues</div>${tabs}<div class="notebook-reader">${u.notebookTab === 'notes' ? notes : u.notebookTab === 'diary' ? diary : clues}</div></div>`;
@@ -1408,7 +1626,13 @@ function resultActions(s: State) {
   return `<div class="button-row result-actions"><button data-action="${practice || ended ? 'play-again' : 'next'}" class="primary-button">${practice ? 'Practice again' : ended ? 'Play again' : s.round % 3 === 2 ? 'Next set' : 'Next hiding turn'} ${icon('chevron', 16)}</button>${practice ? '<button data-action="full-journey" class="outline-button">Start full journey</button>' : '<button data-action="replay" class="outline-button">Review the journey</button>'}<button data-action="save" class="text-button">Save match</button><button data-action="title-menu" class="text-button">Main menu</button></div>`;
 }
 function resultTicket(s: State, r: State['results'][number]) {
-  return `<div class="result-ticket">${r.hider === 0 && r.reason.startsWith('Tagged') ? `<img class="result-pose" src="${s.training ? orrbiPortrait() : avatarArt(s.appearance).caught}" alt="Your traveler, caught with hands raised"/>` : ''}<div><h3>${clock(r.survival)} <small>survived · +${r.bonus}s bonus</small></h3><p class="result-location">${NAMES[r.hider]} hid in ${esc(s.world.stations[r.district].name)}</p><p>${esc(r.reason)}${r.forfeit ? ' · Forfeit: zero score and placement points.' : ''}</p></div><div class="total-score"><span>HIDING SCORE</span><strong>${clock(r.score)}</strong></div></div>${r.events.some((e) => e.type === 'capture') ? `<p class="capture-explanation">${esc(r.events.filter((e) => e.type === 'capture').at(-1)!.text)}</p>` : ''}`;
+  const capture = r.events.filter((e) => e.type === 'capture').at(-1);
+  const leads = r.events
+    .filter((e) => ['arrival', 'answer', 'sighting', 'inspection-found'].includes(e.type))
+    .slice(-3);
+  const start =
+    r.events.find((e) => e.type === 'phase' && /search/i.test(e.text))?.time ?? r.events[0]?.time ?? 0;
+  return `<div class="result-ticket">${r.hider === 0 && r.reason.startsWith('Tagged') ? `<img class="result-pose" src="${s.training ? orrbiPortrait() : avatarArt(s.appearance).caught}" alt="Your traveler, caught with hands raised"/>` : ''}<div><h3>${clock(r.survival)} <small>survived · +${r.bonus}s bonus</small></h3><p class="result-location">${NAMES[r.hider]} hid in ${esc(s.world.stations[r.district].name)}</p><p>${esc(r.reason)}${r.forfeit ? ' · Forfeit: zero score and placement points.' : ''}</p></div><div class="total-score"><span>HIDING SCORE</span><strong>${clock(r.score)}</strong></div></div>${capture ? `<section class="capture-recap"><h3>How the search ended</h3><p class="capture-explanation">${esc(capture.text)}</p>${leads.length ? `<ol>${leads.map((e) => `<li><time>+${clock(e.time - start)}</time><span>${esc(e.text)}</span></li>`).join('')}</ol>` : ''}<small>${r.evidence?.length ?? 0} verified replies · review the journey for the full route.</small></section>` : ''}`;
 }
 function results(s: State) {
   if (s.coach?.completed)

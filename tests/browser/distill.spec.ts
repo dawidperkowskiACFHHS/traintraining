@@ -7,12 +7,12 @@ test('the distilled interface keeps quick start and grouped settings compact whi
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.getByRole('button', { name: 'New journey', exact: true }).click();
-  await expect(page.locator('[name=seed]')).toBeHidden();
-  await expect(page.locator('[name=pace]')).toBeVisible();
-  await expect(page.locator('[name=difficulty]')).toBeVisible();
-  await page.locator('[name=difficulty]').selectOption('relaxed');
-  await expect(page.locator('#difficulty-description')).toContainText('18% slower');
-  await page.locator('[data-action=setup-tab][data-value=world]').click();
+  await expect(page.locator('[name=seed]')).toBeVisible();
+  await expect(page.locator('#new-form select')).toHaveCount(0);
+  await expect(page.locator('[name=pace]:checked')).toBeVisible();
+  await expect(page.locator('[name=difficulty]:checked')).toBeVisible();
+  await page.getByRole('radio', { name: 'Relaxed', exact: true }).check();
+  await expect(page.locator('#setup-difficulty-relaxed-help')).toContainText('18% slower');
   await page.locator('[name=seed]').fill('distilled-interface');
   await page.getByRole('button', { name: 'Start game', exact: true }).click();
   await expect(page.locator('.rail-nav > button')).toHaveCount(1);

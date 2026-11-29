@@ -150,7 +150,7 @@ test('all character poses are visibly distinct and customization is shared by ev
       playerCanvas(DEFAULT_APPEARANCE, 2, 1, pose).toDataURL(),
     );
     const canvas = document.createElement('canvas');
-    canvas.width = 672;
+    canvas.width = CHARACTER_POSES.length * 96;
     canvas.height = 152;
     const c = canvas.getContext('2d')!;
     c.imageSmoothingEnabled = false;
@@ -180,7 +180,7 @@ test('all character poses are visibly distinct and customization is shared by ev
     });
     return { distinct: new Set(images).size, poses: canvas.toDataURL(), atlas: atlas.toDataURL() };
   });
-  expect(result.distinct).toBe(7);
+  expect(result.distinct).toBe(12);
   writeFileSync(
     'artifacts/living-districts/character-poses.png',
     Buffer.from(result.poses.split(',')[1], 'base64'),

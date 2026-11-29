@@ -1,4 +1,5 @@
 import type { State } from './types';
+import { ORRBI_ROLES } from './orrbi-roles';
 const fail = () => {
   throw new Error('This save is incomplete or damaged. Your current journey has been kept.');
 };
@@ -19,8 +20,16 @@ export function validateSave(value: unknown): asserts value is State {
     fail();
   const count = s.world.stations.length;
   if (
+    s.world.terminals !== undefined &&
+    (!list(s.world.terminals, 8) ||
+      s.world.terminals.length < 2 ||
+      new Set(s.world.terminals).size !== s.world.terminals.length ||
+      s.world.terminals.some((id) => !Number.isInteger(id) || id < 0 || id >= count))
+  )
+    fail();
+  if (
     s.training &&
-    ((s.training.deckVersion !== undefined && ![1, 2, 3].includes(s.training.deckVersion)) ||
+    ((s.training.deckVersion !== undefined && ![1, 2, 3, 4, 5, 6].includes(s.training.deckVersion)) ||
       (s.training.mechanicsVersion !== undefined && s.training.mechanicsVersion !== 1) ||
       !['free', 'story'].includes(s.training.mode) ||
       !['seeker', 'hider'].includes(s.training.role) ||
@@ -32,6 +41,20 @@ export function validateSave(value: unknown): asserts value is State {
       s.training.rewards.some((x) => typeof x !== 'string'))
   )
     fail();
+  if (s.training?.fieldPractice) {
+    const task = s.training.fieldPractice;
+    if (
+      !['seeker', 'hider'].includes(task.role) ||
+      !Number.isInteger(task.station) ||
+      task.station < 0 ||
+      task.station >= count ||
+      !Number.isInteger(task.round) ||
+      task.round < 0 ||
+      (task.assembled !== undefined && typeof task.assembled !== 'boolean') ||
+      (task.verified !== undefined && typeof task.verified !== 'boolean')
+    )
+      fail();
+  }
   if (s.training?.workshop) {
     const bag = s.training.workshop;
     if (
@@ -99,13 +122,16 @@ export function validateSave(value: unknown): asserts value is State {
   const activity = (id: unknown) =>
     typeof id === 'string' && ['work', 'errand', 'break', 'lunch', 'home'].includes(id);
   if (s.residents !== undefined) {
-    if (!list(s.residents, count * 3)) fail();
+    const population = s.training ? ORRBI_ROLES.length : 3;
+    if (!list(s.residents, count * population)) fail();
     const ids = new Set<string>();
     for (const r of s.residents) {
       if (
         !r ||
         !station(r.station) ||
-        ![0, 1, 2].includes(r.index) ||
+        !Number.isInteger(r.index) ||
+        r.index < 0 ||
+        r.index >= population ||
         ![0, 1, 2, 3].includes(r.dir) ||
         ![r.x, r.y, r.until, r.updated, r.step].every(finite) ||
         !Number.isInteger(r.step) ||
@@ -140,11 +166,23 @@ export function validateSave(value: unknown): asserts value is State {
   if (
     s.residentChat &&
     (!station(s.residentChat.station) ||
-      ![0, 1, 2].includes(s.residentChat.index) ||
+      !Number.isInteger(s.residentChat.index) ||
+      s.residentChat.index < 0 ||
+      s.residentChat.index >= (s.training ? ORRBI_ROLES.length : 3) ||
       !finite(s.residentChat.at))
   )
     fail();
   if (s.settings?.autoQuestions !== undefined && typeof s.settings.autoQuestions !== 'boolean') fail();
+  if (s.settings?.townMinimap !== undefined && typeof s.settings.townMinimap !== 'boolean') fail();
+  if (s.settings?.playerMarker !== undefined && typeof s.settings.playerMarker !== 'boolean') fail();
+  if (s.settings?.stationZoom !== undefined && ![2, 4, 6].includes(s.settings.stationZoom)) fail();
+  if (
+    s.settings?.orrbiAccessory !== undefined &&
+    (!Number.isInteger(s.settings.orrbiAccessory) ||
+      s.settings.orrbiAccessory < 0 ||
+      s.settings.orrbiAccessory > 5)
+  )
+    fail();
   if (s.movementMetrics !== undefined) {
     if (
       !s.movementMetrics ||
@@ -206,10 +244,40 @@ export function validateSave(value: unknown): asserts value is State {
       if (!p || !finite(p.x) || !finite(p.y)) fail();
     for (const p of t.props)
       if (
+        (p.facing !== undefined && ![0, 1, 2, 3].includes(p.facing)) ||
         (p.w !== undefined && (!Number.isInteger(p.w) || p.w < 1 || p.w > t.width)) ||
         (p.h !== undefined && (!Number.isInteger(p.h) || p.h < 1 || p.h > t.height))
       )
         fail();
+    if (t.doors !== undefined) {
+      if (!list(t.doors, 50)) fail();
+      const ids = new Set<string>();
+      for (const d of t.doors) {
+        if (
+          !d ||
+          typeof d.id !== 'string' ||
+          d.id.length > 60 ||
+          ids.has(d.id) ||
+          !['x', 'y'].includes(d.axis) ||
+          !['door', 'airlock'].includes(d.kind) ||
+          ![d.x, d.y, d.length].every((n) => finite(n) && Number.isInteger(n)) ||
+          d.x < 0 ||
+          d.y < 0 ||
+          d.length < 1 ||
+          d.length > 4 ||
+          d.x + (d.axis === 'x' ? d.length : 1) > t.width ||
+          d.y + (d.axis === 'y' ? d.length : 1) > t.height ||
+          !finite(d.openness) ||
+          d.openness < 0 ||
+          d.openness > 1 ||
+          !finite(d.holdUntil) ||
+          (d.blockedUntil !== undefined && !finite(d.blockedUntil)) ||
+          [d.locked, d.powered].some((v) => v !== undefined && typeof v !== 'boolean')
+        )
+          fail();
+        ids.add(d.id);
+      }
+    }
     for (const b of t.buildings)
       if (!b || ![b.x, b.y, b.w, b.h, b.door?.x, b.door?.y, b.interior?.x, b.interior?.y].every(finite))
         fail();
@@ -268,6 +336,7 @@ export function validateSave(value: unknown): asserts value is State {
             typeof f.id !== 'string' ||
             f.id.length > 50 ||
             ![
+              'equipment',
               'wardrobe',
               'changing',
               'booth',
@@ -282,6 +351,7 @@ export function validateSave(value: unknown): asserts value is State {
               'crowd',
               'salvage',
               'workbench',
+              'equipment',
             ].includes(f.kind) ||
             typeof f.label !== 'string' ||
             f.label.length > 100 ||
@@ -317,6 +387,11 @@ export function validateSave(value: unknown): asserts value is State {
     fail();
   for (const [id, a] of s.actors.entries()) {
     if (!a) fail();
+    if (
+      (a.stamina !== undefined && (!finite(a.stamina) || a.stamina < 0 || a.stamina > 1)) ||
+      (a.winded !== undefined && typeof a.winded !== 'boolean')
+    )
+      fail();
     if (
       (a.hidingPlace !== undefined && (typeof a.hidingPlace !== 'string' || a.hidingPlace.length > 50)) ||
       (a.enterPlace !== undefined && (typeof a.enterPlace !== 'string' || a.enterPlace.length > 50)) ||
@@ -524,7 +599,7 @@ export function validateSave(value: unknown): asserts value is State {
     !['match', 'hider', 'seeker', 'tutorial'].includes(s.mode)
   )
     fail();
-  for (const key of ['masterVolume', 'musicVolume', 'effectsVolume', 'ambienceVolume'] as const)
+  for (const key of ['masterVolume', 'musicVolume', 'effectsVolume', 'ambienceVolume', 'uiVolume'] as const)
     if (
       s.settings[key] !== undefined &&
       (!finite(s.settings[key]) || s.settings[key]! < 0 || s.settings[key]! > 1)
@@ -591,7 +666,10 @@ export function validateSave(value: unknown): asserts value is State {
       !finite(e.time) ||
       typeof e.text !== 'string' ||
       typeof e.type !== 'string' ||
-      (e.speaker !== undefined && (!Number.isInteger(e.speaker) || e.speaker < 1 || e.speaker > 5)) ||
+      (e.speaker !== undefined &&
+        (!Number.isInteger(e.speaker) ||
+          e.speaker < 1 ||
+          e.speaker > (s.training ? ORRBI_ROLES.length + 2 : 5))) ||
       (e.card !== undefined &&
         (!Number.isInteger(e.card) || e.card < 0 || e.card > 23 || ![0, 1, 2].includes(e.actor ?? -1)))
     )

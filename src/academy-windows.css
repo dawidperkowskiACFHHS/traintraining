@@ -1,0 +1,629 @@
+/* One handheld window language for Academy play, training and protected decisions. */
+body.space-mode,
+.academy {
+  --station-panel: var(--pocket-paper);
+  --station-field: var(--pocket-night);
+  --station-text: var(--pocket-ink);
+  --station-muted: #bbc6b6;
+  --station-edge: #50586c;
+  --station-accent: #d7b66b;
+  --pocket-rule: #72796666;
+  --pocket-hover: #384451;
+}
+body.space-mode {
+  --ink: var(--pocket-ink);
+  --muted: var(--station-muted);
+  --paper: var(--pocket-paper);
+  --surface: var(--pocket-night);
+  --line: var(--station-edge);
+}
+body.space-mode #space-dock #objective {
+  position: static;
+  inset: auto;
+  max-width: min(340px, 55vw);
+  transform: none;
+  background: var(--pocket-paper) !important;
+}
+body.space-mode #space-dock:has(#objective:not(:empty)) #space-evidence:not(:empty) {
+  display: block !important;
+}
+body.space-mode #space-dock .pocket-loadout button {
+  position: static;
+  filter: none !important;
+}
+body.space-mode #space-dock .pocket-tip {
+  left: 0;
+  bottom: calc(100% + 8px);
+}
+body.space-mode #overlay .modal,
+body.space-mode .field-panel,
+.academy :is(.ac-console, .ac-game-menu) {
+  color: var(--pocket-ink) !important;
+  background: var(--pocket-paper) !important;
+  border: 2px solid #50566d !important;
+  border-image: none !important;
+  border-radius: 5px !important;
+  box-shadow: 0 10px 40px #070c1866 !important;
+}
+body.space-mode #overlay .modal-backdrop,
+.academy .ac-console-shade {
+  background: #080d1b55;
+  backdrop-filter: none;
+}
+body.space-mode #overlay .compact-panel,
+body.space-mode #overlay[data-panel='field'] .modal-backdrop {
+  background: transparent;
+}
+body.space-mode #overlay .modal-header,
+.academy .ac-console > header {
+  padding: 14px 18px 12px;
+  color: var(--pocket-ink) !important;
+  background: transparent !important;
+  border-bottom: 1px solid var(--pocket-rule) !important;
+  gap: 14px;
+}
+body.space-mode #overlay .modal-header h2,
+.academy .ac-console h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--pocket-ink) !important;
+  font:
+    600 calc(23px * var(--text-scale, var(--ac-scale, 1))) / 1.15 Cartridge,
+    sans-serif !important;
+  letter-spacing: 0 !important;
+}
+.pocket-window-crew {
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+body.space-mode #overlay .modal-header :is(.modal-context, .panel-clock),
+.academy :is(.ac-pause-state, .ac-decision-status, .ac-decision-nav) {
+  color: var(--station-muted) !important;
+  background: transparent;
+  font:
+    calc(12px * var(--text-scale, var(--ac-scale, 1))) / 1.4 Atkinson,
+    sans-serif;
+}
+body.space-mode #overlay .modal :is(h3, h4, h5, legend),
+.academy :is(.ac-console, .ac-game-menu) h3 {
+  color: var(--pocket-ink) !important;
+  font-family: Cartridge, sans-serif !important;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+body.space-mode #overlay .modal :is(p, li, dt, dd, label, small, summary, th, td),
+.academy :is(.ac-console, .ac-game-menu) {
+  color: var(--pocket-ink);
+  font-family: Atkinson, sans-serif;
+}
+body.space-mode #overlay .modal :is(.fine, .muted, .action-detail, .clue-anchor, .panel-footnote),
+body.space-mode
+  #overlay
+  .modal
+  :is(
+    .answer-origin,
+    .reply-ticket > span,
+    .reply-ticket small,
+    .card-facts dt,
+    .card-facts dd,
+    .result-location,
+    .journey-total,
+    .journey-initial
+  ),
+.academy :is(.ac-small, .ac-source, .ac-chapter, .ac-role-help, .ac-learning-route, .ac-title-controls) {
+  color: var(--station-muted) !important;
+}
+body.space-mode #overlay .modal button:not(.travel-card),
+.academy :is(.ac-console, .ac-game-menu) button {
+  color: var(--pocket-ink) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  font-family: Cartridge, sans-serif !important;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.25;
+  filter: none;
+}
+body.space-mode #overlay .modal button:not(.travel-card):is(:hover, :focus-visible):not(:disabled),
+.academy :is(.ac-console, .ac-game-menu) button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--pocket-hover) !important;
+  color: var(--pocket-ink) !important;
+}
+body.space-mode #overlay .modal :is(.primary-button, .accent-button):not(:disabled),
+.academy :is(.ac-console, .ac-game-menu) button.ac-primary:not(:disabled) {
+  background: #d7b66b !important;
+  border-color: #d7b66b !important;
+  color: #282b38 !important;
+  font-weight: 600;
+}
+body.space-mode
+  #overlay
+  .modal
+  :is(.primary-button, .accent-button):is(:hover, :focus-visible):not(:disabled),
+.academy :is(.ac-console, .ac-game-menu) button.ac-primary:is(:hover, :focus-visible):not(:disabled) {
+  background: #e7c782 !important;
+  color: #282b38 !important;
+}
+body.space-mode #overlay .modal button:disabled,
+.academy button:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+body.space-mode #overlay .modal button[aria-pressed='true']:not(.travel-card),
+body.space-mode #overlay .modal button.selected:not(.travel-card),
+.academy :is(.ac-console, .ac-game-menu) button[aria-pressed='true'] {
+  color: var(--pocket-gold) !important;
+  background: #343a4c !important;
+  border-color: transparent !important;
+  border-bottom-color: #d7b66b !important;
+}
+body.space-mode #overlay .modal .icon-button,
+.academy .ac-console > header button {
+  min-height: 34px;
+  padding: 5px 9px;
+  color: var(--pocket-ink) !important;
+  background: #34444d !important;
+  border: 1px solid #7a8490 !important;
+  border-radius: 3px !important;
+}
+body.space-mode #overlay .modal :is(input, select, textarea),
+.academy :is(input, select, textarea) {
+  color: var(--pocket-ink) !important;
+  background: var(--pocket-night) !important;
+  border: 1px solid #6c7386 !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  font-family: Atkinson, sans-serif !important;
+  accent-color: #d7b66b;
+  caret-color: #f1cf79;
+}
+body.space-mode #overlay .modal :is(input, textarea)::placeholder,
+.academy :is(input, textarea)::placeholder {
+  color: #b2bcae;
+  opacity: 1;
+}
+body.space-mode #overlay .modal :is(.purpose-tabs, .category-tabs, .question-categories),
+.academy :is(.ac-terminal-tabs, .ac-decision-nav, .ac-decision-status) {
+  background: transparent !important;
+  border-color: var(--pocket-rule) !important;
+}
+body.space-mode
+  #overlay
+  .modal
+  :is(
+    .reaction-body,
+    .reward-detail,
+    .card-rules,
+    .notebook-reader,
+    .question-summary,
+    .radio-reading,
+    .radio-check,
+    .place-check,
+    .case-panel,
+    .coach-panel,
+    .transport-guide,
+    .transport-types section,
+    .question-option,
+    .question-preview,
+    .question-preview-hint
+  ),
+.academy :is(.ac-lesson, .ac-request-context, .ac-source, .ac-setting) {
+  background: transparent !important;
+  color: var(--pocket-ink) !important;
+  border-color: var(--pocket-rule) !important;
+  box-shadow: none !important;
+}
+body.space-mode
+  #overlay
+  .modal
+  :is(.visible-question, .place-option, .question-row, .card-index-entry, .cost-picker button),
+.academy :is(.ac-answers button, .ac-prompt-option) {
+  background: var(--pocket-night) !important;
+  border-color: #52596b !important;
+}
+body.space-mode #overlay .modal :is(.visible-question, .place-option),
+.academy .ac-answers button {
+  font-family: Atkinson, sans-serif !important;
+}
+body.space-mode #overlay .modal button :is(span, strong, small, b),
+.academy button :is(span, strong, small, b) {
+  color: inherit !important;
+}
+body.space-mode
+  #overlay
+  .modal
+  :is(
+    .question-suggestion,
+    .answer-instrument,
+    .reply-ticket,
+    .question-reward,
+    .transport-comparison,
+    .journey-preview,
+    .result-ticket,
+    .score-table,
+    .replay-summary,
+    .tutorial-diagram,
+    .hiding-plan-status,
+    .capture-recap
+  ),
+.academy :is(.ac-record, .ac-selected-answer, .ac-example, .ac-feedback) {
+  background: var(--pocket-night) !important;
+  color: var(--pocket-ink) !important;
+  border-color: #52596b !important;
+  box-shadow: none !important;
+}
+body.space-mode
+  #overlay
+  .modal
+  :is(.verified-answer, .reply-value, .total-score strong, .selected-radio-question),
+.academy :is(.ac-selected-answer, thead th) {
+  color: var(--pocket-gold) !important;
+}
+body.space-mode #overlay .modal kbd {
+  background: transparent !important;
+  color: var(--station-muted) !important;
+  border: 0;
+  box-shadow: none;
+}
+body.space-mode #overlay .modal output {
+  color: var(--pocket-gold) !important;
+}
+body.space-mode #overlay .modal .tutorial-route span {
+  color: var(--pocket-ink);
+  background: var(--pocket-night);
+  border-color: #6c7386;
+}
+body.space-mode #overlay .modal .tutorial-route span.visited {
+  color: #282b38;
+  background: #d7b66b;
+  border-color: #d7b66b;
+}
+body.space-mode #overlay .modal .tutorial-route i {
+  background: #50566d;
+}
+body.space-mode .travel-card {
+  color: var(--pocket-ink) !important;
+  background: var(--pocket-night) !important;
+  border: 2px solid #6c7386 !important;
+  border-image: none !important;
+}
+body.space-mode .travel-card :is(.card-copy strong, .card-copy p, .card-cost) {
+  color: var(--pocket-ink) !important;
+}
+body.space-mode .travel-card .card-top {
+  color: var(--pocket-ink) !important;
+}
+body.space-mode .travel-card .card-top :is(span, b) {
+  color: var(--pocket-ink) !important;
+  background: #343a4c;
+  border-color: #6c7386;
+}
+body.space-mode .travel-card:is(.selected, .preview, :focus-visible) {
+  border-color: #d7b66b !important;
+}
+body.space-mode .travel-card.curse {
+  border-left-color: #cc9eaa !important;
+}
+body.space-mode .travel-card.tool {
+  border-left-color: #9bc8b9 !important;
+}
+body.space-mode .travel-card.bonus {
+  border-left-color: #d7b66b !important;
+}
+body.space-mode
+  #overlay
+  .modal
+  :is(
+    details,
+    fieldset,
+    table,
+    th,
+    td,
+    .card-actions,
+    .card-facts,
+    .notebook-entries,
+    .party-person,
+    .result-actions
+  ),
+.academy :is(th, td, .ac-setting, .ac-lesson, .ac-source) {
+  border-color: var(--pocket-rule) !important;
+}
+body.space-mode #overlay .modal summary,
+.academy summary {
+  color: var(--station-muted) !important;
+  text-underline-offset: 4px;
+}
+body.space-mode
+  #overlay
+  .modal
+  :is(.legality, .action-unavailable, .place-unavailable, .cost-picker legend span) {
+  color: #efce96 !important;
+}
+body.space-mode #overlay .modal :is(.modal-feedback, .investigation-restriction),
+.academy .ac-notice {
+  color: #e7ecd3 !important;
+  background: #343f42 !important;
+  border-color: #7b8c79 !important;
+}
+body.space-mode #overlay .modal a,
+.academy a {
+  color: #c1dcc4 !important;
+}
+.academy .ac-terminal-tabs {
+  padding-block: 5px;
+}
+.academy .ac-game-menu h1 {
+  color: #e8ebd3;
+}
+.academy .ac-game-menu h1 span {
+  color: #d7b66b;
+}
+/* Title choices use the same window palette with a compact play-first rhythm. */
+.academy .ac-assignment-role {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.academy .ac-assignment-role h2 {
+  margin: 0;
+  color: var(--station-muted);
+  font:
+    600 calc(16px * var(--ac-scale)) / 1.25 Atkinson,
+    sans-serif;
+}
+.academy .ac-game-menu .ac-role-switch {
+  margin: 0;
+  gap: 8px;
+}
+.academy .ac-game-menu .ac-role-switch button {
+  padding: 8px 12px;
+  font-size: calc(16px * var(--ac-scale));
+}
+.academy .ac-game-menu .ac-role-help {
+  margin: 8px 0 12px;
+  font-size: calc(16px * var(--ac-scale));
+  line-height: 1.4;
+}
+.academy .ac-title-actions {
+  gap: 8px;
+}
+.academy .ac-title-actions button,
+.academy .ac-saved-assignment button {
+  position: relative;
+  padding: 10px 32px 10px 16px;
+  font-size: calc(22px * var(--ac-scale));
+}
+.academy .ac-title-actions button::after,
+.academy .ac-saved-assignment button::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  top: 22px;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.academy .ac-title-actions button small {
+  margin-top: 6px;
+  color: var(--station-muted);
+  font-size: calc(16px * var(--ac-scale));
+  line-height: 1.4;
+}
+.academy .ac-title-actions button.ac-primary small {
+  color: inherit;
+}
+.academy .ac-title-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pocket-rule);
+}
+.academy .ac-title-footer .ac-quiet,
+.academy .ac-title-options > .ac-quiet {
+  margin: 0;
+  padding: 8px 0;
+  font-size: calc(16px * var(--ac-scale));
+  text-decoration-thickness: 1px;
+}
+.academy .ac-game-menu > .ac-title-disclaimer {
+  margin: 8px 0 0;
+  font-size: calc(12px * var(--ac-scale));
+}
+.academy .ac-game-menu h1.ac-options-heading {
+  margin: 0 0 16px;
+  color: var(--pocket-ink);
+  font-size: calc(32px * var(--ac-scale));
+  line-height: 1.2;
+}
+.academy .ac-title-options .ac-track {
+  margin: 16px 0 0;
+  font-size: calc(16px * var(--ac-scale));
+}
+.academy .ac-title-options .ac-small {
+  margin: 12px 0 0;
+  font-size: calc(14px * var(--ac-scale));
+}
+.academy .ac-title-options h2 {
+  margin: 24px 0 12px;
+  font-size: calc(20px * var(--ac-scale));
+}
+.ac-title-bindings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+  margin: 0;
+  font-size: calc(16px * var(--ac-scale));
+}
+.ac-title-bindings > div {
+  display: flex;
+  gap: 12px;
+}
+.ac-title-bindings dt {
+  min-width: 3em;
+  color: var(--pocket-ink);
+  font-weight: 700;
+}
+.ac-title-bindings dd {
+  margin: 0;
+  color: var(--station-muted);
+}
+.academy .ac-title-options .ac-training-note {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--pocket-rule);
+}
+@media (max-height: 800px), (max-width: 600px) {
+  .academy .ac-game-title {
+    padding: 16px 4%;
+  }
+  .academy .ac-game-menu {
+    width: min(500px, 100%);
+    padding: 20px 24px 16px;
+  }
+  .academy .ac-game-menu h1 {
+    font-size: 48px;
+    margin-bottom: 12px;
+  }
+  .academy .ac-game-menu h1 span {
+    font-size: 18px;
+    margin-top: 6px;
+  }
+  .academy .ac-saved-assignment {
+    margin-bottom: 12px;
+  }
+  .academy .ac-game-menu .ac-role-help {
+    margin: 4px 0 8px;
+  }
+  .academy .ac-title-actions button,
+  .academy .ac-saved-assignment button {
+    padding-block: 6px;
+    font-size: calc(18px * var(--ac-scale));
+  }
+  .academy .ac-title-actions button small,
+  .academy .ac-saved-assignment small {
+    margin-top: 4px;
+  }
+  .academy .ac-title-footer {
+    margin-top: 12px;
+    padding-top: 8px;
+  }
+  .academy .ac-game-menu > .ac-title-disclaimer {
+    margin-top: 4px;
+  }
+  .academy .ac-title-options h2 {
+    margin-top: 16px;
+  }
+  .academy .ac-title-options .ac-training-note {
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+}
+@media (max-width: 960px) {
+  .academy .ac-title-crew {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .academy .ac-assignment-role {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .academy .ac-assignment-role h2 {
+    flex: 1 0 100%;
+  }
+  .academy .ac-game-menu .ac-role-switch {
+    width: 100%;
+  }
+  .academy .ac-title-actions button,
+  .academy .ac-saved-assignment button {
+    padding-left: 12px;
+  }
+  .academy .ac-title-footer {
+    flex-direction: column;
+    gap: 0;
+  }
+  .ac-title-bindings {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+.academy .ac-console-actions button {
+  font-size: calc(17px * var(--ac-scale, 1));
+}
+body.space-mode #journey-caption {
+  background: var(--pocket-paper) !important;
+  color: var(--pocket-ink) !important;
+  border-color: #50566d !important;
+}
+body.space-mode #journey-caption h2 {
+  font-family: Cartridge, sans-serif;
+  font-weight: 500;
+}
+body.space-mode #journey-caption .shuttle-tools button {
+  background: transparent;
+  color: var(--pocket-ink);
+  font-family: Cartridge, sans-serif !important;
+}
+body.space-mode #journey-caption .shuttle-tools button:last-child {
+  background: #d7b66b;
+  color: #282b38;
+}
+body.space-mode :is(#toast .toast, .game-notice, .floating-status, .coach-panel, .hiding-pressure) {
+  background: var(--pocket-paper) !important;
+  color: var(--pocket-ink) !important;
+  border-color: #50566d !important;
+  border-image: none !important;
+}
+body.space-mode :is(.coach-panel h3, .capture-banner button) {
+  font-family: Cartridge, sans-serif !important;
+}
+body.space-mode .field-panel .field-title {
+  background: transparent;
+  border-color: var(--pocket-rule);
+  color: var(--pocket-ink);
+  font-family: Cartridge, sans-serif;
+}
+body.space-mode .field-panel :is(.companion-head, .activity-item) {
+  border-color: var(--pocket-rule);
+}
+body.space-mode .field-panel :is(p, small, span) {
+  color: var(--pocket-ink);
+}
+body.space-mode .field-panel button {
+  font-family: Cartridge, sans-serif !important;
+}
+body.space-mode .capture-banner button {
+  background: #d7b66b;
+  color: #282b38;
+  text-shadow: none;
+}
+body.space-mode #overlay .modal .stamp-sequence > span {
+  background: var(--pocket-night);
+  color: var(--pocket-ink);
+  border-color: #6c7386;
+}
+body.space-mode #overlay .modal .stamp-sequence > span.stamped {
+  background: #344b46;
+  color: #d4e8c5;
+}
+@media (max-width: 1000px), (max-height: 760px) {
+  body.space-mode #overlay .modal-header,
+  .academy .ac-console > header {
+    padding: 10px 14px;
+  }
+  body.space-mode #overlay .modal-header h2,
+  .academy .ac-console h2 {
+    font-size: calc(20px * var(--text-scale, var(--ac-scale, 1))) !important;
+  }
+}

@@ -3,6 +3,7 @@ import { test, expect } from './fixtures';
 test('ORRBI cast has visible poses, distinct shells and matching portraits', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  await page.routeWebSocket(/.*/, () => {});
   await page.goto('/');
   const stats = await page.evaluate(async () => {
     const modulePath = '/src/orrbi.ts';
@@ -37,7 +38,7 @@ test('ORRBI cast has visible poses, distinct shells and matching portraits', asy
     c.imageSmoothingEnabled = false;
     c.fillStyle = '#e2ebf1';
     c.font = '20px sans-serif';
-    c.fillText('ORRBI crew · supplied artwork in the game palette', 24, 34);
+    c.fillText('ORRBI crew · tapered shells, clear faces and planted steps', 24, 34);
     const poses = [0, 1, 4, 5, 6, 9];
     ['Blue', 'Teal', 'Coral', 'Gold', 'Violet', 'Cyan'].forEach((name, member) => {
       c.fillText(name, member * 160 + 45, 70);

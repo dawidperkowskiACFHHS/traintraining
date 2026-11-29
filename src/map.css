@@ -1,0 +1,514 @@
+/* The network is the playing surface; planning sits along its lower edge. */
+.regional-map .map-traveler {
+  pointer-events: none;
+}
+.regional-map .map-traveler-badge {
+  pointer-events: auto;
+  cursor: help;
+}
+.regional-map .map-traveler-tether {
+  fill: none;
+  stroke: #675166;
+  stroke-width: 1.2;
+}
+.regional-map .map-traveler-anchor {
+  fill: #675166;
+  stroke: #fcfbf6;
+  stroke-width: 1;
+}
+.regional-map .map-character-sprite {
+  image-rendering: pixelated;
+}
+.regional-map .map-character-nameplate {
+  fill: #fcfbf6;
+  stroke: #675166;
+  stroke-width: 1;
+}
+.regional-map .map-character-name {
+  font-family: Atkinson, sans-serif;
+  font-size: 9px;
+  font-weight: 800;
+  fill: #40374d;
+  stroke: none;
+  paint-order: normal;
+}
+.regional-map .map-traveler[data-actor='0'] .map-character-nameplate {
+  fill: #40374d;
+}
+.regional-map .map-traveler[data-actor='0'] .map-character-name {
+  fill: #fff8df;
+}
+.regional-map .map-traveler-stale .map-character-sprite {
+  opacity: 0.65;
+}
+.regional-map .map-traveler-stale .map-character-nameplate,
+.regional-map .map-traveler-stale .map-traveler-tether {
+  stroke-dasharray: 2 2;
+}
+.regional-map .map-stale-clock {
+  fill: #fcfbf6;
+  stroke: #675166;
+  stroke-width: 1;
+}
+.regional-map .map-stale-hands {
+  fill: none;
+  stroke: #675166;
+  stroke-width: 1;
+}
+#overlay[data-panel='map'] .modal {
+  width: min(calc(100vw - 32px), calc((100dvh - 190px) * 1.413 + 380px));
+  max-width: none;
+  height: calc(100dvh - 32px);
+  overflow: hidden;
+  position: relative;
+}
+#overlay[data-panel='map'] .modal-header {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#overlay[data-panel='map'] .modal-header > div {
+  display: none;
+}
+#overlay[data-panel='map'] .modal-header .icon-button {
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+}
+#overlay[data-panel='map'] .map-body {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: stretch;
+  overflow: visible;
+}
+#overlay[data-panel='map'] .map-paper {
+  grid-column: 1;
+  grid-row: 1;
+  height: auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 0 8px 6px;
+}
+#overlay[data-panel='map'] .map-paper:has(.map-clue) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#overlay[data-panel='map'] .regional-map {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+#overlay[data-panel='map'] .station-detail {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  min-height: 0;
+  overflow: visible;
+}
+#overlay[data-panel='map'] .station-detail > h3 {
+  font-size: 1.35rem;
+  margin: 0 0 2px;
+  padding-right: 36px;
+}
+#overlay[data-panel='map'] .station-detail .station-kind {
+  font-size: 0.8rem;
+  padding-right: 30px;
+}
+#overlay[data-panel='map'] .map-place {
+  margin-top: 8px;
+}
+#overlay[data-panel='map'] .map-place h4 {
+  font-size: 0.95rem;
+  margin: 14px 0 8px;
+}
+#overlay[data-panel='map'] .map-place .landmark-note {
+  margin: 10px 0 16px;
+  padding: 0;
+  font-size: 0.85rem;
+  border: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#overlay[data-panel='map'] .landmark-note small {
+  display: block;
+  font-size: 0.72rem;
+  color: #536962;
+}
+#overlay[data-panel='map'] .landmark-note b {
+  font-weight: 600;
+}
+#overlay[data-panel='map'] .map-place .candidate-status {
+  margin: 0;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#overlay[data-panel='map'] table.departure-list {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+}
+#overlay[data-panel='map'] .departure-list th {
+  padding: 4px 2px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: left;
+}
+#overlay[data-panel='map'] .departure-row {
+  display: table-row;
+}
+#overlay[data-panel='map'] .departure-row td {
+  display: table-cell;
+  padding: 4px 2px;
+  vertical-align: top;
+  border-bottom: 1px solid #c8cbbb;
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+#overlay[data-panel='map'] .departure-row td + td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#overlay[data-panel='map'] .departure-row strong {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 0.85rem;
+  line-height: 1.15;
+  margin: 0;
+}
+#overlay[data-panel='map'] .departure-row svg {
+  flex: none;
+}
+#overlay[data-panel='map'] .departure-mode {
+  display: inline-flex;
+  flex: none;
+}
+#overlay[data-panel='map'] .departure-row small {
+  display: block;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  margin: 2px 0 0;
+}
+#overlay[data-panel='map'] .map-side-notes {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 0.65rem;
+}
+#overlay[data-panel='map'] .map-side-notes .route-decision {
+  margin: 0;
+  padding: 5px 0;
+}
+#overlay[data-panel='map'] .map-side-notes .route-decision h4 {
+  font-size: 0.72rem;
+  margin: 0 0 3px;
+}
+#overlay[data-panel='map'] .map-side-notes .route-decision p {
+  margin: 0 0 3px;
+}
+#overlay[data-panel='map'] .map-side-notes .text-button {
+  font-size: 0.65rem;
+  line-height: 1.15;
+  padding: 2px 0;
+  min-height: 0;
+}
+#overlay[data-panel='map'] .map-side-notes .outline-button {
+  font-size: 0.65rem;
+  line-height: 1.15;
+  padding: 5px;
+  min-height: 28px;
+}
+#overlay[data-panel='map'] .map-side-notes .route-forecast {
+  font-size: 0.6rem;
+  line-height: 1.2;
+  margin: 5px 0;
+}
+#overlay[data-panel='map'] .map-side-notes textarea {
+  height: 34px;
+  min-height: 34px;
+  padding: 4px 6px;
+  resize: none;
+  font-size: 0.7rem;
+}
+#overlay[data-panel='map'] .map-side-notes .annotation-label {
+  margin: 5px 0 0;
+  font-size: 0.65rem;
+}
+#overlay[data-panel='map'] .map-dock {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding: 12px 14px;
+  border-top: 1px solid #c8cbbb;
+}
+#overlay[data-panel='map'] .map-controls .visible-choices {
+  margin: 0;
+}
+#overlay[data-panel='map'] .map-controls {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.9fr) minmax(340px, 1.1fr);
+  gap: 16px;
+  align-items: start;
+}
+#overlay[data-panel='map'] .map-controls .visible-choices legend {
+  font-size: max(12px, 0.8rem);
+  margin: 0 0 5px;
+}
+#overlay[data-panel='map'] .map-controls .visible-choices button {
+  min-height: 36px;
+  padding: 6px 4px;
+  font-size: max(12px, 0.85rem);
+}
+#overlay[data-panel='map'] .map-controls .service-choices button {
+  flex-direction: row;
+}
+#overlay[data-panel='map'] .map-controls .route-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+#overlay[data-panel='map'] .map-route {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 16px;
+}
+#overlay[data-panel='map'] .map-route > h4 {
+  font-size: max(12px, 0.85rem);
+  margin: 0;
+  grid-column: 1;
+}
+#overlay[data-panel='map'] .map-route .journey-preview {
+  grid-column: 1;
+}
+#overlay[data-panel='map'] .map-route .here-note {
+  grid-column: 1 / -1;
+  margin: 5px 0;
+}
+#overlay[data-panel='map'] .map-route .journey-total {
+  padding: 3px 0 5px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  border: 0;
+}
+#overlay[data-panel='map'] .map-route .journey-total strong {
+  font-size: max(16px, 1rem);
+}
+#overlay[data-panel='map'] .map-route .journey-total span {
+  font-size: max(12px, 0.8rem);
+}
+#overlay[data-panel='map'] .map-route .route-stops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 5px 0;
+}
+#overlay[data-panel='map'] .map-route .route-stops li {
+  flex: 1 1 170px;
+  padding: 0;
+  gap: 4px;
+}
+#overlay[data-panel='map'] .map-route .route-stops b {
+  font-size: max(14px, 0.9rem);
+}
+#overlay[data-panel='map'] .map-route .route-stops small {
+  font-size: max(12px, 0.8rem);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+#overlay[data-panel='map'] .map-route .primary-button {
+  padding: 10px 16px;
+  font-size: max(14px, 0.9rem);
+  min-height: 42px;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  width: auto;
+}
+#overlay[data-panel='map'] .map-route .warning {
+  margin: 4px 0;
+  font-size: max(12px, 0.8rem);
+}
+#overlay[data-panel='map'] .map-legend {
+  font-size: 0.62rem;
+  gap: 4px 8px;
+}
+@media (min-width: 1400px) and (min-height: 850px) {
+  #overlay[data-panel='map'] .station-detail > h3 {
+    font-size: 1.5rem;
+  }
+  #overlay[data-panel='map'] .station-detail .station-kind,
+  #overlay[data-panel='map'] .map-place .candidate-status {
+    font-size: 0.9rem;
+  }
+  #overlay[data-panel='map'] .map-place .landmark-note,
+  #overlay[data-panel='map'] .departure-row td,
+  #overlay[data-panel='map'] .departure-row strong {
+    font-size: 1rem;
+  }
+  #overlay[data-panel='map'] .departure-list th,
+  #overlay[data-panel='map'] .departure-row small {
+    font-size: 0.8rem;
+  }
+  #overlay[data-panel='map'] .departure-row td {
+    padding: 5px 2px;
+  }
+}
+@media (max-width: 1050px) {
+  #overlay[data-panel='map'] .station-detail {
+    padding: 8px 12px;
+  }
+  #overlay[data-panel='map'] .map-body {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  #overlay[data-panel='map'] .map-dock {
+    gap: 10px;
+    grid-template-columns: 1fr;
+  }
+  #overlay[data-panel='map'] .map-controls {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  #overlay[data-panel='map'] .map-controls .route-options {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  #overlay[data-panel='map'] .map-controls .service-choices button {
+    flex-direction: column;
+    gap: 1px;
+  }
+  #overlay[data-panel='map'] .map-route {
+    grid-template-columns: 1fr;
+  }
+  #overlay[data-panel='map'] .map-route .primary-button {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: stretch;
+  }
+}
+
+/* Orbital schematic uses the flight deck materials. */
+.space-mode #overlay[data-panel='map'] .map-paper {
+  display: flex;
+  flex-direction: column;
+  background: #0c1a28;
+  overflow: hidden;
+}
+.space-mode #overlay[data-panel='map'] .regional-map {
+  flex: 1;
+  min-height: 180px;
+}
+.space-mode
+  #overlay[data-panel='map']
+  :is(.station-detail, .map-dock, .map-controls, .map-route, .map-legend) {
+  background: #132434;
+  color: #e4eceb;
+  border-color: #526a7c;
+}
+.space-mode
+  #overlay[data-panel='map']
+  :is(
+    h3,
+    h4,
+    h5,
+    p,
+    small,
+    label,
+    .candidate-status,
+    .station-kind,
+    .route-forecast,
+    .fine,
+    .landmark-note small
+  ) {
+  color: inherit;
+}
+.space-mode .orbital-network .station-node text {
+  stroke: none;
+  paint-order: normal;
+  fill: #edf2ed;
+  font-family: Atkinson, sans-serif;
+  font-weight: 700;
+}
+.space-mode .orbital-network .orbital-stop-label {
+  font-size: 11px;
+}
+.space-mode .orbital-network .orbital-annex-label {
+  font-size: 8px;
+  fill: #a7b7c3;
+}
+.space-mode .orbital-network .orbital-stop-number {
+  font-size: 10px;
+}
+.space-mode .orbital-network .excluded {
+  opacity: 0.55;
+}
+.space-mode .orbital-network .station-selected {
+  opacity: 1;
+}
+.space-mode .orbital-network .station-node:focus-visible {
+  outline: none;
+}
+.space-mode .orbital-network .station-node:focus-visible circle {
+  stroke: #fff;
+  stroke-width: 4px;
+}
+.network-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 7px 40px 7px 7px;
+  background: #132434;
+}
+.network-controls button {
+  padding: 4px 8px;
+  min-height: 30px;
+  font-size: calc(12px * var(--text-scale));
+}
+.space-mode #overlay[data-panel='map'] .map-legend {
+  gap: 7px;
+  padding: 8px;
+  font-size: calc(11px * var(--text-scale));
+}
+.space-mode .departure-group {
+  border-top: 1px solid #445b6b;
+  padding: 8px 0;
+}
+.space-mode .departure-group h5 {
+  margin: 0 0 6px;
+  font-size: calc(14px * var(--text-scale));
+}
+.space-mode .departure-group p {
+  margin: 5px 0;
+  font-size: calc(12px * var(--text-scale));
+}
+.space-mode .departure-group :is(b, span, small) {
+  display: block;
+}
+.space-mode #overlay[data-panel='map'] .station-detail {
+  overflow-y: auto;
+}
+.space-mode #overlay[data-panel='map'] .map-controls details {
+  width: 100%;
+}
+.space-mode #overlay[data-panel='map'] .map-controls summary {
+  cursor: pointer;
+  padding: 6px;
+  font-size: calc(13px * var(--text-scale));
+}

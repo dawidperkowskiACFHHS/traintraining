@@ -4,6 +4,7 @@ import { distance } from './random';
 import { km } from './world';
 import { inTransit } from './transit';
 import { teamChasing } from './fieldcraft';
+import { questionPresentation } from './orbital-language';
 const rewards: Record<Category, [number, number]> = {
   Matching: [3, 1],
   Measuring: [3, 1],
@@ -79,7 +80,7 @@ export function valueAt(w: World, q: Question, origin: number, previous: number,
       q.arg === 'landmarks'
         ? w.landmarks
         : q.arg === 'terminals'
-          ? [w.stations[0], w.stations[4], w.stations.at(-5)!, w.stations.at(-1)!]
+          ? (w.terminals ?? [0, 4, w.stations.length - 5, w.stations.length - 1]).map((id) => w.stations[id])
           : [
               { name: 'Northwest', x: 0, y: 0 },
               { name: 'Northeast', x: 100, y: 0 },
@@ -134,7 +135,7 @@ export function resolveEvidence(s: State, id: string, origin: number, previous: 
   const answer = valueAt(s.world, q, origin, previous, target);
   const e: Evidence = {
     time: s.time,
-    question: q.title,
+    question: questionPresentation(s, q).title,
     answer,
     category: q.category,
     origin,

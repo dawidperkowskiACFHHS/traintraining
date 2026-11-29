@@ -28,9 +28,8 @@ test('a human walks, boards a real timetable service, commits, saves and resumes
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await page.getByRole('button', { name: 'New journey', exact: true }).click();
-  await page.locator('[data-action=setup-tab][data-value=world]').click();
   await page.locator('[name=seed]').fill('browser-timetable');
-  await page.locator('select[name=size]').selectOption('20');
+  await page.locator('[name=size][value="20"]').check();
   await page.getByRole('button', { name: 'Start game' }).click();
   await page.keyboard.down('KeyW');
   await page.waitForTimeout(550);
@@ -123,7 +122,6 @@ test('human hider answers, selects rewards, pays card costs and gets a truthful 
   s.pending = { id: 'photo-station', origin: 0, previous: 0, askedBy: 1, changed: false };
   await seedSave(page, serialize(s));
   await expect(page.getByRole('dialog', { name: 'Question received' })).toBeVisible();
-  await page.locator('[data-action=prepare-answer]').click();
   await page.getByRole('button', { name: 'Send reply', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Choose your reward' })).toBeVisible();
   await page.locator('[data-action=reward-pick]').first().click();
@@ -214,7 +212,11 @@ test('desktop viewport, accessible settings, rebinding and simulated gamepad inp
 async function advanceHumanRound(page: Page, seconds = 75) {
   const until = Date.now() + seconds * 1000;
   while (Date.now() < until) {
-    if (await page.locator('[data-action=replay]').count()) return;
+    if (await page.getByRole('dialog', { name: 'Round results', exact: true }).isVisible()) return;
+    if (await page.locator('#overlay[data-panel=reunion] [data-action=results]').isVisible()) {
+      await page.locator('#overlay[data-panel=reunion] [data-action=results]').click();
+      continue;
+    }
     try {
       if (await page.locator('.capture-banner').isVisible()) {
         await page.locator('#capture-continue').click({ timeout: 750 });
@@ -240,7 +242,7 @@ async function advanceHumanRound(page: Page, seconds = 75) {
       if (
         !(await page
           .locator(
-            '[data-action=replay],[data-action=prepare-answer],[data-action=answer],[data-action=reward-pick],[data-action=overflow-discard]',
+            '#overlay[data-panel=reunion] [data-action=results],[data-action=replay],[data-action=prepare-answer],[data-action=answer],[data-action=reward-pick],[data-action=overflow-discard]',
           )
           .count())
       )

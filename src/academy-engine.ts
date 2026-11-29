@@ -6,21 +6,27 @@ export interface Completion {
   attempts: number;
 }
 export interface AcademyProgress {
+  fieldVersion?: 1;
+  fieldPractice?: Partial<Record<CrewRole, { at: string; legacy?: boolean }>>;
   version: string;
   track: Track;
   completed: Record<CrewRole, Record<string, Completion>>;
   attempts: Record<string, number>;
   reviewed: Record<string, string>;
   previousVersions: string[];
+  practice?: Record<string, { step: number; answer: boolean | null; hint: boolean }>;
 }
 export function freshProgress(): AcademyProgress {
   return {
+    fieldVersion: 1,
+    fieldPractice: {},
     version: PACK_VERSION,
     track: 'network',
     completed: { seeker: {}, hider: {} },
     attempts: {},
     reviewed: {},
     previousVersions: [],
+    practice: {},
   };
 }
 export function readProgress(raw: string | null): AcademyProgress {
@@ -62,12 +68,44 @@ export function readProgress(raw: string | null): AcademyProgress {
   for (const [key, value] of Object.entries(data.reviewed ?? {}))
     if (/^(seeker|hider)-[0-9]$/.test(key) && typeof value === 'string' && Number.isFinite(Date.parse(value)))
       result.reviewed[key] = value;
+  for (const [key, value] of Object.entries(data.practice ?? {})) {
+    const match = /^(seeker|hider)-([0-9])-(practice|demo)$/.exec(key);
+    const draft = value as { step: number; answer: boolean | null; hint: boolean };
+    if (
+      match &&
+      draft &&
+      Number.isInteger(draft.step) &&
+      draft.step >= 0 &&
+      draft.step < CHAPTERS[Number(match[2])].procedure.steps.length &&
+      (draft.answer === null || typeof draft.answer === 'boolean') &&
+      typeof draft.hint === 'boolean'
+    )
+      result.practice![key] = { step: draft.step, answer: draft.answer, hint: draft.hint };
+  }
+  for (const role of ['seeker', 'hider'] as CrewRole[]) {
+    const saved = data.fieldPractice?.[role];
+    if (saved && typeof saved.at === 'string' && Number.isFinite(Date.parse(saved.at)))
+      result.fieldPractice![role] = { at: saved.at, ...(saved.legacy ? { legacy: true } : {}) };
+    else if (data.fieldVersion !== 1) {
+      const prior = Object.values(result.completed[role])[0];
+      if (prior) result.fieldPractice![role] = { at: prior.at, legacy: true };
+    }
+  }
   return result;
+}
+export function campaignObjective(progress: AcademyProgress, role: CrewRole) {
+  const sequence = TRACKS[progress.track].chapters;
+  if (!progress.fieldPractice?.[role]) return sequence[0];
+  return sequence.find((i) => !progress.completed[role][i]) ?? 9;
 }
 export function unlocked(progress: AcademyProgress, role: CrewRole, chapter: number) {
   const sequence = TRACKS[progress.track].chapters;
   const position = sequence.indexOf(chapter);
-  return position >= 0 && sequence.slice(0, position).every((i) => !!progress.completed[role][i]);
+  return (
+    position >= 0 &&
+    (position === 0 || !!progress.fieldPractice?.[role]) &&
+    sequence.slice(0, position).every((i) => !!progress.completed[role][i])
+  );
 }
 export function qualified(progress: AcademyProgress) {
   return (['seeker', 'hider'] as CrewRole[]).every((role) =>

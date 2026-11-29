@@ -1,0 +1,73 @@
+#town-minimap {
+  box-sizing: content-box;
+  position: fixed;
+  z-index: 10;
+  top: 112px;
+  left: 18px;
+  width: 144px;
+  padding: 3px;
+  border: 6px solid transparent;
+  border-image: url('/ui/game-window.svg') 4 fill stretch;
+  background: #f3f6e8;
+  color: #40374d;
+  pointer-events: auto;
+  box-shadow: 0 3px 10px #263d4520;
+}
+#town-minimap[hidden],
+.panel-open #town-minimap,
+.on-vehicle #town-minimap,
+.capture-active #town-minimap,
+.space-mode #town-minimap {
+  display: none;
+}
+#town-minimap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.town-minimap-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  padding: 0 3px 3px;
+}
+.minimap-north {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 400;
+}
+.town-minimap-key {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 3px 0;
+  font-size: 11px;
+  line-height: 1.25;
+}
+.town-minimap-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.town-minimap-key i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #c3913f;
+}
+.town-minimap-key i.minimap-you {
+  background: #40374d;
+  transform: rotate(45deg);
+}
+@media (max-width: 1000px) {
+  #town-minimap {
+    left: 12px;
+    width: 120px;
+  }
+}

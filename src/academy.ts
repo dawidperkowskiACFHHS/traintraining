@@ -1,5 +1,8 @@
 import './academy.css';
 import { orbitalDeck } from './orbital-deck';
+import { ORRBI_SOURCE, orrbiCrewCanvas, orrbiPortrait } from './orrbi';
+import { fieldRewardMessage, type FieldReward } from './space-training';
+import type { StationAssignmentSummary } from './station-assignment';
 import { STATION_ART, stationDeckCanvas, type StationArt } from './station-kit';
 import {
   CHAPTERS,
@@ -23,6 +26,7 @@ import {
   answerAssessment,
   finishAssessment,
   choices,
+  campaignObjective,
   type AcademyProgress,
   type Assessment,
 } from './academy-engine';
@@ -53,6 +57,7 @@ export class Academy {
   private role: CrewRole = 'seeker';
   private chapter = 0;
   private launcher = true;
+  private launcherOptions = false;
   private panel: Panel = 'briefing';
   private step = 0;
   private practiceAnswer: boolean | null = null;
@@ -60,6 +65,7 @@ export class Academy {
   private question = '';
   private message = '';
   private assessment: Assessment | null = null;
+  private pendingAssessments = new Map<string, Assessment>();
   private practiced = new Set<string>();
   private incoming: Question | null = null;
   private fieldRequest = '';
@@ -73,9 +79,11 @@ export class Academy {
     private onOpen: () => void,
     private onClose: () => void,
     private onLaunch: (mode: 'free' | 'story', role: CrewRole, chapter: number) => void,
-    private onReward: () => void,
+    private onReward: () => FieldReward,
     private onResume: () => void,
     private onPreferences: (settings: { reducedMotion: boolean; textScale: number }) => void,
+    private onChallenges: () => void,
+    private onFieldAssignment: (verify: boolean) => StationAssignmentSummary,
   ) {
     this.root.id = 'academy';
     this.root.className = 'academy';
@@ -109,6 +117,7 @@ export class Academy {
         this.chapter = this.nextChapter();
         this.save();
         this.render();
+        this.root.querySelector<HTMLSelectElement>('[name="academy-track"]')?.focus();
       }
       if (el.name === 'academy-motion') {
         this.reduced = el.checked;
@@ -126,7 +135,8 @@ export class Academy {
       if (e.key === 'Escape') {
         e.stopPropagation();
         e.preventDefault();
-        this.close();
+        if (this.launcher && this.launcherOptions) this.act('title-play', this.root);
+        else this.close();
       }
       if (e.key === 'Tab') {
         const n = this.focusables();
@@ -142,6 +152,7 @@ export class Academy {
   }
   open(settings: { reducedMotion: boolean; textScale: number }) {
     this.launcher = true;
+    this.launcherOptions = false;
     this.begin(settings);
   }
   openTerminal(
@@ -188,6 +199,7 @@ export class Academy {
     this.reduced = settings.reducedMotion;
     this.textScale = settings.textScale;
     this.active = true;
+    document.body.classList.add('training-open');
     this.root.hidden = false;
     document.getElementById('app')!.inert = true;
     this.onOpen();
@@ -195,6 +207,7 @@ export class Academy {
   }
   close() {
     this.active = false;
+    document.body.classList.remove('training-open');
     this.root.hidden = true;
     document.getElementById('app')!.inert = false;
     this.onClose();
@@ -206,10 +219,20 @@ export class Academy {
     ].filter((el) => el.getBoundingClientRect().width > 0);
   }
   private nextChapter() {
-    return TRACKS[this.progress.track].chapters.find((i) => !this.progress.completed[this.role][i]) ?? 9;
+    return campaignObjective(this.progress, this.role);
   }
   objective(role: CrewRole) {
-    return TRACKS[this.progress.track].chapters.find((i) => !this.progress.completed[role][i]) ?? 9;
+    return campaignObjective(this.progress, role);
+  }
+  fieldPracticeComplete(role: CrewRole) {
+    return !!this.progress.fieldPractice?.[role];
+  }
+  recordFieldPractice(role: CrewRole, legacy = false) {
+    (this.progress.fieldPractice ??= {})[role] = {
+      at: new Date().toISOString(),
+      ...(legacy ? { legacy: true } : {}),
+    };
+    this.save();
   }
   private canResume() {
     try {
@@ -231,6 +254,7 @@ export class Academy {
       const p = readProgress(await file.text());
       for (const role of ['seeker', 'hider'] as CrewRole[])
         Object.assign(p.completed[role], this.progress.completed[role]);
+      Object.assign((p.fieldPractice ??= {}), this.progress.fieldPractice);
       this.progress = p;
       this.save();
       this.message = 'Training record imported.';
@@ -264,12 +288,16 @@ export class Academy {
       this.render();
       return;
     }
-    this.assessment = createAssessment(
-      this.progress,
-      this.role,
-      mixed ? 9 : this.chapter,
-      !!this.progress.completed[this.role][this.chapter],
-    );
+    const attemptKey = `${this.mode}-${this.progress.track}-${this.role}-${mixed ? 9 : this.chapter}`;
+    this.assessment =
+      this.pendingAssessments.get(attemptKey) ??
+      createAssessment(
+        this.progress,
+        this.role,
+        mixed ? 9 : this.chapter,
+        !!this.progress.completed[this.role][this.chapter],
+      );
+    this.pendingAssessments.set(attemptKey, this.assessment);
     this.panel = 'test';
     this.save();
     this.render();
@@ -285,14 +313,27 @@ export class Academy {
     }
     if (/show|walk me|let me try|practice/i.test(text) && hits[0]) {
       this.chapter = hits[0].chapter;
-      this.step = 0;
-      this.practiceAnswer = null;
-      this.hint = false;
       this.panel = /practice|let me try/i.test(text) ? 'practice' : 'demo';
+      const draft = this.progress.practice?.[`${this.role}-${this.chapter}-${this.panel}`];
+      this.step = draft?.step ?? 0;
+      this.practiceAnswer = draft?.answer ?? null;
+      this.hint = draft?.hint ?? false;
     } else this.panel = 'ask';
     this.render();
   }
   private act(action: string, el: HTMLElement) {
+    if (action === 'field-practice') {
+      this.close();
+      return;
+    }
+    if (action === 'verify-field-practice') {
+      const result = this.onFieldAssignment(true);
+      this.message =
+        result.error ??
+        'Station field practice verified. The shared maintenance route is open. Your curriculum assessment remains separate.';
+      this.render();
+      return;
+    }
     if (
       [
         'chapter',
@@ -317,10 +358,18 @@ export class Academy {
       this.close();
       return;
     }
+    if (action === 'title-options' || action === 'title-play') {
+      this.launcherOptions = action === 'title-options';
+      this.render();
+      if (!this.launcherOptions)
+        this.root.querySelector<HTMLElement>('[data-academy="title-options"]')?.focus();
+      return;
+    }
     if (action === 'role') {
       this.role = el.dataset.value === 'hider' ? 'hider' : 'seeker';
       this.chapter = this.nextChapter();
       this.render();
+      this.root.querySelector<HTMLElement>(`[data-academy="role"][data-value="${this.role}"]`)?.focus();
       return;
     }
     if (action === 'free' || action === 'story') {
@@ -328,6 +377,12 @@ export class Academy {
       this.chapter = this.nextChapter();
       this.close();
       this.onLaunch(action, this.role, this.chapter);
+      return;
+    }
+    if (action === 'challenges') {
+      this.close();
+      this.onLaunch('free', this.role, this.nextChapter());
+      this.onChallenges();
       return;
     }
     if (action === 'chapter') {
@@ -356,9 +411,10 @@ export class Academy {
       return;
     }
     if (action === 'demo' || action === 'practice') {
-      this.step = 0;
-      this.practiceAnswer = null;
-      this.hint = false;
+      const draft = this.progress.practice?.[`${this.role}-${this.chapter}-${action}`];
+      this.step = draft?.step ?? 0;
+      this.practiceAnswer = draft?.answer ?? null;
+      this.hint = draft?.hint ?? false;
       this.panel = action;
       this.render();
       return;
@@ -386,11 +442,15 @@ export class Academy {
         this.practiceAnswer = null;
         this.hint = false;
       } else {
-        this.practiced.add(`${this.role}-${this.chapter}`);
-        this.onReward();
+        const independent = this.panel === 'practice';
+        if (independent) this.practiced.add(`${this.role}-${this.chapter}`);
+        delete this.progress.practice?.[`${this.role}-${this.chapter}-${this.panel}`];
+        this.save();
+        const reward = independent ? fieldRewardMessage(this.onReward()) : '';
         this.panel = 'briefing';
-        this.message =
-          'Practice complete. Your field kit has been replenished. Independent assessment records chapter mastery.';
+        this.message = independent
+          ? `Practice complete. ${reward} Independent assessment records chapter mastery.`
+          : 'Walkthrough complete. Try the procedure independently when you are ready.';
       }
       this.render();
       return;
@@ -412,8 +472,9 @@ export class Academy {
       } else {
         if (a.clean) {
           if (this.mode === 'story') finishAssessment(this.progress, a);
-          this.onReward();
+          this.message = fieldRewardMessage(this.onReward());
         }
+        this.pendingAssessments.delete(`${this.mode}-${this.progress.track}-${a.role}-${a.chapter}`);
         this.save();
         this.panel = 'result';
       }
@@ -459,7 +520,18 @@ export class Academy {
   }
   private launcherMarkup() {
     const resume = this.canResume();
-    return `<main class="ac-game-title"><canvas class="ac-title-canvas" aria-hidden="true"></canvas><div class="ac-game-menu"><h1>ORRBIT<span>FIELD OPERATIONS</span></h1><div class="ac-role-switch" role="group" aria-label="Assignment role">${button('role', 'SEEKER', `data-value="seeker" aria-pressed="${this.role === 'seeker'}"`)}${button('role', 'HIDER', `data-value="hider" aria-pressed="${this.role === 'hider'}"`)}</div><p class="ac-role-help">${this.role === 'seeker' ? 'Ask for clues, narrow the stations, then find and tag the hidden crew member.' : 'Take a shuttle, choose a hiding station, and use cover to stay unseen.'}</p><div class="ac-title-actions">${resume ? button('resume', 'CONTINUE ASSIGNMENT', 'class="ac-primary"') : ''}${button('story', 'STORY CAMPAIGN <small>Practice, pass an assessment, move on</small>', resume ? '' : 'class="ac-primary"')}${button('free', 'FREE FLIGHT <small>Explore, hide, seek and practice any topic</small>')}</div><details class="ac-training-options"><summary>Learning track: ${esc(TRACKS[this.progress.track].name)}</summary>${this.track()}</details>${button('exit', 'Return to Last Stop', 'class="ac-quiet ac-exit"')}<p class="ac-title-controls">WASD move · E interact · H hide · M map<br/>F1 manual · F2 ask · Esc menu</p><p class="ac-small">Fictional records · ${PACK_DATE} snapshot<br/>Policy-owner review pending.</p></div></main>`;
+    let savedRole = 'Saved assignment';
+    try {
+      const saved = JSON.parse(localStorage.getItem('last-stop-space-training-v1') ?? 'null');
+      if (saved)
+        savedRole = `Saved ${saved.hider === 0 ? 'Hider' : 'Seeker'} · ${saved.training?.mode === 'story' ? 'Story Campaign' : 'Free Flight'}`;
+    } catch {
+      /* The save loader reports unreadable saves when opened. */
+    }
+    const content = this.launcherOptions
+      ? `<section class="ac-title-options" aria-labelledby="ac-options-heading">${button('title-play', 'Back to play', 'class="ac-quiet"')}${this.track()}<p class="ac-small">Standard difficulty · Quick match format</p><h2>Controls</h2><dl class="ac-title-bindings"><div><dt>WASD</dt><dd>Move</dd></div><div><dt>E</dt><dd>Interact</dd></div><div><dt>H</dt><dd>Hide</dd></div><div><dt>M</dt><dd>Map</dd></div><div><dt>F1</dt><dd>Field manual</dd></div><div><dt>F2</dt><dd>Ask a question</dd></div><div><dt>Esc</dt><dd>Back / close</dd></div></dl><p class="ac-small ac-training-note">Fictional records · ${PACK_DATE} snapshot<br/>Policy-owner review pending.</p></section>`
+      : `${resume ? `<div class="ac-saved-assignment">${button('resume', 'CONTINUE ASSIGNMENT<small>' + esc(savedRole) + '</small>', 'class="ac-primary"')}</div>` : ''}<section class="ac-new-assignment" aria-labelledby="ac-new-heading"><div class="ac-assignment-role"><h2 id="ac-new-heading">New assignment</h2><div class="ac-role-switch" role="group" aria-label="New assignment role" aria-describedby="ac-role-description">${button('role', 'SEEKER', `data-value="seeker" aria-pressed="${this.role === 'seeker'}"`)}${button('role', 'HIDER', `data-value="hider" aria-pressed="${this.role === 'hider'}"`)}</div></div><p id="ac-role-description" class="ac-role-help">${this.role === 'seeker' ? 'Follow clues. Find the hidden crew.' : 'Choose a station. Stay out of sight.'}</p><div class="ac-title-actions">${button('story', '<span>STORY CAMPAIGN</span><small>Learn through guided missions</small>', resume ? '' : 'class="ac-primary"')}${button('free', '<span>FREE FLIGHT</span><small>Explore and practice at your pace</small>')}${button('challenges', '<span>CHALLENGES</span><small>Short exercises, each with a set role</small>')}</div></section><footer class="ac-title-footer">${button('title-options', 'Training options', 'class="ac-quiet"')}${button('exit', 'Return to Last Stop', 'class="ac-quiet ac-exit"')}</footer><p class="ac-small ac-title-disclaimer">Fictional records only</p>`;
+    return `<main class="ac-game-title"><canvas class="ac-title-canvas" aria-hidden="true"></canvas><div class="ac-title-crew" aria-hidden="true"><img src="${orrbiPortrait(0)}" width="128" height="144" alt=""/><img src="${orrbiPortrait(1)}" width="128" height="144" alt=""/><img src="${orrbiPortrait(2)}" width="128" height="144" alt=""/></div><div class="ac-game-menu">${this.launcherOptions ? '<h1 class="ac-options-heading" id="ac-options-heading" tabindex="-1">Training options</h1>' : '<h1>ORRBIT<span>ACADEMY</span></h1>'}${content}</div></main>`;
   }
   private async renderTitleArt() {
     const target = this.root.querySelector<HTMLCanvasElement>('.ac-title-canvas');
@@ -482,6 +554,13 @@ export class Academy {
     target.width = deck.width;
     target.height = deck.height;
     target.getContext('2d')!.drawImage(deck, 0, 0);
+    const crew = await image(ORRBI_SOURCE);
+    if (crew && target.isConnected) {
+      orrbiCrewCanvas(crew);
+      this.root.querySelectorAll<HTMLImageElement>('.ac-title-crew img').forEach((el, i) => {
+        el.src = orrbiPortrait(i);
+      });
+    }
   }
   private body() {
     const c = CHAPTERS[this.chapter];
@@ -490,6 +569,10 @@ export class Academy {
     if (this.panel === 'briefing') {
       const ready = this.practiced.has(`${this.role}-${this.chapter}`);
       body = `<p class="ac-chapter">Assignment ${this.chapter + 1} · ${this.role}</p><p>${esc(c.briefing)}</p><p class="ac-learning-route">Practice first. Pass the assessment to complete this assignment.</p><div class="ac-console-actions">${button('practice', ready ? 'PRACTICE AGAIN' : 'PRACTICE ASSIGNMENT', ready ? '' : 'class="ac-primary"')}${button('test', 'ASSESSMENT', ready ? 'class="ac-primary"' : '')}</div><details class="ac-study-menu"><summary>Study aids</summary><div class="ac-study-actions">${button('demo', 'Watch walkthrough', 'class="ac-quiet"')}${button('lesson', 'Read procedure', 'class="ac-quiet"')}</div></details>${this.source(c.source)}`;
+    }
+    if (this.panel === 'briefing' && this.mode === 'story' && !this.fieldPracticeComplete(this.role)) {
+      const field = this.onFieldAssignment(false);
+      body = `<section class="ac-field-assignment"><p class="ac-chapter">Station field practice · no time limit</p><h3>Open a maintenance route</h3><p>Collect parts, build a bypass kit and open the shared hatch. Return to the dock terminal to verify the passage. This practices station tools; the curriculum assessment is recorded separately.</p><ol>${field.steps.map((step) => `<li class="${step.done ? 'complete' : ''}">${step.done ? '✓ ' : ''}${esc(step.label)}</li>`).join('')}</ol><div class="ac-console-actions">${button('field-practice', 'RETURN TO STATION', 'class="ac-primary"')}${button('verify-field-practice', 'VERIFY OPEN ROUTE', field.nearby && field.steps.slice(0, 4).every((step) => step.done) ? '' : 'disabled')}</div></section><details class="ac-field-study"><summary>Curriculum study &amp; assessment</summary>${body}</details>`;
     }
     if (this.panel === 'lesson') {
       title = `Field guide: ${c.station}`;
@@ -539,8 +622,12 @@ export class Academy {
     }
     if (this.panel === 'result' && this.assessment) {
       const a = this.assessment;
-      title = a.clean ? 'Assignment complete' : 'Further practice required';
-      body = `<p>${a.clean ? (this.mode === 'story' ? `Independent mastery recorded for ${esc(CHAPTERS[a.chapter].title)} as ${this.role}.` : 'Free Flight practice complete. Story Campaign records chapter mastery.') : 'This attempt has not recorded mastery. Review the decisions below and take a fresh assessment.'}</p>${!a.clean ? `<ul>${a.missed.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}<p class="ac-small">${qualified(this.progress) ? 'Both roles completed for your selected track. ' : ''}Practice record only. Covered content and role, not official certification.</p><div class="ac-console-actions">${a.clean ? button('next-chapter', 'NEXT ASSIGNMENT', 'class="ac-primary"') : button('test', 'FRESH ASSESSMENT', 'class="ac-primary"')}${button('practice', 'FOCUSED PRACTICE')}${button('back', 'RETURN TO STATION', 'class="ac-quiet"')}</div>`;
+      title = a.clean
+        ? this.mode === 'story' && !this.fieldPracticeComplete(this.role)
+          ? 'Assessment passed · field practice remains'
+          : 'Assignment complete'
+        : 'Further practice required';
+      body = `<p>${a.clean ? (this.mode === 'story' ? `Independent mastery recorded for ${esc(CHAPTERS[a.chapter].title)} as ${this.role}.` : 'Free Flight practice complete. Story Campaign records chapter mastery.') : 'This attempt has not recorded mastery. Review the decisions below and take a fresh assessment.'}</p>${!a.clean ? `<ul>${a.missed.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}<p class="ac-small">${qualified(this.progress) ? 'Both roles completed for your selected track. ' : ''}Practice record only. Covered content and role, not official certification.</p><div class="ac-console-actions">${a.clean ? (this.mode === 'story' && !this.fieldPracticeComplete(this.role) ? button('field-practice', 'CONTINUE STATION FIELD PRACTICE', 'class="ac-primary"') : button('next-chapter', 'NEXT ASSIGNMENT', 'class="ac-primary"')) : button('test', 'FRESH ASSESSMENT', 'class="ac-primary"')}${button('practice', 'FOCUSED PRACTICE')}${button('back', 'RETURN TO STATION', 'class="ac-quiet"')}</div>`;
     }
     if (this.panel === 'transmission' && this.incoming) {
       const q = this.incoming;
@@ -550,6 +637,12 @@ export class Academy {
     if (this.panel === 'log') {
       title = 'Training record';
       body = `<p class="ac-small">${esc(TRACKS[this.progress.track].name)}: complete the required chapters in both roles. Local practice record only.</p><div class="ac-record-table"><table><thead><tr><th scope="col">Assignment</th><th scope="col">Seeker</th><th scope="col">Hider</th></tr></thead><tbody>${CHAPTERS.map((c, i) => `<tr><th scope="row">${i + 1}. ${esc(c.title)}</th>${(['seeker', 'hider'] as CrewRole[]).map((role) => `<td>${this.progress.completed[role][i] ? 'MASTERED' : 'TO PRACTICE'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="ac-study-actions">${button('files', 'Import / export record', 'class="ac-quiet"')}${Object.keys(this.progress.completed[this.role]).length ? button('review', 'Review completed work', 'class="ac-quiet"') : ''}</div>`;
+    }
+    if (this.panel === 'log') {
+      const field = this.progress.fieldPractice?.[this.role];
+      body =
+        `<p class="ac-small">Station field practice: ${field?.legacy ? 'carried forward from an earlier assignment' : field ? 'verified at the dock terminal' : 'not completed'}.</p>` +
+        body;
     }
     if (this.panel === 'files') {
       title = 'Training record files';
@@ -562,6 +655,15 @@ export class Academy {
     return { title, body };
   }
   private render() {
+    if (this.panel === 'practice' || this.panel === 'demo') {
+      const key = `${this.role}-${this.chapter}-${this.panel}`;
+      const draft = { step: this.step, answer: this.practiceAnswer, hint: this.hint };
+      this.progress.practice ??= {};
+      if (JSON.stringify(this.progress.practice[key]) !== JSON.stringify(draft)) {
+        this.progress.practice[key] = draft;
+        this.save();
+      }
+    }
     this.root.classList.toggle('ac-reduced', this.reduced);
     this.root.classList.toggle('ac-launcher', this.launcher);
     this.root.style.setProperty('--ac-scale', String(this.textScale));
@@ -577,7 +679,7 @@ export class Academy {
             ? this.panel
             : 'briefing';
       const focused = ['practice', 'demo', 'test', 'result'].includes(this.panel);
-      this.root.innerHTML = `<div class="ac-console-shade"><section class="ac-console ${this.panel === 'transmission' || focused ? 'ac-decision' : ''} ${focused ? 'ac-task' : ''}" aria-label="${esc(title)}"><header><h2 tabindex="-1">${esc(title)}</h2>${button('back', this.panel === 'transmission' && this.practiceAnswer !== true ? 'CANCEL' : 'CLOSE')}</header>${
+      this.root.innerHTML = `<div class="ac-console-shade"><section class="ac-console ${this.panel === 'transmission' || focused ? 'ac-decision' : ''} ${focused ? 'ac-task' : ''}" aria-label="${esc(title)}"><header><h2 tabindex="-1"><img class="pocket-window-crew" src="${orrbiPortrait()}" alt="" width="26" height="30"/>${esc(title)}</h2>${button('back', this.panel === 'transmission' && this.practiceAnswer !== true ? 'CANCEL' : 'CLOSE')}</header>${
         this.panel === 'transmission'
           ? '<div class="ac-decision-status">Game paused</div>'
           : focused
@@ -592,7 +694,7 @@ export class Academy {
                 .join('')}<span class="ac-pause-state">Game paused</span></nav>`
       }<div class="ac-console-body">${this.message ? `<p class="ac-notice" role="status">${esc(this.message)}</p>` : ''}${body}</div></section></div>`;
     }
-    this.root.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    this.root.querySelector<HTMLElement>('.ac-options-heading, h2')?.focus({ preventScroll: true });
     if (!this.root.contains(document.activeElement))
       this.root.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   }
@@ -603,8 +705,10 @@ export class Academy {
     const a = p.buttons[0]?.pressed,
       b = p.buttons[1]?.pressed;
     if ((a || b) && !this.padHeld) {
-      if (b) this.close();
-      else (document.activeElement as HTMLElement)?.click();
+      if (b) {
+        if (this.launcher && this.launcherOptions) this.act('title-play', this.root);
+        else this.close();
+      } else (document.activeElement as HTMLElement)?.click();
     }
     this.padHeld = !!(a || b);
     const d =

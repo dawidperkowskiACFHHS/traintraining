@@ -8,6 +8,7 @@ export interface CaptureMoment {
   station: number;
   x: number;
   y: number;
+  explanation: string;
 }
 const watching = new WeakSet<State>(),
   moments = new WeakMap<State, CaptureMoment>();
@@ -27,6 +28,7 @@ export function watchCaptures(s: State, now = () => performance.now()) {
       station: actor.station,
       x: actor.x,
       y: actor.y,
+      explanation: event.text,
     });
   });
 }
