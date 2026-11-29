@@ -83,12 +83,10 @@ test('RPG layout keeps the world large, trays readable and notebook collapsible'
     '',
   );
   await picked.click();
-  await expect(picked).toHaveAttribute('aria-pressed', 'true');
-  await expect(picked.locator('.card-selection')).toBeVisible();
+  await expect(page.locator('.reward-detail')).toContainText('Department of Forms');
   await picked.hover();
-  await expect(picked).toHaveCSS('background-color', 'rgb(240, 221, 169)');
   await page.screenshot({ path: 'artifacts/gba-selected-reward.png', animations: 'disabled' });
-  await page.getByRole('button', { name: 'Keep 1 / 1 selected' }).click();
+  await page.locator('[data-action=reward-take]').click();
   await page.locator('[data-action=overflow-discard]').first().click();
   await menuAction(page, 'settings');
   await page.locator('#text-scale').fill('1.4');

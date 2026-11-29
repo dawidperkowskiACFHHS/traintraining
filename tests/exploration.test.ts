@@ -91,7 +91,9 @@ describe('sprinting and physical cover', () => {
     const state = coverScenario(),
       town = state.world.stations[2].local;
     expect(lineOfSight(town, state.actors[1], state.actors[0])).toBe(true);
+    state.phase = 'headstart';
     expect(toggleHide(state)).toBeNull();
+    state.phase = 'search';
     expect(seekerView(state, 1).visibleHider).toBeNull();
     expect(tag(state, 1)).not.toBeNull();
     state.actors[1].x = 5.4;
@@ -126,7 +128,9 @@ describe('sprinting and physical cover', () => {
     state.locked = true;
     state.questionReady = 9999;
     state.actors[1].nextThink = state.time;
+    state.phase = 'headstart';
     toggleHide(state);
+    state.phase = 'search';
     expect(seekerView(state, 1).visibleHider).toBeNull();
     for (let step = 0; step < 40 && state.phase === 'search'; step++) tick(state, 0.2);
     expect(state.phase).toBe('results');

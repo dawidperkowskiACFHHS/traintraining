@@ -1,6 +1,7 @@
 import type { State } from './types';
-import { canSeeActor, coverAt, lineOfSight, TAG_RANGE } from './local';
+import { coverAt, lineOfSight, TAG_RANGE } from './local';
 import { inTransit } from './transit';
+import { perceivesActor, witnessedHiding } from './fieldcraft';
 
 export function canTag(s: State, id = 0) {
   const seeker = s.actors[id],
@@ -12,10 +13,11 @@ export function canTag(s: State, id = 0) {
     !inTransit(seeker, s.time) &&
     !inTransit(hider, s.time) &&
     Math.hypot(seeker.x - hider.x, seeker.y - hider.y) <= TAG_RANGE &&
-    lineOfSight(s.world.stations[seeker.station].local, seeker, hider)
+    lineOfSight(s.world.stations[seeker.station].local, seeker, hider) &&
+    perceivesActor(s, seeker, hider)
   );
 }
-export function stealthState(s: State): 'spotted' | 'concealed' | 'cover' | 'open' {
+export function stealthState(s: State): 'spotted' | 'tracked' | 'concealed' | 'cover' | 'open' {
   const player = s.actors[0],
     town = s.world.stations[player.station].local;
   if (
@@ -27,10 +29,11 @@ export function stealthState(s: State): 'spotted' | 'concealed' | 'cover' | 'ope
         seeker.id !== 0 &&
         seeker.station === player.station &&
         !inTransit(seeker, s.time) &&
-        canSeeActor(town, seeker, player, s.rules.sightRange ?? 7),
+        perceivesActor(s, seeker, player),
     )
   )
     return 'spotted';
-  if (player.hiding && coverAt(town, player)) return 'concealed';
+  if (s.hider === 0 && s.phase === 'search' && witnessedHiding(s, player)) return 'tracked';
+  if (player.hiding && (player.hidingPlace || coverAt(town, player))) return 'concealed';
   return coverAt(town, player) ? 'cover' : 'open';
 }

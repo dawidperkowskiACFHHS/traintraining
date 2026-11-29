@@ -1,6 +1,21 @@
 import type { State } from './types';
 import { inTransit } from './transit';
 import { visibleEvent } from './simulation';
+import { weatherAt, passingTrain, crowdAt } from './fieldcraft';
+import { insideBuilding } from './local';
+export function soundscapeFor(s: State) {
+  const a = s.actors[0],
+    t = s.world.stations[a.station].local;
+  const building = t.buildings[insideBuilding(t, a) ?? -1];
+  return {
+    indoors: !!building,
+    cafe: !s.training && building?.kind === 'cafe',
+    crowd: !!crowdAt(s, a),
+    platform: Math.hypot(a.x - t.platform.x, a.y - t.platform.y) < 8,
+    rain: !s.training && !building && weatherAt(s) === 'rain',
+    train: !building && passingTrain(s, a),
+  };
+}
 /** Original synthesized soundscape. No downloaded samples or external services. */
 export class GameAudio {
   private context?: AudioContext;
@@ -8,11 +23,15 @@ export class GameAudio {
   private music?: GainNode;
   private effects?: GainNode;
   private ambience?: GainNode;
+  private localAmbience?: GainNode;
+  private localFilter?: BiquadFilterNode;
   private rumble?: BiquadFilterNode;
   private state?: State;
   private events = 0;
   private nextStep = 0;
   private nextNote = 0;
+  private nextLocalSound = 0;
+  private nextAnnouncement = 0;
   private note = 0;
   private previous = { x: 0, y: 0, station: -1 };
   private noise?: AudioBuffer;
@@ -29,6 +48,11 @@ export class GameAudio {
       this.music = c.createGain();
       this.effects = c.createGain();
       this.ambience = c.createGain();
+      this.localAmbience = c.createGain();
+      this.localFilter = c.createBiquadFilter();
+      this.localFilter.type = 'lowpass';
+      this.localAmbience.connect(this.localFilter);
+      this.localFilter.connect(compressor);
       for (const g of [this.music, this.effects, this.ambience]) g.connect(compressor);
       const buffer = (this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate)),
         data = buffer.getChannelData(0);
@@ -76,9 +100,9 @@ export class GameAudio {
       gain.disconnect();
     };
   }
-  private rustle(duration = 0.1, frequency = 900, volume = 0.08) {
+  private rustle(duration = 0.1, frequency = 900, volume = 0.08, bus = this.effects) {
     const c = this.context;
-    if (!c || !this.noise || !this.effects) return;
+    if (!c || !this.noise || !bus) return;
     const source = c.createBufferSource(),
       filter = c.createBiquadFilter(),
       gain = c.createGain();
@@ -90,7 +114,7 @@ export class GameAudio {
     gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + duration);
     source.connect(filter);
     filter.connect(gain);
-    gain.connect(this.effects);
+    gain.connect(bus);
     source.start();
     source.stop(c.currentTime + duration);
     source.onended = () => {
@@ -100,6 +124,27 @@ export class GameAudio {
     };
   }
   cue(kind: string) {
+    if (kind === 'noise' || kind === 'sound-heard') {
+      this.rustle(0.12, 700, 0.035);
+      return;
+    }
+    if (kind === 'inspection' || kind === 'inspection-clear') {
+      this.rustle(0.2, 1400, 0.05);
+      return;
+    }
+    if (kind === 'inspection-found') {
+      this.cue('spotted');
+      return;
+    }
+    if (kind === 'environment' || kind === 'escape-route') {
+      this.tone(190, 0.09, 0.04, 0, 'triangle');
+      this.rustle(0.16, 850, 0.04);
+      return;
+    }
+    if (kind === 'curse-activity') {
+      this.tone(740, 0.08, 0.04);
+      return;
+    }
     if (kind === 'capture') {
       this.rustle(0.12, 900, 0.16);
       [523, 784, 1047].forEach((f, i) => this.tone(f, 0.16, 0.1, i * 0.065, 'triangle'));
@@ -161,12 +206,22 @@ export class GameAudio {
       a = s.actors[0],
       traveling = inTransit(a, s.time),
       quiet = !active || s.paused || document.hidden;
+    const local = soundscapeFor(s);
+    this.localAmbience?.gain.setTargetAtTime(
+      quiet ? 0 : (settings.ambienceVolume ?? 0.4) * 0.45,
+      c.currentTime,
+      0.2,
+    );
+    this.localFilter?.frequency.setTargetAtTime(local.indoors ? 1200 : 3200, c.currentTime, 0.3);
     const target = settings.sound && !document.hidden ? (settings.masterVolume ?? 0.7) : 0;
     this.master.gain.setTargetAtTime(target, c.currentTime, 0.08);
     this.effects.gain.setTargetAtTime(settings.effectsVolume ?? 0.7, c.currentTime, 0.1);
     this.music.gain.setTargetAtTime((settings.musicVolume ?? 0.22) * (quiet ? 0.5 : 1), c.currentTime, 0.2);
     this.ambience.gain.setTargetAtTime(
-      quiet ? 0 : (settings.ambienceVolume ?? 0.4) * (traveling ? 0.2 : 0.025),
+      quiet
+        ? 0
+        : (settings.ambienceVolume ?? 0.4) *
+            (traveling ? 0.2 : local.indoors ? 0.012 : local.train ? 0.14 : local.rain ? 0.07 : 0.025),
       c.currentTime,
       0.3,
     );
@@ -176,9 +231,13 @@ export class GameAudio {
           ? a.journey[0].kind === 'bus'
             ? 260
             : 150
-          : s.world.stations[a.station].kind === 'coast'
-            ? 650
-            : 350,
+          : local.indoors
+            ? 160
+            : local.rain
+              ? 2400
+              : s.world.stations[a.station].kind === 'coast'
+                ? 650
+                : 350,
         c.currentTime,
         0.4,
       );
@@ -204,6 +263,29 @@ export class GameAudio {
       this.tone(tile === 4 ? 130 : 95, 0.055, 0.06, 0, 'triangle');
     }
     this.previous = { x: a.x, y: a.y, station: a.station };
+    if (!quiet && local.platform && !traveling && c.currentTime > this.nextAnnouncement) {
+      this.nextAnnouncement = c.currentTime + 22;
+      [660, 523, 784].forEach((f, i) => this.tone(f, 0.3, 0.07, i * 0.18, 'sine', this.localAmbience));
+      this.rustle(0.8, 1100, 0.04, this.localAmbience);
+    }
+    if (!quiet && c.currentTime > this.nextLocalSound) {
+      this.nextLocalSound = c.currentTime + (local.cafe || local.crowd ? 2.6 : 8);
+      if(s.training){
+        this.rustle(1.1,220,0.035,this.localAmbience);
+        this.tone(110,1.4,0.035,0,'sine',this.localAmbience);
+        this.tone(880,0.045,0.025,.5,'square',this.localAmbience);
+      } else if (local.cafe || local.crowd) {
+        // A low conversational murmur, cups and chairs; no synthetic spoken words.
+        this.rustle(0.65, local.cafe ? 900 : 650, 0.06, this.localAmbience);
+        this.tone(190 + (this.note % 3) * 35, 0.2, 0.055, 0.08, 'sine', this.localAmbience);
+        if (local.cafe) this.tone(1550, 0.08, 0.06, 0.6, 'sine', this.localAmbience);
+      } else if (local.platform && !traveling) {
+        [660, 523, 784].forEach((f, i) => this.tone(f, 0.3, 0.07, i * 0.18, 'sine', this.localAmbience));
+        this.rustle(0.8, 1100, 0.04, this.localAmbience);
+      } else if (local.indoors && weatherAt(s) === 'rain') {
+        this.rustle(0.9, 430, 0.07, this.localAmbience);
+      }
+    }
     if (c.currentTime > this.nextNote && !document.hidden) {
       this.nextNote = c.currentTime + 0.6 * 2;
       const melody = [

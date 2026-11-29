@@ -1,9 +1,11 @@
 import type { State, Station, Point } from './types';
 import { hash, distance } from './random';
 import { inTransit } from './transit';
-import { walkable, lineOfSight, pathfind, reachableTiles, canSeeActor } from './local';
+import { walkable, lineOfSight, pathfind, reachableTiles, insideBuilding } from './local';
 import type { CharacterPose } from './art';
 import { CARDS } from './cards';
+import { perceivesActor } from './fieldcraft';
+import { doorwayAt, roomBuilding } from './room-space';
 const names = [
   'Nora',
   'Elio',
@@ -104,8 +106,27 @@ export function residentActivities(st: Station, index: number) {
       }
       return { ...t.platform };
     };
-    const cafe = t.buildings.find((b) => b.kind === 'cafe')?.door ?? t.bench;
-    const home = t.buildings.find((b) => b.kind === 'home')?.door ?? t.buildings.at(-1)?.door ?? t.bench;
+    const fixtureSeat = (kind: string, fixture: string) => {
+      const stored = t.buildings.find((b) => b.kind === kind);
+      const b = stored && roomBuilding(stored);
+      const f = b?.furnishings?.find((f) => f.kind === fixture);
+      if (!b || !f) return undefined;
+      return [
+        { x: b.x + f.x + f.w + 0.5, y: b.y + f.y + 0.5 },
+        { x: b.x + f.x + 0.5, y: b.y + f.y + f.h + 0.5 },
+        { x: b.x + f.x - 0.5, y: b.y + f.y + 0.5 },
+      ].find(
+        (p) =>
+          insideBuilding(t, p) === t.buildings.indexOf(stored!) &&
+          walkable(t, p.x, p.y) &&
+          reachable[Math.floor(p.y) * t.width + Math.floor(p.x)],
+      );
+    };
+    const cafe =
+      fixtureSeat('cafe', 'table') ?? t.buildings.find((b) => b.kind === 'cafe')?.interior ?? t.bench;
+    const shop = fixtureSeat('mall', 'counter') ?? fixtureSeat('cafe', 'counter');
+    const garden = t.props.find((p) => p.kind === 'garden');
+    const home = t.buildings.find((b) => b.kind === 'home')?.interior ?? t.buildings.at(-1)?.door ?? t.bench;
     const stock =
       t.cover?.find((cover) => cover.kind === 'crate')?.hide ??
       t.props.find((p) => p.kind === 'suitcase') ??
@@ -114,7 +135,7 @@ export function residentActivities(st: Station, index: number) {
       {
         id: 'work',
         label: ['Sorting parcels', 'Watering the garden', 'Minding the shop'][i],
-        point: safe(residentPositions(st)[i]),
+        point: safe(i === 2 && shop ? shop : i === 1 && garden ? garden : residentPositions(st)[i]),
         hold: 16,
         line: [
           "I'm sorting the morning parcels. Every service here uses the same clock.",
@@ -169,7 +190,7 @@ export function residentAt(s: State, index: number, station = s.actors[0].statio
     };
   const pose: CharacterPose = record.path.length
     ? 'walk'
-    : ['work', 'errand'].includes(record.activity)
+    : ['work', 'errand', 'lunch'].includes(record.activity)
       ? 'interact'
       : 'idle';
   return {
@@ -177,7 +198,10 @@ export function residentAt(s: State, index: number, station = s.actors[0].statio
     y: record.y,
     dir: record.dir,
     pose,
-    visible: !record.indoors,
+    visible:
+      !record.indoors &&
+      (insideBuilding(s.world.stations[station].local, record) === null ||
+        insideBuilding(s.world.stations[station].local, record) === s.actors[0].inside),
     activity: record.activity,
   };
 }
@@ -227,6 +251,13 @@ export function updateResidents(s: State, dt: number) {
           person.y = target.y;
           person.path.shift();
           budget -= d;
+          const door = doorwayAt(station.local, person);
+          if (door) {
+            Object.assign(person, door.to);
+            const landing = person.path.findIndex((p) => distance(p, door.to) < 0.01);
+            if (landing >= 0) person.path.splice(0, landing + 1);
+            else person.path = [];
+          }
         } else {
           person.x += ((target.x - person.x) * budget) / d;
           person.y += ((target.y - person.y) * budget) / d;
@@ -292,9 +323,7 @@ export function residentView(s: State, index: number) {
       nearby: s.actors
         .filter(
           (actor) =>
-            actor.station === station.id &&
-            !inTransit(actor, s.time) &&
-            canSeeActor(station.local, record, actor, 5),
+            actor.station === station.id && !inTransit(actor, s.time) && perceivesActor(s, record, actor, 5),
         )
         .map((actor) => ({ name: ['Traveler', 'Mira', 'Kit'][actor.id] })),
     },
@@ -431,7 +460,7 @@ export function districtRead(st: Station) {
   const t = st.local;
   let blocked = 0,
     open = 0;
-  for (let y = 4; y < t.height - 4; y++)
+  for (let y = 4; y < Math.min(40, t.height - 4); y++)
     for (let x = 4; x < t.width - 4; x++)
       if ([3, 7, 10].includes(t.tiles[y * t.width + x])) blocked++;
       else if (walkable(t, x, y)) open++;

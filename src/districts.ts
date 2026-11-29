@@ -79,11 +79,13 @@ export function districtPlan(seed: string, kind: Archetype): DistrictPlan {
     case 'market':
       platform = { x: 16.5, y: 36.5 };
       plots = [
-        [5, 4, 8, 7],
-        [20, 4, 8, 6],
-        [43, 4, 9, 7],
-        [5, 23, 8, 7],
-        [44, 25, 8, 6],
+        [4, 4, 10, 8],
+        [18, 4, 10, 8],
+        [32, 4, 10, 8],
+        [46, 4, 10, 8],
+        [5, 24, 10, 8],
+        [22, 25, 10, 7],
+        [44, 25, 10, 7],
       ];
       lane(
         [

@@ -19,9 +19,7 @@ export async function openLocalModelSettings(page: Page) {
       await page.locator('.title-utilities [data-action=settings]').click();
     else await menuAction(page, 'settings');
   }
-  const disclosure = page.locator('[data-disclosure=local-ai]');
-  if (!(await disclosure.evaluate((node) => (node as HTMLDetailsElement).open)))
-    await disclosure.locator('summary').click();
+  await page.locator('[data-action=settings-tab][data-value=ai]').click();
 }
 export const test = base.extend<{ isolateLocalModels: void }>({
   isolateLocalModels: [

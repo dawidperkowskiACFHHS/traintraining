@@ -1,0 +1,382 @@
+/* Industrial station theme. Loaded after the shared game styles. */
+.space-only {
+  display: none !important;
+}
+.space-mode .space-only {
+  display: inline-flex !important;
+}
+.space-mode,
+.academy {
+  --station-bg: #07111c;
+  --station-panel: #111f2d;
+  --station-field: #1b3042;
+  --station-edge: #60798d;
+  --station-text: #e2ebf1;
+  --station-muted: #b9cad7;
+  --station-accent: #d3b879;
+  color-scheme: dark;
+}
+.space-mode {
+  --ink: #e2ebf1;
+  --muted: #b9cad7;
+  --paper: #111f2d;
+  --surface: #1b3042;
+  --line: #60798d;
+  --gold: #d3b879;
+  --cobalt: #d3b879;
+  --cobalt-dark: #b99d60;
+  background: var(--station-bg);
+  color: var(--station-text);
+}
+.space-mode .scene-shade,
+.space-mode #role-intro {
+  display: none;
+}
+.space-mode #world {
+  background: var(--station-bg);
+}
+.space-mode:not(.space-ready) #world canvas {
+  visibility: hidden;
+}
+.space-mode :is(button, input, select, textarea),
+.academy .ac-console :is(button, input, select, textarea) {
+  font-family: Atkinson, 'Segoe UI', sans-serif !important;
+  line-height: 1.4;
+  border-radius: 3px !important;
+}
+.space-mode :is(button, a, input, select, textarea):focus-visible,
+.academy :focus-visible {
+  outline: 2px solid #e3c98e !important;
+  outline-offset: 3px;
+}
+.space-mode ::selection,
+.academy ::selection {
+  background: #d3b879;
+  color: #111e2b;
+}
+.space-mode
+  :is(
+    .party-plaque,
+    .journey-clock,
+    .header-tools,
+    .route-objective,
+    .rail-nav,
+    .field-panel,
+    .tool-drawer,
+    .context-talk,
+    .object-prompt,
+    .movement-button,
+    .speed-rates,
+    .game-notice,
+    .floating-status
+  ) {
+  color: var(--station-text) !important;
+  background: #111f2df2 !important;
+  border: 1px solid var(--station-edge) !important;
+  border-image: none !important;
+  border-radius: 4px !important;
+  box-shadow: 0 5px 16px #0005 !important;
+  backdrop-filter: none !important;
+}
+.space-mode :is(.modal, .role-intro-card) {
+  color: var(--station-text) !important;
+  background: var(--station-panel) !important;
+  border: 1px solid var(--station-edge) !important;
+  border-image: none !important;
+  border-radius: 5px !important;
+  box-shadow: 0 12px 32px #0008 !important;
+}
+.space-mode .modal-header {
+  background: #1a3043 !important;
+  border-bottom: 1px solid #4a6479 !important;
+}
+.space-mode :is(.modal, .tool-drawer, .field-panel) :is(h1, h2, h3, h4, legend) {
+  font-family: Atkinson, 'Segoe UI', sans-serif !important;
+  color: #ecf2f6 !important;
+  line-height: 1.3;
+  letter-spacing: 0 !important;
+}
+.space-mode .modal :is(p, li, dt, dd, label, small, summary),
+.space-mode .settings-body label {
+  color: var(--station-text) !important;
+}
+.space-mode :is(.fine, .muted, .notebook-count, .party-location span, .clue-anchor) {
+  color: var(--station-muted) !important;
+}
+.space-mode .modal :is(.fine, .muted) {
+  color: var(--station-muted) !important;
+}
+.space-mode :is(.modal, .tool-drawer, .field-panel) a {
+  color: #a7d7e7 !important;
+  text-underline-offset: 3px;
+}
+.space-mode :is(.primary-button, .accent-button, .title-button.primary),
+.academy button.ac-primary {
+  background: var(--station-accent) !important;
+  color: #111e2b !important;
+  border: 1px solid #e2cc9b !important;
+  box-shadow: none !important;
+  font-weight: 700;
+}
+.space-mode
+  :is(
+    .outline-button,
+    .question-row,
+    .command-grid button,
+    .settings-body button,
+    .reaction-body button,
+    .purpose-tabs button
+  ) {
+  color: var(--station-text) !important;
+  background: var(--station-field) !important;
+  border: 1px solid #627d92 !important;
+  box-shadow: none !important;
+}
+.space-mode :is(.text-button, .modal-header button, .object-more) {
+  color: #d6e3ec !important;
+}
+.space-mode button:hover:not(:disabled),
+.academy button:hover:not(:disabled) {
+  filter: brightness(1.13);
+}
+.space-mode
+  :is(.category-tabs, .purpose-tabs, .map-detail-tabs, .settings-tabs)
+  button:is([aria-pressed='true'], .selected),
+.space-mode .speed-rates button.active {
+  background: #d3b879 !important;
+  color: #111e2b !important;
+  border-color: #d3b879 !important;
+}
+.space-mode .modal :is(input, select, textarea) {
+  background: #1b3042 !important;
+  color: #e2ebf1 !important;
+  border: 1px solid #728da1 !important;
+  caret-color: #dfc891;
+  box-shadow: none !important;
+}
+.space-mode .modal :is(input, textarea)::placeholder {
+  color: #b8cad7;
+  opacity: 1;
+}
+.space-mode
+  :is(
+    .map-paper,
+    .station-detail,
+    .transport-guide,
+    .transport-types section,
+    .question-preview,
+    .question-option,
+    .reaction-body,
+    .reward-detail,
+    .card-rules,
+    .case-panel,
+    .coach-panel,
+    .notebook-reader
+  ) {
+  color: var(--station-text) !important;
+  background: #142638 !important;
+  border-color: #526d83 !important;
+}
+.space-mode :is(.verified-answer, .notebook-body h4) {
+  color: #ecf2f6 !important;
+}
+.space-mode .notebook-body .purpose-tabs button {
+  color: #d4e2eb !important;
+}
+.space-mode .notebook-body .purpose-tabs button[aria-pressed='true'] {
+  color: #111e2b !important;
+}
+.space-mode #overlay .question-categories button {
+  color: #d7e5ef !important;
+  background: #1b3042 !important;
+  border-color: #627d92 !important;
+}
+.space-mode #overlay .question-categories button[aria-pressed='true'] {
+  color: #111e2b !important;
+  background: #d3b879 !important;
+}
+.space-mode #overlay .question-categories button small {
+  color: inherit !important;
+}
+.space-mode :is(.question-summary, .question-preview-hint) {
+  background: #142638 !important;
+  color: #d7e5ef !important;
+}
+.space-mode :is(.question-summary, .question-preview-hint) :is(strong, b, span, small) {
+  color: inherit !important;
+}
+.space-mode .regional-map {
+  background: #091726;
+}
+.space-mode .regional-map text {
+  fill: #d6e6ee;
+  stroke: #091726;
+}
+.space-mode .station-dot {
+  fill: #83aec3 !important;
+  stroke: #e4edf2 !important;
+}
+.space-mode .station.selected circle {
+  stroke: #dfc58d;
+}
+.space-mode :is(.map-symbol-key, .station-kind, .route-step, .map-legend) {
+  color: #c1d1dc;
+}
+.space-mode .map-legend {
+  background: #142638;
+}
+.space-mode .header-tools {
+  gap: 8px;
+}
+.space-mode #space-learning-objective {
+  position: static;
+  color: #e2c991;
+  background: #1b3042;
+  border: 1px solid #72879a;
+  font:
+    16px/1.4 Atkinson,
+    sans-serif;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.space-search-ready {
+  display: grid;
+  gap: 10px;
+  max-width: 300px;
+}
+.space-search-ready .accent-button {
+  justify-self: start;
+}
+.space-search-ready .goal-note {
+  line-height: 1.5;
+}
+.space-mode :is(#toast > div, .toast, .effect, .tool-status, .bonus-status, #player-condition) {
+  background: #152b3f !important;
+  color: #ecddba !important;
+  border: 1px solid #7a8c99 !important;
+  border-radius: 4px !important;
+  box-shadow: 0 5px 18px #0005 !important;
+}
+.space-mode :is(.effect, .tool-status, .bonus-status) :is(strong, small, .effect-icon) {
+  color: #e7d4aa !important;
+}
+.space-mode .title-emblem {
+  filter: grayscale(1);
+}
+/* Academy windows use the same materials and type as the game's other decisions. */
+.academy .ac-console {
+  color: var(--station-text);
+  background: var(--station-panel);
+  border: 1px solid var(--station-edge);
+  border-radius: 5px;
+  box-shadow: 0 12px 32px #0008;
+}
+.academy .ac-console > header {
+  background: #1a3043;
+  border-bottom: 1px solid #4a6479;
+}
+.academy .ac-console :is(h2, h3) {
+  font-family: Atkinson, 'Segoe UI', sans-serif;
+  letter-spacing: 0;
+  color: #ecf2f6;
+}
+.academy .ac-console h2 {
+  font-size: calc(22px * var(--ac-scale));
+  font-weight: 700;
+  line-height: 1.25;
+}
+.academy .ac-console h3 {
+  font-size: calc(18px * var(--ac-scale));
+  line-height: 1.4;
+}
+.academy .ac-console button {
+  color: #e2ebf1;
+  background: #1b3042;
+  border-color: #627d92;
+  box-shadow: none;
+}
+.academy .ac-console .ac-quiet {
+  color: #c5d9e6;
+  background: transparent;
+  border-color: transparent;
+}
+.academy .ac-console .ac-primary {
+  color: #111e2b !important;
+}
+.academy .ac-terminal-tabs {
+  background: #0b1825;
+  border-color: #4a6479;
+}
+.academy .ac-terminal-tabs button {
+  background: transparent;
+  border-color: transparent;
+  color: #c3d5e1;
+}
+.academy .ac-terminal-tabs button[aria-pressed='true'] {
+  color: #ead5aa;
+  border-bottom-color: #d3b879;
+  background: #20364a;
+}
+.academy
+  :is(.ac-source, .ac-small, .ac-pause-state, .ac-chapter, .ac-learning-route, .ac-study-menu, .ac-examples) {
+  color: #bed0de;
+}
+.academy .ac-feedback strong {
+  color: #a0d6bc;
+}
+.academy .ac-feedback.retry strong {
+  color: #e3c58d;
+}
+.academy .ac-notice {
+  color: #d7e9e3;
+  background: #203a3c;
+  border-color: #587e7d;
+}
+.academy .ac-game-title {
+  position: relative;
+  isolation: isolate;
+  background: #07111c;
+  overflow: hidden;
+}
+.ac-title-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  opacity: 0.75;
+  z-index: -2;
+}
+.academy .ac-game-title::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #07111cf2, #07111c88 50%, #07111c22);
+  z-index: -1;
+}
+.academy .ac-game-menu {
+  background: #111f2de8;
+  border: 1px solid #587185;
+  border-radius: 5px;
+}
+@media (max-width: 650px) {
+  .academy .ac-console h2 {
+    font-size: calc(19px * var(--ac-scale));
+  }
+  .space-mode .modal-header h2 {
+    font-size: 22px;
+  }
+}
+
+.space-mode #overlay .card-index-entry,
+.space-mode #overlay .card-index-entry span,
+.space-mode #overlay .card-index-entry small {
+  color: var(--station-text);
+}
+.space-mode .companion-head .orrbi-face {
+  width: 42px;
+  height: 46px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}

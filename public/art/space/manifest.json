@@ -1,0 +1,30 @@
+{
+  "frameWidth": 24,
+  "frameHeight": 32,
+  "columns": 12,
+  "actors": 6,
+  "poses": [
+    "idle",
+    "walk",
+    "run",
+    "crouch",
+    "hide",
+    "interact",
+    "caught",
+    "peek",
+    "rummage",
+    "inspect",
+    "squeeze",
+    "wait"
+  ],
+  "formula": "actor * 144 + pose * 12 + direction * 3 + frame",
+  "palette": [
+    "#090d14",
+    "#273341",
+    "#647585",
+    "#db821c",
+    "#d5ac20",
+    "#1687c4",
+    "#c53d32"
+  ]
+}

@@ -156,11 +156,11 @@ test('sound produces a signal, master mute works, and mixer settings survive rel
   await page.getByRole('slider', { name: 'Master volume', exact: true }).fill('0');
   await page.waitForTimeout(1000);
   expect(await energy()).toBeLessThan(0.00001);
-  await page.locator('[data-disclosure=sound-levels] > summary').click();
+  await page.locator('[data-action=settings-tab][data-value=sound]').click();
   await page.getByRole('slider', { name: 'Music volume', exact: true }).fill('0.1');
   await page.reload();
   await page.getByRole('button', { name: 'Settings', exact: true }).last().click();
   await expect(page.getByRole('slider', { name: 'Master volume', exact: true })).toHaveValue('0');
-  await page.locator('[data-disclosure=sound-levels] > summary').click();
+  await page.locator('[data-action=settings-tab][data-value=sound]').click();
   await expect(page.getByRole('slider', { name: 'Music volume', exact: true })).toHaveValue('0.1');
 });

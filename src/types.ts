@@ -16,6 +16,11 @@ export interface Station extends Point {
   local: Town;
 }
 export interface Building {
+  room?: { x: number; y: number; w: number; h: number };
+  exits?: { kind: 'window' | 'backdoor'; x: number; y: number; open: boolean }[];
+  lightsOff?: boolean;
+  blindsClosed?: boolean;
+  furnishings?: { kind: string; x: number; y: number; w: number; h: number }[];
   style?: Archetype;
   x: number;
   y: number;
@@ -27,6 +32,7 @@ export interface Building {
   interior: Point;
 }
 export interface Town {
+  features?: TownFeature[];
   cover?: Cover[];
   width: number;
   height: number;
@@ -38,7 +44,58 @@ export interface Town {
   bridge: Point;
   bench: Point;
   scenic: Point;
-  props: { kind: string; x: number; y: number }[];
+  props: { kind: string; x: number; y: number; w?: number; h?: number }[];
+}
+export type FeatureKind =
+  | 'wardrobe'
+  | 'changing'
+  | 'booth'
+  | 'counter'
+  | 'lights'
+  | 'blinds'
+  | 'obstacle'
+  | 'window'
+  | 'backdoor'
+  | 'gate'
+  | 'corridor'
+  | 'crowd';
+export interface TownFeature extends Point {
+  id: string;
+  kind: FeatureKind;
+  label: string;
+  building?: number;
+  fixture?: number;
+  passage?: Point;
+  outside?: Point;
+  original?: Point;
+  moved?: boolean;
+  open?: boolean;
+}
+export interface FieldNoise extends Point {
+  id: number;
+  station: number;
+  at: number;
+  until: number;
+  radius: number;
+  source: number;
+  kind: string;
+  decoy?: boolean;
+}
+export interface Fieldcraft {
+  revision: number;
+  serial: number;
+  noises: FieldNoise[];
+  heard: Record<string, { id: number; station: number; x: number; y: number; until: number; label: string }>;
+  trail: (Point & { station: number; until: number; owner: number })[];
+  cooldowns: Record<string, number>;
+}
+export interface Challenge {
+  id: 'shopping-escape' | 'three-questions' | 'no-cards';
+  status: 'active' | 'won' | 'lost';
+  questions: number;
+  usedExit: boolean;
+  district: number;
+  started: number;
 }
 export interface Cover extends Point {
   kind: 'bush' | 'crate' | 'hedge';
@@ -61,7 +118,7 @@ export interface World {
   landmarks: { name: string; x: number; y: number; kind: string }[];
 }
 export interface Leg {
-  service?: { mode: 'fast' | 'signal' | 'repair'; seconds: number; scheduled: number };
+  service?: { mode: 'fast' | 'signal' | 'repair' | 'traffic'; seconds: number; scheduled: number };
   from: number;
   to: number;
   depart: number;
@@ -88,6 +145,17 @@ export interface Resident extends Point {
   greeted?: number;
 }
 export interface Actor extends Point {
+  travelPlan?: import('./route-planner').TravelPlan;
+  pursuit?: Point & { station: number; seenAt: number; until: number; witnessed?: boolean; feature?: string };
+  hideLuckUntil?: number;
+  hidingPlace?: string;
+  enterPlace?: string;
+  revealedUntil?: number;
+  inspection?: { feature: string; progress: number };
+  inspectedPlaces?: Record<string, number>;
+  noiseAt?: number;
+  exposureUntil?: number;
+  movingUntil?: number;
   evades?: number;
   evadeAt?: number;
   smokeUntil: number;
@@ -140,6 +208,7 @@ export interface Pending {
   changed: boolean;
 }
 export interface Effect {
+  activity?: { step: number; nextAt: number; completed: number };
   card: number;
   slot: 'movement' | 'investigation';
   until: number;
@@ -170,6 +239,7 @@ export interface Event {
   visibleToHuman?: boolean;
 }
 export interface RoundResult {
+  hidingPlace?: Point & { label: string };
   hider: number;
   survival: number;
   bonus: number;
@@ -194,6 +264,7 @@ export interface Settings {
   bindings: Record<string, string>;
 }
 export interface Rules {
+  fieldInvestigation?: boolean;
   seekerSpeed?: number;
   sightRange?: number;
   targetPoints?: number;
@@ -204,6 +275,24 @@ export interface Rules {
   walkSpeed: number;
 }
 export interface State {
+  investigation?: {
+    radio: number;
+    visited: number[];
+    onward?: number;
+    active?: { actor: number; station: number; site: string; progress: number };
+    hintStage: number;
+    hint?: Point & { station: number; radius: number; until: number; label: string };
+  };
+  training?: {
+    deckVersion?: number;
+    mode: 'free' | 'story';
+    role: 'seeker' | 'hider';
+    chapter: number;
+    gate: string;
+    rewards: string[];
+  };
+  fieldcraft?: Fieldcraft;
+  challenge?: Challenge;
   residents?: Resident[];
   residentChat?: { station: number; index: number; at: number } | null;
   movementMetrics?: Record<string, { movingSeconds: number; sprintSeconds: number; distance: number }>;

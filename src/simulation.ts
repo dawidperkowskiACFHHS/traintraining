@@ -1,3 +1,4 @@
+import { plannedRoute, type TravelPlan } from './route-planner';
 import type { State, Rules, Actor, Point, Category, Event, RoundResult, Effect } from './types';
 import { hash, pick, random, shuffle, distance } from './random';
 import { generateWorld, route } from './world';
@@ -7,7 +8,6 @@ import {
   lineOfSight,
   insideBuilding,
   coverAt,
-  canSeeActor,
   inspectionPoints,
   SPRINT_MULTIPLIER,
 } from './local';
@@ -24,6 +24,34 @@ import { validateSave } from './save-validation';
 import { answerChallenge } from './answer-challenge';
 import { serviceStop } from './service-conditions';
 import { publishGameEvent } from './game-events';
+import {
+  townFeatures,
+  nearbyFeatures,
+  isHidingPlace,
+  perceivesActor,
+  updateFieldcraft,
+  emitNoise,
+  useFeature,
+  localLead,
+  leaveHidingPlace,
+  fieldEvent,
+  plantDecoy,
+  curseActivity,
+  fieldState,
+  updatePursuits,
+  witnessHide,
+  teamChasing,
+} from './fieldcraft';
+import { challengeCompletion, settleChallenge } from './challenges';
+import { doorwayAt, streetPassage } from './room-space';
+import {
+  fieldInvestigation,
+  resetInvestigation,
+  investigationSites,
+  startResearch,
+  updateInvestigation,
+  searchHint,
+} from './investigation';
 export const RULES: Rules = balance.rules;
 export const NAMES = balance.personalities.map((p) => p.name);
 const sightAlerts = new WeakMap<State, { seen: boolean; at: number }>();
@@ -108,6 +136,10 @@ export function newGame(seed = 'little-detour', size = 30, mode: State['mode'] =
   return s;
 }
 function setupRound(s: State) {
+  resetInvestigation(s);
+  s.fieldcraft = undefined;
+  fieldState(s);
+  s.challenge = undefined;
   sightAlerts.delete(s);
   s.questionSuggestion = null;
   s.questionOrder = shuffle(
@@ -250,6 +282,7 @@ export function canMove(s: State, id: number) {
   return (
     (s.phase === 'search' || s.phase === 'headstart') &&
     !inTransit(s.actors[id], s.time) &&
+    (s.actors[id].exposureUntil ?? 0) <= s.time &&
     !(id !== s.hider && s.effects.some((e) => e.card === 7))
   );
 }
@@ -260,8 +293,12 @@ export function walkTo(s: State, id: number, p: Point): boolean {
     t = s.world.stations[a.station].local;
   const path = pathfind(t, a, p);
   if (!path.length) return false;
+  if (s.investigation?.active?.actor === id) s.investigation.active = undefined;
   if (id === 0 && (a.journey.length || a.destination !== null)) cancelTravel(s);
+  if (a.hidingPlace) leaveHidingPlace(s, a);
+  a.enterPlace = undefined;
   a.hiding = false;
+  a.inspection = undefined;
   a.journey = [];
   a.path = path;
   if (id === 0) a.destination = null;
@@ -273,7 +310,9 @@ export function move(s: State, id: number, dx: number, dy: number, dt: number, s
     return;
   const a = s.actors[id];
   if (id === 0 && (a.journey.length || a.destination !== null)) cancelTravel(s);
+  if (s.investigation?.active?.actor === id) s.investigation.active = undefined;
   a.sprinting = sprint;
+  a.enterPlace = undefined;
   a.path = [];
   a.journey = [];
   a.destination = null;
@@ -324,10 +363,16 @@ function moveActor(s: State, a: Actor, dx: number, dy: number, dt: number, stren
       [x - r, y + r],
       [x + r, y + r],
     ].every(([px, py]) => walkable(t, px, py));
-  const before = { x: a.x, y: a.y };
+  const before = { x: a.x, y: a.y },
+    beforeInside = a.inside;
   if (allowed(nx, a.y)) a.x = nx;
   if (allowed(a.x, ny)) a.y = ny;
-  if (distance(before, a) > 0.00001) a.hiding = false;
+  if (distance(before, a) > 0.00001) {
+    if (a.hidingPlace) leaveHidingPlace(s, a);
+    a.hiding = false;
+    a.inspection = undefined;
+    a.movingUntil = s.time + 0.3;
+  }
   if (a.id === 0 && distance(before, a) > 0.00001) {
     const key = `${s.autoHuman ? 'auto' : 'human'}-${s.phase}-${s.hider === 0 ? 'hider' : 'seeker'}`;
     const metrics = (s.movementMetrics ??= {});
@@ -337,8 +382,32 @@ function moveActor(s: State, a: Actor, dx: number, dy: number, dt: number, stren
     sample.distance += distance(before, a);
   }
   a.inside = insideBuilding(t, a);
+  const doorway = doorwayAt(t, a);
+  if (doorway && distance(before, a) > 0.00001) {
+    const witnesses =
+      a.id === s.hider && s.phase === 'search'
+        ? s.actors.filter((other) => other.id !== a.id && perceivesActor(s, other, a))
+        : [];
+    Object.assign(a, doorway.to);
+    a.inside = insideBuilding(t, a);
+    // The route contains both ends of this edge; discard the already traversed part.
+    const landing = a.path.findIndex((p) => distance(p, doorway.to) < 0.01);
+    if (landing >= 0) a.path.splice(0, landing + 1);
+    else a.path = [];
+    for (const observer of witnesses) {
+      observer.pursuit = { ...doorway.to, station: a.station, seenAt: s.time, until: s.time + 8 };
+      observer.nextThink = s.time;
+    }
+  }
+  if (beforeInside !== a.inside) emitNoise(s, a.id, 'Door opening', 7);
 }
-export function travel(s: State, id: number, target: number, withParty = true): string | null {
+export function travel(
+  s: State,
+  id: number,
+  target: number,
+  withParty = true,
+  plan?: TravelPlan,
+): string | null {
   const a = s.actors[id];
   if (!['headstart', 'search'].includes(s.phase)) return 'Start the turn first.';
   if (s.phase === 'headstart' && id !== s.hider) return 'Seekers wait during the head start.';
@@ -347,19 +416,21 @@ export function travel(s: State, id: number, target: number, withParty = true): 
   if (target === a.station) return 'You are already here.';
   if (id !== s.hider && s.effects.some((e) => [7, 8, 9, 11].includes(e.card)))
     return 'Clear the movement restriction before boarding.';
-  const path = route(
+  const path = (plan ? plannedRoute : route)(
     s.world,
     a.station,
     target,
     s.time +
       pathfind(s.world.stations[a.station].local, a, s.world.stations[a.station].local.platform).length /
         s.rules.walkSpeed,
+    plan!,
   );
   if (!path.length) return 'No service reaches that station.';
   if (id !== s.hider && s.effects.some((e) => e.card === 3) && ['local', 'express'].includes(path[0].kind))
     return 'Wrong Platform blocks train boarding.';
   if (id === s.hider && s.phase === 'headstart' && path.at(-1)!.arrive >= s.phaseAt + s.rules.headStart)
     return 'That journey leaves no time to commit before the hiding deadline.';
+  a.travelPlan = plan ? { ...plan } : undefined;
   a.destination = target;
   a.hiding = false;
   a.sprinting = false;
@@ -368,8 +439,10 @@ export function travel(s: State, id: number, target: number, withParty = true): 
   if (id === s.hider) s.committed = null;
   if (id === 0) log(s, 'route', `Walking to the platform for ${s.world.stations[target].name}.`, id);
   if (withParty && id !== s.hider) {
+    if (['Check the courtyard', 'Watch the back exit', 'Search the rooms'].includes(s.teamCommand))
+      s.teamCommand = 'Suggest a plan';
     const mate = s.actors.find((actor) => actor.id !== id && actor.id !== s.hider)!;
-    if (mate.station === a.station && !mate.journey.length) travel(s, mate.id, target, false);
+    if (mate.station === a.station && !mate.journey.length) travel(s, mate.id, target, false, plan);
   }
   return null;
 }
@@ -414,7 +487,9 @@ function board(s: State, a: Actor) {
     )
       return;
   }
-  const legs = route(s.world, a.station, target, s.time);
+  const legs = a.travelPlan
+    ? plannedRoute(s.world, a.station, target, s.time, a.travelPlan)
+    : route(s.world, a.station, target, s.time);
   if (!legs.length) {
     a.destination = null;
     return;
@@ -459,11 +534,15 @@ function travelRestriction(s: State, a: Actor, kind: string) {
   );
 }
 export function ask(s: State, id: string, actor = 0): string | null {
+  if (s.challenge?.id === 'three-questions' && s.challenge.questions >= 3)
+    return 'All three questions have been used. Search the district with your teammate.';
   const error = questionLegal(s, id, actor);
   if (error) return error;
+  if (s.challenge?.id === 'three-questions') s.challenge.questions++;
   const a = s.actors[actor];
   s.questionSuggestion = null;
   s.pending = { id, origin: a.station, previous: a.previous, askedBy: actor, changed: false };
+  if (fieldInvestigation(s)) s.investigation!.radio--;
   s.lastKnown = s.lastKnown.filter((k) => k.id !== actor);
   s.lastKnown.push({ id: actor, station: a.station, time: s.time });
   s.speed = 1;
@@ -484,6 +563,7 @@ function draw(s: State, n: number): number[] {
   return out;
 }
 function reward(s: State, n: number, keep: number) {
+  if (s.challenge?.id === 'no-cards') return;
   const before = s.hand.length;
   const cards = draw(s, n);
   s.hand.splice(before);
@@ -761,6 +841,14 @@ function updateEffects(s: State, dt: number) {
         if (e.worker === undefined || e.worker === worker.id) e.progress += dt;
         else e.progress = dt;
         e.worker = worker.id;
+        if (
+          (worker.id !== 0 || s.autoHuman) &&
+          [0, 1, 9].includes(e.card) &&
+          s.time >= (e.activity?.nextAt ?? 0)
+        ) {
+          curseActivity(s, e.card, undefined, worker.id);
+          if (e.activity) e.activity.nextAt = s.time + 3;
+        }
         const required = e.card === 0 ? 20 : e.card === 1 ? 15 : e.card === 9 ? 20 : 0;
         if (e.progress >= required) {
           clearEffect(s, e, true);
@@ -813,10 +901,7 @@ export function seekerView(s: State, id: number): SeekerView {
     h = s.actors[s.hider],
     partner = s.actors.find((p) => p.id !== id && p.id !== s.hider)!;
   const seen =
-    !inTransit(h, s.time) &&
-    !inTransit(a, s.time) &&
-    a.station === h.station &&
-    canSeeActor(s.world.stations[a.station].local, a, h, s.rules.sightRange ?? 7);
+    !inTransit(h, s.time) && !inTransit(a, s.time) && a.station === h.station && perceivesActor(s, a, h);
   return {
     world: s.world,
     time: s.time,
@@ -824,6 +909,13 @@ export function seekerView(s: State, id: number): SeekerView {
     partner: structuredClone(partner),
     candidates: [...s.candidates],
     visibleHider: seen ? { x: h.x, y: h.y } : null,
+    lastSeen: a.pursuit && a.pursuit.until > s.time ? { ...a.pursuit } : undefined,
+    chasing: teamChasing(s),
+    localLead: localLead(s, id) ?? searchHint(s, id) ?? null,
+    fieldLead:
+      fieldInvestigation(s) && s.investigation!.radio === 0 && s.candidates.length > 1
+        ? (investigationSites(s, a.station).find((p) => p.available && p.useful) ?? null)
+        : null,
     legalQuestions: QUESTIONS.filter((q) => !questionLegal(s, q.id, id)).map((q) => q.id),
     questionOrder: s.questionOrder,
     command: s.hider === 0 ? 'Suggest a plan' : s.teamCommand,
@@ -875,28 +967,125 @@ function thinkSeeker(s: State, a: Actor) {
   const v = seekerView(s, a.id);
   if (a.journey.length || s.phase !== 'search') return;
   const leader = s.actors.find((actor) => actor.id !== s.hider)!;
-  if (a.id !== leader.id) {
-    if (v.visibleHider && distance(a, v.visibleHider) <= 1.3 && distance(a, leader) < 5) {
-      tag(s, a.id);
-      return;
-    }
-    const advice = takeNpcAdvice(s, a.id),
-      plan = advice?.plan ?? seekerPlan(v);
-    if (plan?.kind === 'question' && plan.question && !questionLegal(s, plan.question, a.id)) {
-      offerQuestion(s, plan.question, a.id);
-      if (advice?.line) log(s, 'teammate', `${NAMES[a.id]}: Plan · ${advice.line}`, a.id);
-    }
-    return;
-  }
   if (v.visibleHider) {
+    a.inspection = undefined;
+    if (a.goal !== 'pursuing')
+      fieldEvent(
+        s,
+        'sighting',
+        'Saw the hider along a clear sightline and began pursuit.',
+        a.id,
+        v.visibleHider,
+      );
+    a.goal = 'pursuing';
     a.sprinting = distance(a, v.visibleHider) > 2;
     const p = seekerPlan(v);
     if (p.kind === 'tag') tag(s, a.id);
     else if (p.point) walkTo(s, a.id, p.point);
     return;
   }
+  if (a.inspection) return;
+  if (v.lastSeen) {
+    const memory = v.lastSeen;
+    if (memory.station !== a.station) {
+      travel(s, a.id, memory.station);
+      return;
+    }
+    const feature =
+      memory.feature && townFeatures(s.world.stations[a.station].local).find((f) => f.id === memory.feature);
+    if (
+      feature &&
+      distance(a, feature) <= 1.7 &&
+      lineOfSight(s.world.stations[a.station].local, a, feature)
+    ) {
+      useFeature(s, feature.id, a.id);
+      return;
+    }
+    a.goal = feature ? 'checking-known-hide' : 'searching-last-seen';
+    a.sprinting = distance(a, memory) > 2;
+    if (distance(a, memory) > 0.6) walkTo(s, a.id, memory);
+    else {
+      a.path = [];
+      a.sprinting = false;
+    }
+    return;
+  }
+  if (s.investigation?.active?.actor === a.id) return;
+  if (
+    a.id !== leader.id &&
+    s.hider !== 0 &&
+    ['Check the courtyard', 'Watch the back exit', 'Search the rooms'].includes(s.teamCommand)
+  ) {
+    if (a.path.length) return;
+    const t = s.world.stations[a.station].local;
+    if (s.teamCommand === 'Search the rooms') {
+      const places = townFeatures(t)
+        .filter(
+          (f) => isHidingPlace(f.kind) && s.time - (a.inspectedPlaces?.[`${a.station}:${f.id}`] ?? -100) > 30,
+        )
+        .map((f) => ({ f, path: pathfind(t, a, f) }))
+        .filter((p) => distance(a, p.f) < 1.7 || p.path.length)
+        .sort((x, y) => x.path.length - y.path.length);
+      const place = places[0]?.f;
+      if (place) {
+        if (distance(a, place) <= 1.7 && lineOfSight(t, a, place)) useFeature(s, place.id, a.id);
+        else walkTo(s, a.id, place);
+        a.goal = 'searching-rooms';
+      } else if (a.goal !== 'rooms-checked') {
+        a.goal = 'rooms-checked';
+        log(
+          s,
+          'teammate',
+          `${NAMES[a.id]}: I checked the reachable hiding places. They can move back into a room.`,
+          a.id,
+        );
+      }
+    } else {
+      const exits = townFeatures(t)
+        .filter((f) => ['backdoor', 'window'].includes(f.kind))
+        .map((f) => {
+          const b = t.buildings[f.building ?? -1];
+          return b?.room ? streetPassage(b, f) : (f.passage ?? f);
+        })
+        .filter((p) => distance(a, p) < 1 || pathfind(t, a, p).length)
+        .sort((x, y) => distance(s.actors[0], x) - distance(s.actors[0], y));
+      const point = s.teamCommand === 'Watch the back exit' ? (exits[0] ?? t.platform) : t.attraction;
+      if (distance(a, point) > 1) walkTo(s, a.id, point);
+      a.goal = s.teamCommand === 'Watch the back exit' ? 'watching-exit' : 'checking-courtyard';
+    }
+    return;
+  }
+  if (a.id !== leader.id) {
+    const advice = takeNpcAdvice(s, a.id),
+      plan = advice?.plan ?? seekerPlan(v);
+    if (plan.kind === 'question' && plan.question && !questionLegal(s, plan.question, a.id)) {
+      offerQuestion(s, plan.question, a.id);
+      if (advice?.line) log(s, 'teammate', `${NAMES[a.id]}: Plan · ${advice.line}`, a.id);
+    }
+    return;
+  }
   if (a.path.length) return;
   const t = s.world.stations[a.station].local;
+  const place = nearbyFeatures(s, a.id).find(
+    (f) => isHidingPlace(f.kind) && s.time - (a.inspectedPlaces?.[`${a.station}:${f.id}`] ?? -100) > 20,
+  );
+  if (place) {
+    useFeature(s, place.id, a.id);
+    return;
+  }
+  if (v.localLead) {
+    if (walkTo(s, a.id, v.localLead)) {
+      a.goal = 'investigating-sound';
+      fieldEvent(
+        s,
+        'lead',
+        `Investigating ${v.localLead.label.toLowerCase()}. This does not exclude any district.`,
+        a.id,
+        v.localLead,
+      );
+      return;
+    }
+  }
   if (a.goal === 'checking') {
     if (a.target !== null) {
       for (const seeker of s.actors.filter((p) => p.id !== s.hider && p.station === a.station))
@@ -937,7 +1126,8 @@ function thinkSeeker(s: State, a: Actor) {
       proposed.kind === 'report');
   const plan = permitted ? (proposed as import('./ai').Plan) : seekerPlan(v);
   if (permitted && advice.line) log(s, 'teammate', `${NAMES[a.id]}: Plan · ${advice.line}`, a.id);
-  if (plan.kind === 'question' && plan.question) offerQuestion(s, plan.question, a.id);
+  if (plan.kind === 'investigate' && plan.site) startResearch(s, plan.site, a.id);
+  else if (plan.kind === 'question' && plan.question) offerQuestion(s, plan.question, a.id);
   else if (plan.kind === 'travel' && plan.target !== undefined) travel(s, a.id, plan.target);
   else if (plan.kind === 'walk' && plan.point) {
     if (walkTo(s, a.id, plan.point)) {
@@ -951,6 +1141,18 @@ function thinkSeeker(s: State, a: Actor) {
 }
 function thinkHider(s: State) {
   const a = s.actors[s.hider];
+  if (
+    s.phase === 'search' &&
+    (a.evades ?? 0) > 0 &&
+    !a.hiding &&
+    s.actors.some((other) => other.id !== a.id && perceivesActor(s, a, other, 6))
+  ) {
+    const t = s.world.stations[a.station].local;
+    const point = nearbyFeatures(s, a.id, 6).find(
+      (f) => isHidingPlace(f.kind) && distance(a, f) > 2 && lineOfSight(t, a, f),
+    );
+    if (point) plantDecoy(s, 'sound', point, a.id);
+  }
   if (
     s.phase === 'headstart' &&
     !a.journey.length &&
@@ -988,7 +1190,7 @@ function thinkHider(s: State) {
         other.id !== a.id &&
         other.station === a.station &&
         !inTransit(other, s.time) &&
-        canSeeActor(t, a, other, 6),
+        perceivesActor(s, a, other, 6),
     );
     if (threats.length && Math.min(...threats.map((other) => distance(a, other))) > 2.5) {
       a.evadeAt = s.time + 2;
@@ -1009,7 +1211,7 @@ function thinkHider(s: State) {
       const escape = options[0];
       if (escape && escape.score > Math.min(...threats.map((other) => distance(a, other))) + 2) {
         const human = s.actors[0];
-        const visible = human.station === a.station && canSeeActor(t, human, a, s.rules.sightRange ?? 7);
+        const visible = human.station === a.station && perceivesActor(s, human, a);
         walkTo(s, a.id, escape.point);
         a.goal = 'escaping';
         a.sprinting = true;
@@ -1074,6 +1276,12 @@ function coordinateSeekers(s: State) {
     follower.destination = null;
     follower.path = [];
   }
+  if (follower.pursuit && follower.pursuit.until > s.time) return;
+  if (
+    s.hider !== 0 &&
+    ['Check the courtyard', 'Watch the back exit', 'Search the rooms'].includes(s.teamCommand)
+  )
+    return;
   const separation = distance(leader, follower);
   follower.sprinting = leader.sprinting || separation > 3.5;
   if (separation > 2.2 && s.time >= follower.followAt) {
@@ -1081,7 +1289,8 @@ function coordinateSeekers(s: State) {
     const town = s.world.stations[leader.station].local;
     const dx = (follower.x - leader.x) / separation,
       dy = (follower.y - leader.y) / separation;
-    const point = { x: leader.x + dx * 1.7, y: leader.y + dy * 1.7 };
+    const point =
+      leader.inside !== follower.inside ? leader : { x: leader.x + dx * 1.7, y: leader.y + dy * 1.7 };
     follower.path = pathfind(town, follower, walkable(town, point.x, point.y) ? point : leader);
     follower.goal = 'following';
   }
@@ -1092,7 +1301,8 @@ function followPath(s: State, a: Actor, dt: number) {
   if (
     a.id === seekers[0].id &&
     (a.id !== 0 || s.autoHuman) &&
-    (seekers[1].station !== a.station || distance(a, seekers[1]) > 5)
+    !(a.pursuit && a.pursuit.until > s.time) &&
+    (seekers[1].station !== a.station || (seekers[1].inside === a.inside && distance(a, seekers[1]) > 5))
   )
     return;
   const speed =
@@ -1111,6 +1321,8 @@ function followPath(s: State, a: Actor, dt: number) {
     const step = Math.min(budget, d),
       before = { x: a.x, y: a.y };
     moveActor(s, a, target.x - a.x, target.y - a.y, step / speed);
+    // A doorway is a discontinuity, never a long movement step through the town.
+    if (distance(before, a) > step + 0.01) break;
     if (distance(before, a) < step - 0.001) {
       if (a.id !== s.hider && s.effects.some((e) => e.card === 4)) {
         const dirs = [
@@ -1148,13 +1360,16 @@ function followPath(s: State, a: Actor, dt: number) {
     a.id === s.hider &&
     (a.id !== 0 || s.autoHuman) &&
     coverAt(s.world.stations[a.station].local, a)
-  )
+  ) {
+    if (!a.hiding) witnessHide(s, a);
     a.hiding = true;
+  }
 }
 function updateTransit(s: State, a: Actor) {
   if (a.journey.length) {
     const leg = a.journey[0];
     if (s.time >= leg.arrive) {
+      if (a.travelPlan?.firstKind) delete a.travelPlan.firstKind;
       a.previous = leg.from;
       a.station = leg.to;
       Object.assign(a, s.world.stations[a.station].local.platform);
@@ -1186,6 +1401,7 @@ export function tick(s: State, seconds: number, playerInput?: Point & { sprint?:
     if (s.hider === 0 && !s.autoHuman && (s.pending || s.rewards.length || s.hand.length > s.handLimit))
       break;
     s.time += dt;
+    updatePursuits(s);
     coordinateSeekers(s);
     s.actors[0].sprinting = !!(
       playerInput?.sprint &&
@@ -1200,6 +1416,14 @@ export function tick(s: State, seconds: number, playerInput?: Point & { sprint?:
       updateTransit(s, a);
     }
     updateResidents(s, dt);
+    updateFieldcraft(s, dt);
+    updateInvestigation(s, dt, (type, text, actor) => log(s, type, text, actor));
+    updatePursuits(s);
+    const completedChallenge = challengeCompletion(s);
+    if (completedChallenge) {
+      finishRound(s, completedChallenge);
+      continue;
+    }
     const humanLeg = s.actors[0].journey[0];
     if (humanLeg && serviceStop(humanLeg, s.time) && !serviceStop(humanLeg, s.time - dt))
       log(
@@ -1224,7 +1448,7 @@ export function tick(s: State, seconds: number, playerInput?: Point & { sprint?:
           !inTransit(seeker, s.time) &&
           seeker.station === human.station &&
           distance(seeker, human) < 7 &&
-          lineOfSight(s.world.stations[human.station].local, human, seeker)
+          perceivesActor(s, human, seeker, 7)
         ) {
           s.lastKnown = s.lastKnown.filter((k) => k.id !== seeker.id);
           s.lastKnown.push({
@@ -1243,6 +1467,14 @@ export function tick(s: State, seconds: number, playerInput?: Point & { sprint?:
       }
       s.phase = 'search';
       s.searchAt = s.time;
+      if (fieldInvestigation(s)) {
+        s.candidates = s.candidates.filter((id) => id !== s.start);
+        log(
+          s,
+          'observation',
+          'The starting district is ruled out: the hider had to travel before committing.',
+        );
+      }
       s.questionReady = s.time;
       s.speed = 1;
       log(
@@ -1301,9 +1533,23 @@ export function tick(s: State, seconds: number, playerInput?: Point & { sprint?:
 }
 export function finishRound(s: State, reason: string, forfeit = false) {
   if (s.phase === 'results' || s.phase === 'finished') return;
+  settleChallenge(s, reason, forfeit);
   const survival = forfeit ? 0 : Math.max(0, s.time - s.searchAt),
     bonus = forfeit ? 0 : bonusScore(s);
   const result: RoundResult = {
+    hidingPlace: {
+      x: s.actors[s.hider].x,
+      y: s.actors[s.hider].y,
+      label:
+        townFeatures(s.world.stations[s.actors[s.hider].station].local).find(
+          (f) => f.id === s.actors[s.hider].hidingPlace,
+        )?.label ??
+        (s.actors[s.hider].inside !== null
+          ? 'Inside a building'
+          : s.actors[s.hider].hiding
+            ? 'In outdoor cover'
+            : 'Out in the district'),
+    },
     hider: s.hider,
     survival,
     bonus,
@@ -1394,6 +1640,21 @@ export function teammate(s: State, command: string, target = s.actors[0].station
             : 'Let’s check the courtyards and open buildings together.';
   log(s, 'command', `${NAMES[mate.id]}: ${text}`);
 }
+export function stopForLead(s: State): string | null {
+  const a = s.actors[0],
+    leg = a.journey[0];
+  if (!fieldInvestigation(s) || s.phase !== 'search' || s.hider === 0 || !leg || a.journey.length < 2)
+    return 'Choose an intermediate stop during a seeker journey.';
+  if (!investigationSites(s, leg.to, leg.arrive).some((p) => p.available && p.useful))
+    return 'There is no fresh field lead at the next stop.';
+  s.investigation!.onward = a.journey.at(-1)!.to;
+  for (const actor of s.actors.filter((actor) => actor.id !== s.hider)) {
+    actor.journey = actor.journey.slice(0, 1);
+    actor.destination = null;
+  }
+  log(s, 'route', `Getting off together at ${s.world.stations[leg.to].name} for a field lead.`, 0);
+  return null;
+}
 export function interact(s: State) {
   const a = s.actors[0],
     t = s.world.stations[a.station].local;
@@ -1402,10 +1663,10 @@ export function interact(s: State) {
     const err = tag(s);
     if (!err) return null;
     const h = s.actors[s.hider];
-    if (h.station === a.station && !inTransit(h, s.time) && canSeeActor(t, a, h, s.rules.sightRange ?? 7))
+    if (h.station === a.station && !inTransit(h, s.time) && perceivesActor(s, a, h))
       return 'Move closer to tag. You need a clear sightline and close reach.';
     const e = s.effects.find((e) => e.target?.station === a.station && distance(a, e.target!) < 1);
-    if (e) return 'Stay here until the task is complete.';
+    if (e) return 'field';
   }
   const resident = nearbyResident(s);
   if (resident) {
@@ -1417,6 +1678,7 @@ export function interact(s: State) {
     Object.assign(speech, { speaker: resident.index + 3, station: a.station, x: resident.x, y: resident.y });
     return text;
   }
+  if (nearbyFeatures(s).some((f) => f.kind !== 'crowd')) return 'field';
   if (distance(a, t.platform) < 5) return 'station';
   const b = t.buildings.find((b) => distance(a, b.door) < 2);
   if (b)
@@ -1460,11 +1722,15 @@ export function toggleHide(s: State, id = 0): string | null {
   if (s.pending || s.rewards.length || s.hand.length > s.handLimit)
     return 'Finish the pending card choice first.';
   if (actor.hiding) {
+    if (actor.hidingPlace) leaveHidingPlace(s, actor);
     actor.hiding = false;
     return null;
   }
+  const place = nearbyFeatures(s, id, 0.8).find((f) => isHidingPlace(f.kind));
+  if (place) return useFeature(s, place.id, id);
   if (!coverAt(s.world.stations[actor.station].local, actor))
     return 'Stand beside a wall, tree, bush, stall, or solid object to hide.';
+  witnessHide(s, actor);
   actor.hiding = true;
   actor.sprinting = false;
   actor.path = [];

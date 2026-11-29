@@ -1,7 +1,11 @@
-import type { Station, Building, Cover } from './types';
+import type { Station, Building, Cover, Point } from './types';
 import { insideBuilding } from './local';
 import { hash, random } from './random';
 import { APPEARANCE_OPTIONS, type Appearance } from './appearance';
+import { fieldObjectCanvas, fieldObjectState } from './field-art';
+import { townFeatures } from './fieldcraft';
+import { stationCanvas } from './station-art';
+import { roomBuilding } from './room-space';
 export const PALETTE = {
   ink: '#293e3a',
   grass: '#9cc575',
@@ -66,7 +70,7 @@ export function tree(c: C, x: number, y: number, pine = false) {
     }
   }
 }
-function building(c: C, b: Building, open: boolean, labels = true) {
+function building(c: C, b: Building, open: boolean, labels = true, vacated: Point[] = []) {
   const x = b.x * 16,
     y = b.y * 16,
     w = b.w * 16,
@@ -76,14 +80,86 @@ function building(c: C, b: Building, open: boolean, labels = true) {
     box(c, x, y, w, h, '#59645b');
     box(c, x + 3, y + 3, w - 6, h - 6, '#c4ae7c');
     for (let xx = x + 4; xx < x + w - 2; xx += 8) box(c, xx, y + 3, 1, h - 6, '#b39b6c');
-    box(c, x + 8, y + 9, w - 16, 12, '#4a675c');
-    for (let xx = x + 10; xx < x + w - 8; xx += 6)
-      box(c, xx, y + 10, 3, 9, ['#bd7a59', '#e4ca86', '#749984'][(xx / 2) % 3 | 0]);
-    box(c, x + 9, y + 30, 20, 14, '#866b50');
-    box(c, x + 11, y + 29, 16, 12, '#cfb17b');
-    box(c, x + w - 27, y + 30, 18, 28, '#ead9b0');
-    box(c, x + w - 25, y + 33, 14, 7, '#769c98');
-    box(c, b.door.x * 16 - 7, y + h - 8, 14, 9, '#c5ad7d');
+    if (b.kind === 'cafe' || b.kind === 'mall') {
+      for (let yy = y + 16; yy < y + h - 16; yy += 16)
+        for (let xx = x + 16; xx < x + w - 16; xx += 16)
+          if (((xx - x + yy - y) / 16) % 2 === 0)
+            box(c, xx, yy, 16, 16, b.kind === 'cafe' ? '#e2d5b5' : '#b5c7bd');
+    } else if (b.kind === 'home' || b.kind === 'house') {
+      box(c, x + w / 2 - 14, y + h / 2 - 4, 28, 24, '#b7796c');
+      box(c, x + w / 2 - 11, y + h / 2 - 1, 22, 18, '#d1a28b');
+    }
+    for (const p of vacated) {
+      const px = x + p.x * 16,
+        py = y + p.y * 16;
+      box(c, px + 1, py + 1, 13, 13, '#d8c390');
+      for (const dx of [2, 11]) box(c, px + dx, py + 5, 1, 9, '#a48c64');
+    }
+    for (const f of b.furnishings ?? []) {
+      const fx = x + f.x * 16,
+        fy = y + f.y * 16,
+        fw = f.w * 16,
+        fh = f.h * 16;
+      box(c, fx + 2, fy + 3, fw - 2, fh - 1, '#3c4d4850');
+      box(c, fx, fy, fw - 2, fh - 2, f.kind === 'wall' ? '#607569' : '#735d4c');
+      if (f.kind === 'wall') {
+        box(c, fx, fy, fw - 2, 3, '#bdc7ad');
+        box(c, fx + fw - 4, fy + 3, 2, fh - 5, '#43594f');
+      }
+      if (f.kind === 'bed') {
+        box(c, fx + 2, fy + 2, fw - 6, fh - 6, '#e8dfc5');
+        box(c, fx + 2, fy + 12, fw - 6, fh - 16, '#759fa4');
+        box(c, fx + 5, fy + 4, fw - 12, 6, '#fff3d7');
+      } else if (f.kind === 'shelf') {
+        for (let yy = 2; yy < fh - 3; yy += 8)
+          for (let xx = 2; xx < fw - 4; xx += 5)
+            box(c, fx + xx, fy + yy, 3, 5, ['#bf795c', '#d9bd74', '#7d9b8d'][(xx + yy) % 3]);
+      } else if (f.kind === 'sofa') {
+        box(c, fx + 2, fy + 2, fw - 6, fh - 6, '#718f82');
+        box(c, fx + 3, fy + 3, fw - 8, 3, '#aac0a0');
+      } else if (f.kind !== 'wall') {
+        box(c, fx + 2, fy + 1, fw - 6, fh - 5, f.kind === 'display' ? '#8aaba5' : '#d8b47b');
+        if (f.kind === 'counter') {
+          box(c, fx + 4, fy + 3, 6, 7, '#445c59');
+          box(c, fx + 14, fy + 4, 4, 4, '#f3e8ca');
+        } else {
+          box(c, fx + 5, fy + 4, 5, 5, '#f0e2b9');
+          box(c, fx + 6, fy + 5, 3, 2, '#9c6a54');
+        }
+      }
+      if (f.kind === 'display') {
+        box(c, fx + 2, fy + fh - 3, 3, 2, '#3c4d48');
+        box(c, fx + fw - 6, fy + fh - 3, 3, 2, '#3c4d48');
+      }
+    }
+    box(c, x, y, w, 12, '#50665b');
+    box(c, x, y + 12, 12, h - 12, '#50665b');
+    box(c, x + w - 16, y + 12, 16, h - 12, '#50665b');
+    const entrance = Math.floor(b.w / 2) * 16;
+    box(c, x, y + h - 16, entrance, 16, '#50665b');
+    box(c, x + entrance + 16, y + h - 16, w - entrance - 16, 16, '#50665b');
+    if (b.room) {
+      box(c, x + entrance - 8, y + h - 32, 32, 10, '#a77757');
+      box(c, x + entrance, y + h - 16, 16, 16, '#dfd4ad');
+      // Low-contrast floor rugs distinguish the three rooms without adding visual clutter.
+      box(c, x + 3 * 16, y + 9 * 16 + 4, 6 * 16, 20, '#ae8270');
+    }
+    if (b.kind === 'mall') box(c, x, y + Math.floor(b.h / 2) * 16, 16, 16, '#c4ae7c');
+    for (const exit of b.exits ?? []) {
+      box(c, exit.x * 16 - 8, exit.y * 16 - 8, 16, 16, exit.open ? '#c4ae7c' : '#36595b');
+      if (!exit.open) {
+        box(c, exit.x * 16 - 5, exit.y * 16 - 5, 10, 10, '#8eb7b1');
+        box(c, exit.x * 16, exit.y * 16 - 5, 1, 10, '#e9d7ac');
+      } else {
+        box(c, exit.x * 16 - 8, exit.y * 16 - 8, 3, 16, '#e9d7ac');
+      }
+    }
+    if (b.blindsClosed) {
+      box(c, x + w - 16, y + 17, 11, 19, '#b59672');
+      for (let i = 0; i < 5; i++) box(c, x + w - 16, y + 18 + i * 4, 11, 1, '#e2cf9f');
+    }
+    if (b.lightsOff) box(c, x + 3, y + 3, w - 6, h - 6, '#182e4e66');
+    box(c, x + entrance + 1, y + h - 8, 14, 9, '#c5ad7d');
     return;
   }
   box(c, x, y + 32, w, h - 32, '#4e5949');
@@ -112,14 +188,15 @@ function building(c: C, b: Building, open: boolean, labels = true) {
   box(c, x + 4, y + h - 8, w - 8, 6, '#c2b583');
   for (let xx = x + 8; xx < x + w - 13; xx += 27) {
     box(c, xx, y + h - 34, 15, 18, '#788f84');
-    box(c, xx + 2, y + h - 32, 11, 13, '#b2d1bc');
+    box(c, xx + 2, y + h - 32, 11, 13, b.lightsOff ? '#5c7476' : '#b2d1bc');
+    if (b.blindsClosed) for (let dy = 0; dy < 12; dy += 3) box(c, xx + 2, y + h - 32 + dy, 11, 2, '#b5a985');
     box(c, xx + 7, y + h - 32, 1, 13, '#6a897d');
     box(c, xx + 2, y + h - 26, 11, 1, '#6a897d');
     box(c, xx - 2, y + h - 15, 19, 3, '#a3936b');
   }
   const doorX = b.door.x * 16 - 7;
   box(c, doorX - 2, y + h - 25, 18, 25, '#d3bd87');
-  box(c, doorX, y + h - 23, 14, 23, ['cafe', 'library', 'home'].includes(b.kind) ? '#4c625a' : '#8b785b');
+  box(c, doorX, y + h - 23, 14, 23, '#4c625a');
   box(c, doorX + 3, y + h - 21, 8, 9, '#91b7a7');
   box(c, doorX + 10, y + h - 8, 2, 2, '#e7c478');
   box(c, doorX - 3, y + h, 20, 3, '#b5a373');
@@ -127,6 +204,10 @@ function building(c: C, b: Building, open: boolean, labels = true) {
   box(c, doorX - 4, y + h + 3, 22, 1, '#d5d8bc');
   box(c, doorX - 2, y + h - 28, 18, 3, '#52616b');
   box(c, doorX + 1, y + h - 27, 12, 2, '#d1af68');
+  if (b.kind === 'mall') {
+    box(c, x - 2, y + Math.floor(b.h / 2) * 16, 9, 16, '#4c625a');
+    box(c, x, y + Math.floor(b.h / 2) * 16 + 2, 5, 10, '#91b7a7');
+  }
   // Entrance lamps, number plaques and flower boxes provide individual addresses.
   box(c, doorX + 17, y + h - 20, 5, 7, '#374f60');
   box(c, doorX + 18, y + h - 19, 3, 4, '#f1d899');
@@ -176,37 +257,87 @@ function building(c: C, b: Building, open: boolean, labels = true) {
     }
     if (b.style === 'rail')
       for (let xx = x + 9; xx < x + w - 8; xx += 16) box(c, xx, y + 9, 7, 10, '#c1d8cf');
+    if (b.style === 'rail') {
+      // Long roof monitors, ribbed loading shutters and hazard-marked loading bays.
+      box(c, x + 14, y - 6, w - 28, 12, '#435b65');
+      box(c, x + 17, y - 4, w - 34, 7, '#a9c6bd');
+      for (let dx = 19; dx < w - 17; dx += 12) box(c, x + dx, y - 4, 2, 7, '#526d72');
+      const bay = Math.min(32, w / 3);
+      box(c, x + w - bay - 9, y + h - 38, bay, 29, '#53666a');
+      for (let dy = 0; dy < 25; dy += 4) box(c, x + w - bay - 7, y + h - 36 + dy, bay - 4, 2, '#8e9b95');
+      for (let dx = 0; dx < bay; dx += 6) box(c, x + w - bay - 9 + dx, y + h - 8, 4, 3, '#d4b66b');
+    }
   }
-  if (b.kind === 'cafe' || b.kind === 'library') {
-    const label = b.kind === 'cafe' ? 'CAFÉ' : 'BOOKS';
+  if (b.kind === 'cafe' || b.kind === 'library' || b.kind === 'mall') {
+    const label = b.kind === 'cafe' ? 'CAFÉ' : b.kind === 'mall' ? 'SHOPS' : 'BOOKS';
     box(c, x + 7, y + h - 16, 28, 9, '#3e675d');
     c.fillStyle = '#f3e7bb';
     c.font = 'bold 6px monospace';
     if (labels) c.fillText(label, x + 10, y + h - 9);
   }
   if (b.kind === 'cafe') {
-    for (let i = 0; i < 6; i++) box(c, x + 3 + i * 9, y + h - 38, 9, 6, i % 2 ? '#f4e4b4' : '#cf835f');
-    box(c, x + 3, y + h - 32, 54, 2, '#714d4c');
+    for (let dx = 3; dx < w - 3; dx += 8) {
+      box(c, x + dx, y + h - 42, Math.min(8, w - 3 - dx), 9, dx % 16 < 8 ? '#f4e4b4' : '#cf835f');
+      box(c, x + dx, y + h - 33, Math.min(8, w - 3 - dx), 4, dx % 16 < 8 ? '#e8d5a3' : '#a85f51');
+    }
+    // A cup silhouette reads at play scale even when the sign is hidden.
+    box(c, x + w - 25, y + h - 25, 12, 9, '#f3e8ca');
+    box(c, x + w - 13, y + h - 24, 4, 6, '#f3e8ca');
+    box(c, x + w - 13, y + h - 22, 2, 2, '#735d4c');
+    box(c, x + w - 27, y + h - 15, 18, 2, '#654f46');
     box(c, x + 8, y + h - 12, 18, 4, '#a4704d');
     for (let i = 0; i < 4; i++) {
       box(c, x + 9 + i * 4, y + h - 16, 3, 5, '#4f805d');
       box(c, x + 9 + i * 4, y + h - 17, 2, 2, i % 2 ? '#e7bd68' : '#d47d7e');
     }
-  } else if (b.kind === 'home' && (b.x + b.y) % 2 === 0) {
+  } else if (b.kind === 'library') {
+    for (const dx of [8, w - 31]) {
+      box(c, x + dx, y + h - 30, 24, 24, '#435b55');
+      box(c, x + dx + 2, y + h - 28, 20, 20, '#d7c38e');
+      for (let row = 0; row < 2; row++)
+        for (let col = 0; col < 4; col++)
+          box(
+            c,
+            x + dx + 3 + col * 5,
+            y + h - 26 + row * 10,
+            3,
+            7,
+            ['#a86658', '#5d8e92', '#7b8862', '#ba9653'][col],
+          );
+    }
+    // An open book on the fascia, above the doorway.
+    box(c, doorX - 2, y + h - 45, 20, 10, '#435b55');
+    box(c, doorX, y + h - 43, 7, 6, '#f4e4b4');
+    box(c, doorX + 9, y + h - 43, 7, 6, '#f4e4b4');
+  } else if (b.kind === 'mall') {
+    for (const dx of [6, w - 34]) {
+      box(c, x + dx, y + h - 34, 28, 27, '#3f6264');
+      box(c, x + dx + 2, y + h - 32, 24, 21, b.lightsOff ? '#55777c' : '#8bb7b8');
+      box(c, x + dx + 4, y + h - 29, 3, 15, '#c1d7ca');
+      box(c, x + dx + 11, y + h - 22, 9, 10, '#bc9472');
+      box(c, x + dx + 8, y + h - 11, 16, 3, '#dfc590');
+    }
+    box(c, x + 3, y + h - 41, w - 6, 7, '#668a82');
+    for (let dx = 5; dx < w - 5; dx += 12) box(c, x + dx, y + h - 40, 6, 6, '#ddd0a5');
+  } else if (b.kind === 'home' || b.kind === 'house') {
     box(c, x + 7, y + h - 14, 19, 4, '#85664d');
     for (let i = 0; i < 4; i++) {
       box(c, x + 9 + i * 4, y + h - 18, 2, 5, '#568360');
       box(c, x + 9 + i * 4, y + h - 19, 2, 2, '#e8b881');
     }
   }
+  if (b.blindsClosed && ['mall', 'library'].includes(b.kind)) {
+    for (const dx of b.kind === 'mall' ? [8, w - 32] : [10, w - 29])
+      for (let dy = 0; dy < 19; dy += 4) box(c, x + dx, y + h - 28 + dy, 20, 3, '#b5a985');
+  }
 }
-export function buildingCanvas(b: Building, open: boolean) {
+export function buildingCanvas(b: Building, open: boolean, vacated: Point[] = []) {
   const canvas = document.createElement('canvas');
   canvas.width = b.w * 16 + 20;
   canvas.height = b.h * 16 + 30;
   const c = canvas.getContext('2d')!;
   c.translate(10 - b.x * 16, 12 - b.y * 16);
-  building(c, b, open, false);
+  building(c, b, open, false, vacated);
   return canvas;
 }
 export function treeCanvas(pine: boolean) {
@@ -244,6 +375,30 @@ export function townCanvas(
   canvas.height = t.height * 16;
   const c = canvas.getContext('2d')!;
   c.imageSmoothingEnabled = false;
+  if (open !== null && t.buildings[open]?.room) {
+    const b = roomBuilding(t.buildings[open]);
+    box(c, 0, 0, canvas.width, canvas.height, '#18282c');
+    if (!terrainOnly)
+      building(
+        c,
+        b,
+        true,
+        false,
+        (t.features ?? [])
+          .filter((f) => f.building === open && f.moved && f.original)
+          .map((f) => f.original!),
+      );
+    // The entrance mat and daylight beyond the threshold make the return route legible.
+    const dx = b.x + Math.floor(b.w / 2);
+    box(c, dx * 16 - 8, (b.y + b.h - 2) * 16, 32, 10, '#a77757');
+    box(c, dx * 16, (b.y + b.h - 1) * 16, 16, 16, '#dfd4ad');
+    if (photo)
+      for (const f of townFeatures(t).filter((f) => f.building === open && f.kind !== 'obstacle')) {
+        const p = f.passage ?? f;
+        c.drawImage(fieldObjectCanvas(f.kind, fieldObjectState(t, f)), p.x * 16 - 12, p.y * 16 - 27, 24, 27);
+      }
+    return canvas;
+  }
   const r = { rng: hash(st.name) };
   for (let y = 0; y < t.height; y++)
     for (let x = 0; x < t.width; x++) {
@@ -378,6 +533,14 @@ export function townCanvas(
   for (const p of t.props) {
     const x = p.x * 16,
       y = p.y * 16;
+    if (p.kind === 'garden') {
+      box(c, x, y + 4, 30, 10, '#a89469');
+      for (let i = 0; i < 6; i++) {
+        box(c, x + 2 + i * 5, y + 4, 2, 8, '#557d50');
+        box(c, x + 1 + i * 5, y + 2, 4, 4, i % 2 ? '#e3bb76' : '#c27e80');
+      }
+      box(c, x, y + 14, 30, 1, '#d6c293');
+    }
     if (p.kind === 'grass') {
       box(c, x + 3, y + 8, 1, 3, '#7d9f63');
       box(c, x + 6, y + 6, 1, 5, '#7d9f63');
@@ -487,15 +650,25 @@ export function townCanvas(
       box(c, x + 3, y + 5, 2, 11, '#d8bb7d');
     }
     if (p.kind === 'station') {
-      box(c, x, y - 3, 87, 24, '#3e5f56');
-      box(c, x + 3, y, 81, 18, '#f0e4b6');
-      c.fillStyle = '#3c6659';
-      c.font = 'bold 9px monospace';
-      if (photo) c.fillText(st.name.toUpperCase().slice(0, 13), x + 7, y + 12);
-      box(c, x - 2, y - 7, 91, 6, PALETTE.roofs[st.roof]);
+      c.drawImage(stationCanvas(st), x - 5, y - 61);
+      if (photo) {
+        c.fillStyle = '#36554c';
+        c.font = 'bold 8px monospace';
+        c.fillText(st.name.toUpperCase().slice(0, 13), x + 16, y - 41);
+      }
     }
   }
-  if (!terrainOnly) for (const b of t.buildings) building(c, b, open === t.buildings.indexOf(b), photo);
+  if (!terrainOnly)
+    for (const [index, b] of t.buildings.entries())
+      building(
+        c,
+        b,
+        open === index,
+        photo,
+        (t.features ?? [])
+          .filter((f) => f.building === index && f.moved && f.original)
+          .map((f) => f.original!),
+      );
   const trees: { x: number; y: number }[] = [];
   for (let y = 0; y < t.height; y++)
     for (let x = 0; x < t.width; x++) if (t.tiles[y * t.width + x] === 7) trees.push({ x, y });
@@ -509,15 +682,24 @@ export function townCanvas(
       if ((p.x + p.y) % 2 === 0 || (p.x > 1 && p.x < t.width - 2 && p.y > 1 && p.y < t.height - 2))
         tree(c, p.x * 16, p.y * 16, st.kind === 'forest' && (p.x + p.y) % 3 === 0);
     }
-  if (!photo) {
-    // a departure arrow painted on the platform, always in the same visual language
-    c.fillStyle = '#f3ecc4';
-    c.beginPath();
-    c.moveTo(t.platform.x * 16, 35 * 16 + 1);
-    c.lineTo(t.platform.x * 16 - 5, 35 * 16 + 7);
-    c.lineTo(t.platform.x * 16 + 5, 35 * 16 + 7);
-    c.fill();
-  }
+  if (photo)
+    for (const f of townFeatures(t)) {
+      if (
+        f.kind === 'crowd' ||
+        f.kind === 'obstacle' ||
+        (f.building !== undefined && f.building !== open && !['window', 'backdoor'].includes(f.kind))
+      )
+        continue;
+      const point = f.passage ?? f,
+        scale = ['wardrobe', 'changing', 'booth', 'counter'].includes(f.kind) ? 0.85 : 0.6;
+      c.drawImage(
+        fieldObjectCanvas(f.kind, fieldObjectState(t, f)),
+        point.x * 16 - 16 * scale,
+        point.y * 16 - 32.4 * scale,
+        32 * scale,
+        36 * scale,
+      );
+    }
   if (!terrainOnly)
     for (const cover of t.cover ?? [])
       c.drawImage(coverCanvas(cover.kind), cover.x * 16 - 24, cover.y * 16 - 32);
@@ -550,7 +732,20 @@ export function coverCanvas(kind: Cover['kind']) {
   }
   return canvas;
 }
-export const CHARACTER_POSES = ['idle', 'walk', 'run', 'crouch', 'hide', 'interact', 'caught'] as const;
+export const CHARACTER_POSES = [
+  'idle',
+  'walk',
+  'run',
+  'crouch',
+  'hide',
+  'interact',
+  'caught',
+  'peek',
+  'rummage',
+  'inspect',
+  'squeeze',
+  'wait',
+] as const;
 export type CharacterPose = (typeof CHARACTER_POSES)[number];
 export function characterCanvas(
   color: string,
@@ -581,11 +776,16 @@ export function characterCanvas(
   const trousers = appearance ? APPEARANCE_OPTIONS.trousersColor[appearance.trousersColor].color : '#3a5365';
   const bag = !appearance || appearance.accessory === 2;
   const stride = (frame === 1 ? -1 : frame === 2 ? 1 : 0) * (pose === 'run' ? 2 : pose === 'walk' ? 1 : 0);
-  const low = pose === 'hide' || pose === 'crouch';
+  const low = pose === 'hide' || pose === 'crouch' || pose === 'peek' || pose === 'rummage';
   const lift = pose === 'run' && frame !== 0 ? -1 : pose === 'idle' && frame === 1 ? -1 : 0;
   oval(c, 12, 29, 7, 2, '#173d4b50');
   c.save();
   c.translate(0, low ? (pose === 'crouch' ? 3 : 6) : lift);
+  if (pose === 'peek') c.translate(frame === 1 ? (dir === 3 ? -2 : 2) : 0, frame === 1 ? -2 : 0);
+  if (pose === 'squeeze') {
+    c.translate(4, frame === 1 ? 5 : 3);
+    c.scale(0.68, 0.85);
+  }
   if (low) c.scale(1, pose === 'crouch' ? 0.9 : 0.78);
   // Boots and independent trouser legs keep the silhouette readable at 2x scale.
   for (const [x, offset] of [
@@ -695,6 +895,25 @@ export function characterCanvas(
     box(c, dir === 3 ? 1 : 18, frame === 1 ? 14 : 17, 5, 3, ink);
     box(c, dir === 3 ? 1 : 19, frame === 1 ? 14 : 17, 3, 2, skin);
   }
+  if (pose === 'inspect') {
+    const handX = dir === 3 ? 1 : 18,
+      handY = frame === 1 ? 15 : 19;
+    box(c, handX, handY, 5, 3, ink);
+    box(c, handX + 1, handY, 3, 2, skin);
+    oval(c, handX + (dir === 3 ? 0 : 3), handY - 2, 3, 3, ink);
+    oval(c, handX + (dir === 3 ? 0 : 3), handY - 2, 2, 2, '#b9d8d4');
+  }
+  if (pose === 'rummage') {
+    box(c, 3, 23, 18, 5, '#735d4c');
+    box(c, frame === 1 ? 5 : 14, 19, 4, 7, skin);
+    box(c, 5, 25, 14, 2, '#d8b47b');
+  }
+  if (pose === 'wait') {
+    // Hands together, then a glance at the wrist; feet stay planted.
+    box(c, frame === 1 ? 7 : 9, frame === 1 ? 18 : 22, 8, 3, skin);
+    box(c, 10, frame === 1 ? 18 : 22, 2, 3, '#e5c283');
+    if (frame === 1 && !back) box(c, 8, 11, 9, 2, hair);
+  }
   if (low) {
     box(c, 7, 22, 11, 4, tint(color, -10));
     box(c, 8, 20, 3, 3, skin);
@@ -779,7 +998,7 @@ export function avatarArt(appearance: Appearance) {
   avatarCache.set(key, art);
   return art;
 }
-export function photoData(st: Station, x: number, y: number, subject: string) {
+export function photoData(st: Station, x: number, y: number, subject: string, revealed?: HTMLCanvasElement) {
   const source = townCanvas(st, subject === 'position' ? insideBuilding(st.local, { x, y }) : null, true),
     out = document.createElement('canvas');
   out.width = 288;
@@ -789,5 +1008,14 @@ export function photoData(st: Station, x: number, y: number, subject: string) {
   const sx = Math.max(0, Math.min(source.width - 240, x * 16 - 120)),
     sy = Math.max(0, Math.min(source.height - 144, y * 16 - 72));
   c.drawImage(source, sx, sy, 240, 144, 0, 0, 288, 176);
+  if (revealed) {
+    const px = (x * 16 - sx) * 1.2, py = (y * 16 - sy) * (176 / 144);
+    c.strokeStyle = '#40374d';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(px, py + 1, 16, 6, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.drawImage(revealed, px - 14.4, py - 35, 28.8, 38.4);
+  }
   return out.toDataURL('image/png');
 }

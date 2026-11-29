@@ -1,0 +1,1069 @@
+/* Each window keeps one decision together. Secondary tools have named views. */
+.route-options {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.route-options label {
+  display: grid;
+  gap: 3px;
+  font-size: 0.78rem;
+}
+.route-options select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  font-size: 0.8rem;
+}
+#overlay .station-detail .route-forecast {
+  font-size: 0.76rem;
+  line-height: 1.35;
+  margin: 10px 0;
+}
+details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+details > summary::marker {
+  content: '';
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details > summary::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 0.75em;
+  height: 0.75em;
+  margin-inline-end: 0.5em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 6h10M6 1v10' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+details[open] > summary::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 6h10' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+#overlay .modal {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+#overlay .modal-header {
+  flex: none;
+  padding: 12px 20px 10px;
+}
+#overlay .modal-header h2 {
+  font-size: 1.4rem;
+}
+#overlay .modal-header .panel-clock {
+  font-size: 0.75rem;
+  margin-top: 3px;
+}
+#overlay .compact-panel {
+  padding: 16px;
+  align-items: center;
+}
+#overlay .compact-panel .modal {
+  width: min(860px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  display: flex;
+}
+#overlay .compact-panel .modal > :not(.modal-header) {
+  overflow: visible;
+}
+#overlay
+  .modal
+  :is(
+    .card-library,
+    .replay-events,
+    .question-list,
+    .notebook-body,
+    .settings-body,
+    .reward-cards,
+    .field-body
+  ) {
+  overflow: visible;
+  max-height: none;
+}
+.purpose-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #c6bfae;
+  margin-bottom: 15px;
+  padding-bottom: 8px;
+}
+.purpose-tabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 6px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #5e4e60;
+  font-size: 0.8rem;
+}
+.purpose-tabs button[aria-pressed='true'] {
+  border-bottom-color: #6c5068;
+  background: #eae0c6;
+  color: #3f3448;
+}
+#overlay[data-panel='questions'] .modal {
+  width: min(780px, calc(100vw - 32px));
+}
+.investigation-body {
+  padding: 0 20px 14px;
+}
+#overlay .question-categories {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-bottom: 10px;
+}
+#overlay .question-categories button {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid #bdb5a8;
+  background: transparent;
+  color: #59495d;
+  font-size: 0.8rem;
+}
+#overlay .question-categories button[aria-pressed='true'] {
+  background: #e5cfa1;
+  border-color: #7a6270;
+  color: #3d3244;
+}
+.question-categories small {
+  margin-left: auto;
+  font-size: 0.7rem;
+}
+#overlay .question-sections {
+  display: block;
+}
+#overlay .question-group {
+  border: 0;
+  padding: 0;
+}
+#overlay .question-group h3 {
+  display: none;
+}
+#overlay .question-icons {
+  gap: 8px;
+}
+#overlay .question-tile {
+  min-height: 60px;
+  font-size: 0.8rem;
+}
+#overlay .question-picker {
+  padding-bottom: calc(135px * var(--text-scale));
+}
+#overlay .question-preview,
+#overlay .question-preview-hint {
+  min-height: calc(120px * var(--text-scale));
+  border-left: 1px solid #a694a3;
+}
+#overlay .question-preview strong {
+  font-size: 1rem;
+  margin: 4px 0 7px;
+}
+#overlay .question-preview-category {
+  font-size: 0.72rem;
+}
+#overlay .question-preview p {
+  font-size: 0.75rem;
+}
+#overlay .question-preview-hint {
+  gap: 4px;
+}
+#overlay .question-preview-hint > svg {
+  display: none;
+}
+#overlay .investigation-body .question-suggestion {
+  margin-top: 8px;
+  padding: 8px 10px;
+}
+#overlay .question-help {
+  margin-top: 7px;
+  font-size: 0.74rem;
+}
+#overlay .tool-drawer {
+  overflow: visible;
+  max-height: calc(100dvh - 32px);
+  width: min(620px, calc(100vw - 32px));
+}
+#overlay .tool-drawer > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+#overlay .tool-drawer > div > button {
+  min-height: 34px;
+  padding: 8px;
+  font-size: 0.8rem;
+}
+#overlay .tool-drawer > p {
+  font-size: 0.72rem;
+  margin: 8px 0;
+}
+#overlay[data-panel='map'] .modal {
+  height: calc(100dvh - 40px);
+  width: min(1360px, calc(100vw - 40px));
+}
+#overlay[data-panel='map'] .map-body {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+#overlay .map-paper {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 14px 12px;
+}
+#overlay[data-panel='map'] .regional-map {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  max-height: none;
+  width: 100%;
+}
+#overlay .map-clue {
+  flex: none;
+  padding: 0 0 7px;
+  background: transparent;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  border-bottom: 1px solid #d3cdbb;
+}
+#overlay .map-legend {
+  flex: none;
+  font-size: 0.7rem;
+  gap: 5px 10px;
+  padding-top: 8px;
+  align-items: center;
+}
+#overlay .map-legend i {
+  height: 17px;
+  min-width: 24px;
+}
+#overlay .map-legend .map-symbol-key {
+  flex-basis: auto;
+  font-size: 0.68rem;
+  padding: 0;
+}
+#overlay .map-legend > button {
+  font-size: 0.7rem;
+  padding: 0;
+}
+#overlay .station-detail {
+  padding: 10px 16px 16px;
+  border-left: 1px solid #d3cdbb;
+  font-size: 0.84rem;
+  min-width: 0;
+}
+#overlay .station-detail > h3 {
+  font-size: 1.5rem;
+  margin: 0 0 5px;
+  line-height: 1.15;
+}
+.station-kind {
+  font-size: 0.72rem;
+  color: #6b5e6d;
+  margin: 0;
+}
+.map-detail-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 12px 0;
+  border-bottom: 1px solid #c6bfae;
+  padding-bottom: 5px;
+}
+.map-detail-tabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 2px;
+  font-size: 0.72rem;
+  border: 0;
+  background: transparent;
+  color: #59495d;
+}
+.map-detail-tabs button[aria-pressed='true'] {
+  background: #e5d7b8;
+  color: #3d3244;
+}
+#overlay .station-detail .candidate-status {
+  padding: 0;
+  margin: 0 0 10px;
+  font-size: 0.74rem;
+}
+#overlay .journey-preview {
+  margin: 0;
+  padding: 0;
+}
+.journey-total {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 0 10px;
+  border-bottom: 1px solid #d3cdbb;
+}
+.journey-total strong {
+  font-size: 0.94rem;
+}
+.journey-total span {
+  font-size: 0.72rem;
+  color: #6b5e6d;
+}
+.route-stops {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+.route-stops li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 5px 0;
+}
+.route-stops i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 6px;
+}
+.route-stops b {
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+.route-stops small {
+  display: block;
+  font-size: 0.68rem;
+  line-height: 1.3;
+  margin-top: 2px;
+  color: #536962;
+}
+.route-stops .service-delay {
+  color: #895b36;
+}
+#overlay .station-detail .primary-button {
+  font-size: 0.78rem;
+  padding: 10px;
+  line-height: 1.25;
+}
+#overlay .station-detail .map-exclusion-reason {
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+#overlay .station-detail textarea {
+  min-height: 80px;
+  height: 80px;
+  resize: none;
+}
+.departure-row {
+  border-bottom: 1px solid #d3cdbb;
+  padding: 7px 0;
+}
+.departure-row > * {
+  display: block;
+}
+.departure-row b {
+  font-size: 0.72rem;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.departure-row strong {
+  font-size: 0.8rem;
+  margin: 2px 0;
+}
+.departure-row small {
+  font-size: 0.68rem;
+  line-height: 1.3;
+  color: #536962;
+}
+.transport-guide {
+  padding: 12px 22px;
+}
+.transport-guide > h3 {
+  margin: 12px 0 5px;
+}
+.transport-guide > p {
+  font-size: 0.78rem;
+}
+.transport-types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.transport-types > section {
+  border-top: 1px solid #a9aea2;
+  padding: 8px 0;
+}
+.transport-types h4 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.transport-types p,
+.transport-types b {
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+#overlay .distilled-settings {
+  padding: 6px 20px 18px;
+}
+.settings-content {
+  padding: 0 4px;
+}
+.settings-content .settings-essential {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px 24px;
+}
+.settings-content .audio-mixer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+}
+.settings-content .bindings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.settings-content .bindings button {
+  padding: 8px;
+  font-size: 0.74rem;
+}
+.settings-content .toggle-row {
+  padding: 8px 0;
+  font-size: 0.84rem;
+}
+.settings-content .fine {
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+.settings-save-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#overlay .settings-content .settings-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#overlay .settings-content .settings-links button {
+  padding: 12px;
+  font-size: 0.85rem;
+}
+.card-index {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 10px;
+  padding: 8px 20px 18px;
+}
+.card-index-entry {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 58px;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 1px solid #c9c0b1;
+  background: transparent;
+  text-align: left;
+  color: #40374d;
+  font-size: 0.76rem;
+  line-height: 1.15;
+}
+.card-index-entry > svg {
+  flex: none;
+}
+.card-index-entry small {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 400;
+  color: #756575;
+  margin-top: 3px;
+}
+.card-index-entry:hover {
+  background: #eae0c6;
+}
+.card-index-entry.curse > svg {
+  color: #96542f;
+}
+.card-index-entry.tool > svg {
+  color: #36747c;
+}
+.card-index-entry.bonus > svg {
+  color: #805b85;
+}
+#overlay .notebook-body {
+  padding: 5px 20px 18px;
+}
+.notebook-count {
+  font-size: 0.8rem;
+  color: #6b5e6d;
+  margin-bottom: 12px;
+}
+.notebook-reader label {
+  font-size: 0.78rem;
+}
+.notebook-reader select {
+  margin-bottom: 12px;
+  width: 100%;
+}
+#overlay .notebook-reader .evidence {
+  padding: 8px 0 0;
+  border: 0;
+}
+.notebook-reader .evidence h4 {
+  font-size: 1rem;
+  line-height: 1.35;
+  margin: 7px 0;
+}
+.notebook-reader .evidence p {
+  font-size: 0.8rem;
+  margin: 6px 0;
+}
+.notebook-reader .verified-answer {
+  font-weight: 700;
+}
+.notebook-reader .postcard {
+  margin: 10px 0;
+}
+.notebook-reader .postcard img {
+  width: auto;
+  max-width: 100%;
+  height: 120px;
+}
+.notebook-reader textarea {
+  height: 120px;
+  min-height: 120px;
+  resize: none;
+}
+.diary-entry p {
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+#overlay .field-distractions {
+  margin: 0;
+}
+#overlay .field-distractions > p {
+  font-size: 0.75rem;
+}
+#overlay .field-distractions h3 {
+  margin: 15px 0 8px;
+  font-size: 0.85rem;
+}
+#overlay .field-distractions .throw-directions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#overlay .field-distractions .throw-directions button {
+  margin: 0;
+  padding: 8px;
+  font-size: 0.8rem;
+}
+.object-target {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: end;
+  margin-top: 10px;
+}
+.object-target label {
+  font-size: 0.7rem;
+}
+.object-target button {
+  padding: 8px;
+  font-size: 0.7rem;
+}
+#overlay .team-body {
+  padding: 8px 20px 18px;
+}
+#overlay .team-body > p {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  margin: 5px 0 10px;
+}
+#overlay .command-grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+#overlay .command-grid button {
+  padding: 10px;
+  font-size: 0.8rem;
+}
+#overlay .command-grid button > span {
+  display: none;
+}
+#overlay .team-body label {
+  font-size: 0.78rem;
+}
+#overlay .inspect-body {
+  padding: 12px 20px 18px;
+  gap: 20px;
+}
+#overlay .card-rules {
+  font-size: 0.87rem;
+}
+#overlay .card-rules .card-facts {
+  margin-top: 0;
+}
+#overlay .card-rules .card-rule-text {
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+#overlay .card-rules .cost-picker {
+  margin: 10px 0;
+}
+#overlay .card-rules .cost-picker button {
+  padding: 7px;
+  font-size: 0.76rem;
+}
+#overlay .card-actions {
+  gap: 8px;
+}
+#overlay .card-actions button {
+  font-size: 0.8rem;
+}
+#overlay .reward-body {
+  padding: 8px 20px 18px;
+}
+#overlay .reward-layout {
+  grid-template-columns: minmax(190px, 0.9fr) minmax(0, 1.1fr);
+  gap: 20px;
+}
+#overlay .reward-cards {
+  gap: 6px;
+}
+#overlay .reward-cards .travel-card {
+  min-height: 74px;
+}
+#overlay .reward-detail {
+  padding: 10px;
+}
+#overlay .reward-detail p {
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+#overlay .replay-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 8px 20px 18px;
+}
+.replay-map {
+  min-width: 0;
+}
+#overlay .replay-map .regional-map {
+  height: 42vh;
+  max-height: 42vh;
+}
+.replay-explanation {
+  font-size: 0.8rem;
+}
+.replay-explanation h3 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+.replay-explanation li {
+  margin: 6px 0;
+  line-height: 1.35;
+}
+.replay-slider {
+  grid-column: 1/-1;
+}
+#overlay .results-body {
+  padding: 8px 20px 18px;
+}
+#overlay .result-ticket {
+  padding: 10px;
+}
+#overlay .result-ticket h3 {
+  font-size: 1.5rem;
+}
+#overlay .result-ticket p,
+#overlay .capture-explanation {
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+#overlay .results-body .scoreboard {
+  font-size: 0.78rem;
+  margin: 10px 0;
+}
+#overlay .results-body .scoreboard th,
+#overlay .results-body .scoreboard td {
+  padding: 8px;
+}
+#overlay .results-body .scoring-detail {
+  font-size: 0.72rem;
+}
+#overlay .results-body .button-row {
+  margin-top: 12px;
+}
+#overlay .results-body .button-row button {
+  font-size: 0.78rem;
+}
+@media (max-width: 1000px) {
+  #overlay[data-panel='map'] .map-body {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+  #overlay .map-paper {
+    padding: 8px 10px;
+  }
+  #overlay .map-legend {
+    font-size: 0.64rem;
+    gap: 4px 7px;
+  }
+  #overlay .map-legend i {
+    min-width: 21px;
+    font-size: 9px;
+  }
+  #overlay .station-detail {
+    padding: 8px 12px 14px;
+  }
+  .card-index {
+    gap: 5px;
+    padding: 6px 14px 14px;
+  }
+  .card-index-entry {
+    padding: 5px;
+    font-size: 0.72rem;
+    min-height: 56px;
+    gap: 5px;
+  }
+  #overlay .character-editor {
+    padding: 12px 18px;
+    gap: 16px;
+    grid-template-columns: 175px minmax(0, 1fr);
+  }
+  #overlay .appearance-options {
+    gap: 7px;
+  }
+  #overlay .appearance-row {
+    padding: 6px 0;
+    font-size: 0.8rem;
+  }
+  #overlay .character-controls {
+    font-size: 0.68rem;
+  }
+  #overlay .character-actions {
+    padding-top: 8px;
+  }
+}
+.route-stops i {
+  width: 25px;
+  height: 18px;
+  border-radius: 2px;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  font:
+    700 9px Atkinson,
+    sans-serif;
+  color: white;
+  font-style: normal;
+}
+.transport-comparison {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 15px 0;
+  font-size: 0.8rem;
+}
+.transport-comparison th,
+.transport-comparison td {
+  text-align: left;
+  padding: 11px 14px;
+  border-bottom: 1px solid #cec7b8;
+  vertical-align: middle;
+}
+.transport-comparison tbody th {
+  white-space: nowrap;
+}
+.transport-comparison th > svg {
+  vertical-align: middle;
+  margin-right: 9px;
+}
+.transport-comparison small {
+  display: block;
+  font-size: 0.72rem;
+  color: #6b5e6d;
+  margin-top: 4px;
+}
+.departure-filter {
+  font-size: 0.76rem;
+}
+.departure-filter select {
+  margin: 5px 0 8px;
+}
+#overlay .transport-guide > h3 {
+  font-size: 1.25rem;
+  margin: 12px 0 5px;
+}
+#overlay .transport-guide .fine {
+  font-size: 0.72rem;
+}
+#overlay[data-panel='map'] .map-body {
+  grid-template-rows: minmax(0, 1fr);
+}
+#overlay[data-panel='map'] .map-paper,
+#overlay[data-panel='map'] .station-detail {
+  min-height: 0;
+}
+#overlay[data-panel='map'] .regional-map {
+  overflow: hidden;
+}
+#overlay[data-panel='map'] .metro-heading,
+#overlay[data-panel='map'] .metro-caption,
+#overlay[data-panel='map'] .map-region-title {
+  display: none;
+}
+#overlay .station-detail > .station-kind {
+  font-size: 0.72rem;
+  line-height: 1.3;
+  margin: 0;
+}
+#overlay .station-detail .map-detail-tabs {
+  margin: 10px 0;
+}
+#overlay .station-detail .candidate-status {
+  font-size: 0.7rem;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+#overlay .journey-total {
+  padding: 6px 0 8px;
+}
+#overlay .journey-total strong,
+#overlay .journey-total span {
+  line-height: 1.25;
+}
+#overlay .route-stops {
+  margin: 10px 0;
+}
+#overlay .route-stops li > div {
+  min-width: 0;
+  line-height: 1;
+}
+#overlay .route-stops b {
+  display: block;
+  line-height: 1.2;
+}
+#overlay .route-stops small {
+  font-size: 0.72rem;
+  line-height: 1.25;
+  margin-top: 3px;
+}
+#overlay .route-stops .route-via {
+  font-size: 0.68rem;
+}
+/* Reward choices identify cards; the adjacent reader carries full rules once. */
+#overlay .reward-layout .reward-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  padding: 0;
+}
+#overlay .reward-layout .reward-cards > .travel-card {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  height: 104px;
+  min-height: 104px;
+  width: 100%;
+}
+#overlay .reward-layout .reward-cards > .travel-card img {
+  grid-column: 1;
+  grid-row: 1/4;
+  width: 68px;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+#overlay .reward-layout .reward-cards .card-top {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  padding: 5px 7px 0;
+  font-size: 0.64rem;
+}
+#overlay .reward-layout .reward-cards .card-copy {
+  grid-column: 2;
+  grid-row: 2;
+  padding: 4px 7px 0;
+}
+#overlay .reward-layout .reward-cards .card-copy strong {
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+#overlay .reward-layout .reward-cards .card-copy p {
+  display: none;
+}
+#overlay .reward-layout .reward-cards .card-cost {
+  grid-column: 2;
+  grid-row: 3;
+  padding: 2px 7px 5px;
+  font-size: 0.64rem;
+  line-height: 1.25;
+}
+#overlay .reward-layout .reward-cards:has(> :nth-child(5)) {
+  grid-template-columns: 1fr 1fr;
+}
+#overlay .reward-layout .reward-cards:has(> :nth-child(5)) > .travel-card {
+  grid-template-columns: 1fr;
+}
+#overlay .reward-layout .reward-cards:has(> :nth-child(5)) img {
+  display: none;
+}
+#overlay .reward-layout .reward-cards:has(> :nth-child(5)) :is(.card-top, .card-copy, .card-cost) {
+  grid-column: 1;
+}
+#overlay[data-panel='overflow'] .reward-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0;
+  gap: 8px;
+}
+#overlay[data-panel='overflow'] .travel-card {
+  height: auto;
+  min-height: 85px;
+  width: 100%;
+  padding: 7px;
+}
+#overlay[data-panel='overflow'] .travel-card :is(img, .card-copy p, .card-cost) {
+  display: none;
+}
+#overlay[data-panel='overflow'] .card-top {
+  position: static;
+  padding: 0;
+  font-size: 0.64rem;
+}
+#overlay[data-panel='overflow'] .card-copy {
+  padding: 6px 0 0;
+}
+#overlay[data-panel='overflow'] .card-copy strong {
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+#overlay .distilled-setup {
+  padding: 8px 20px 18px;
+}
+#overlay .new-traveler {
+  margin-bottom: 10px;
+  gap: 12px;
+}
+#overlay .new-traveler .player-portrait {
+  width: 36px;
+  height: 48px;
+}
+#overlay .new-traveler .text-button {
+  font-size: 0.8rem;
+}
+#overlay #new-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#overlay .setup-tabs {
+  margin: 0;
+}
+#overlay .setup-stage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px 20px;
+}
+#overlay .setup-stage[hidden] {
+  display: none;
+}
+#overlay .setup-stage label {
+  font-size: 0.82rem;
+}
+#overlay .setup-stage small {
+  font-size: 0.73rem;
+  line-height: 1.35;
+}
+#overlay .setup-world fieldset {
+  grid-column: 1/-1;
+}
+#overlay .setup-world fieldset .mode-option {
+  padding: 8px;
+  width: 50%;
+}
+#overlay .setup-world legend {
+  font-size: 0.82rem;
+  margin: 0;
+}
+#overlay .setup-world > button {
+  font-size: 0.76rem;
+  text-align: left;
+}
+#overlay #new-form > .primary-button {
+  margin: 0;
+  font-size: 0.85rem;
+}
+#overlay[data-panel='credits'] .modal {
+  width: min(1000px, calc(100vw - 40px));
+}
+#overlay .credits-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  padding: 10px 20px 18px;
+}
+#overlay .credits-body h3 {
+  grid-column: 1/-1;
+  font-size: 1.1rem;
+  margin: 0;
+}
+#overlay .credits-body p {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  margin: 0;
+}
+#overlay .credits-body > :is(.button-row, button) {
+  grid-column: 1/-1;
+}
+#overlay .credits-body .button-row {
+  display: flex;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+}
+#overlay .challenge-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  padding: 10px 20px 18px;
+}
+#overlay .challenge-list article {
+  padding: 0;
+  border: 0;
+}
+#overlay .challenge-list h3 {
+  font-size: 1rem;
+  line-height: 1.25;
+}
+#overlay .challenge-list p {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+#overlay .challenge-list .fine {
+  font-size: 0.7rem;
+}
+#overlay .challenge-list button {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  padding: 9px;
+}

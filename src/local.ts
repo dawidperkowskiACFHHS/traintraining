@@ -1,6 +1,8 @@
 import type { Town, Point, Archetype, Building, Actor } from './types';
 import { hash, random } from './random';
 import { districtPlan } from './districts';
+import { interiorPlan } from './interiors';
+import { doorEdges, roomBuilding } from './room-space';
 export const TILE = 16;
 export const REVEAL_RANGE = 1.6;
 export const TAG_RANGE = 1.35;
@@ -96,7 +98,7 @@ export function makeTown(seed: string, kind: Archetype, variant: number, roof: n
   const slots = plan.plots;
   slots.forEach(([x, y, bw, bh], i) => {
     if (kind === 'lake' && i === 2) return;
-    x += Math.floor(random(r) * 5) - 2;
+    x += kind === 'market' ? Math.floor(random(r) * 3) - 1 : Math.floor(random(r) * 5) - 2;
     y += Math.floor(random(r) * 3) - 1;
     if (variant % 2 && i < 3) y += 1;
     if (
@@ -105,23 +107,30 @@ export function makeTown(seed: string, kind: Archetype, variant: number, roof: n
         .some((tile) => tile === 2 || tile === 5)
     )
       return;
-    const enter = i === 0 || i === 3 || i === 4;
-
     const b: Building = {
       x,
       y,
       w: bw,
       h: bh,
-      kind: i === 0 ? 'cafe' : i === 3 ? 'library' : i === 4 ? 'home' : 'house',
+      kind: i === 0 ? 'cafe' : i === 1 ? 'mall' : i === 3 ? 'library' : 'home',
       roof: (roof + (i % 2)) % 4,
       style: kind,
       door: { x: x + Math.floor(bw / 2) + 0.5, y: y + bh + 0.5 },
       interior: { x: x + Math.floor(bw / 2) + 0.5, y: y + bh - 2 + 0.5 },
     };
     rect(x, y, bw, bh, 3);
-    if (enter) {
+    {
       rect(x + 1, y + 1, bw - 2, bh - 2, 4);
       rect(x + Math.floor(bw / 2), y + bh - 1, 1, 2, 4);
+      const fixtures = interiorPlan(b.kind, bw, bh);
+      for (const f of fixtures) rect(x + f.x, y + f.y, f.w, f.h, 3);
+      if (b.kind === 'mall') {
+        // A second entrance makes the shopping arcade a useful through-route.
+        rect(x, y + Math.floor(bh / 2), 2, 1, 4);
+        rect(x - 1, y + Math.floor(bh / 2), 1, 1, 1);
+        t.spots.push({ x: x - 0.5, y: y + Math.floor(bh / 2) + 0.5 });
+      }
+      b.furnishings = fixtures;
       t.spots.push({ ...b.interior });
     }
     t.buildings.push(b);
@@ -142,11 +151,27 @@ export function makeTown(seed: string, kind: Archetype, variant: number, roof: n
     { kind: 'flowers', x: t.platform.x - 6, y: 33 },
     { kind: 'lamp', x: t.platform.x - 3, y: 33 },
     { kind: 'suitcase', x: t.platform.x + 7, y: 36 },
+    { kind: 'suitcase', x: t.platform.x + 4, y: 35 },
+    { kind: 'departures', x: t.platform.x + 1, y: 33 },
   );
+  for (const b of t.buildings) {
+    if (b.kind === 'home')
+      for (const dx of [0, b.w - 2]) {
+        const gx = b.x + dx,
+          gy = b.y + b.h + 1;
+        if (tiles[gy * w + gx] === 0 && tiles[gy * w + gx + 1] === 0)
+          t.props.push({ kind: 'garden', x: gx, y: gy });
+      }
+  }
   rect(plan.landmark.x, plan.landmark.y, 1, 1, 3);
   const stalls = plan.stalls.length ? plan.stalls : [{ x: 20, y: 17 }];
   for (const stall of stalls) {
-    if (![0, 1].includes(tiles[stall.y * w + stall.x])) continue;
+    if (
+      ![0, 1].includes(tiles[stall.y * w + stall.x]) ||
+      ![0, 1].includes(tiles[stall.y * w + stall.x + 1]) ||
+      t.buildings.some((b) => Math.hypot(b.door.x - stall.x - 1, b.door.y - stall.y - 0.5) < 2.5)
+    )
+      continue;
     t.props.push({ kind: 'market', ...stall });
     rect(stall.x, stall.y, 2, 1, 3);
   }
@@ -224,6 +249,27 @@ export function makeTown(seed: string, kind: Archetype, variant: number, roof: n
       .flatMap((lane) => lane.points)
       .map((p) => ({ x: Math.floor(p.x) + 0.5, y: Math.floor(p.y) + 0.5 })),
   );
+  // Homes unfold into spacious rooms without changing a single street footprint.
+  const homes = t.buildings.filter((b) => b.kind === 'home');
+  if (homes.length) {
+    t.height = 48 + Math.ceil(homes.length / 2) * 20;
+    tiles.push(...Array((t.height - h) * w).fill(3));
+    const roomRect = (x: number, y: number, rw: number, rh: number, tile: number) => {
+      for (let yy = y; yy < y + rh; yy++) for (let xx = x; xx < x + rw; xx++) tiles[yy * w + xx] = tile;
+    };
+    homes.forEach((b, i) => {
+      roomRect(b.x, b.y, b.w, b.h, 3);
+      roomRect(Math.floor(b.door.x), b.y + b.h - 1, 1, 1, 4);
+      b.room = { x: 3 + (i % 2) * 29, y: 48 + Math.floor(i / 2) * 20, w: 22, h: 16 };
+      const r = b.room;
+      roomRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 4);
+      roomRect(r.x + Math.floor(r.w / 2), r.y + r.h - 1, 1, 1, 4);
+      b.interior = { x: r.x + Math.floor(r.w / 2) + 0.5, y: r.y + r.h - 2.5 };
+      b.furnishings = interiorPlan('home', r.w, r.h);
+      for (const f of b.furnishings) roomRect(r.x + f.x, r.y + f.y, f.w, f.h, 3);
+      t.spots.push(b.interior);
+    });
+  }
   // Keep only reachable positions; generation cannot create an inaccessible winning spot.
   const reachable = reachableTiles(t, t.platform);
   const reaches = (p: Point) => !!reachable[Math.floor(p.y) * w + Math.floor(p.x)];
@@ -255,6 +301,7 @@ export function makeTown(seed: string, kind: Archetype, variant: number, roof: n
   return t;
 }
 export function reachableTiles(t: Town, from: Point) {
+  const doors = doorEdges(t);
   const seen = new Uint8Array(t.width * t.height),
     queue = new Int32Array(t.width * t.height);
   if (!walkable(t, from.x, from.y)) return seen;
@@ -266,6 +313,11 @@ export function reachableTiles(t: Town, from: Point) {
     const current = queue[head],
       x = current % t.width,
       y = Math.floor(current / t.width);
+    for (const index of doors.get(current) ?? []) {
+      if (seen[index] || blocked(t.tiles[index])) continue;
+      seen[index] = 1;
+      queue[tail++] = index;
+    }
     for (const [dx, dy] of directions) {
       const nx = x + dx,
         ny = y + dy,
@@ -279,6 +331,7 @@ export function reachableTiles(t: Town, from: Point) {
   return seen;
 }
 export function walkingDistances(t: Town, from: Point) {
+  const doors = doorEdges(t);
   const costs = new Int16Array(t.width * t.height).fill(-1),
     queue = new Int32Array(costs.length);
   if (!walkable(t, from.x, from.y)) return costs;
@@ -290,6 +343,11 @@ export function walkingDistances(t: Town, from: Point) {
     const current = queue[head],
       x = current % t.width,
       y = Math.floor(current / t.width);
+    for (const index of doors.get(current) ?? []) {
+      if (costs[index] !== -1 || blocked(t.tiles[index])) continue;
+      costs[index] = costs[current] + 1;
+      queue[tail++] = index;
+    }
     for (const [dx, dy] of directions) {
       const nx = x + dx,
         ny = y + dy,
@@ -310,6 +368,7 @@ export function walkingDistances(t: Town, from: Point) {
   return costs;
 }
 export function pathfind(t: Town, from: Point, to: Point): Point[] {
+  const doors = doorEdges(t);
   const sx = Math.floor(from.x),
     sy = Math.floor(from.y),
     tx = Math.floor(to.x),
@@ -326,6 +385,11 @@ export function pathfind(t: Town, from: Point, to: Point): Point[] {
     if (cur === end) break;
     const x = cur % t.width,
       y = Math.floor(cur / t.width);
+    for (const n of doors.get(cur) ?? []) {
+      if (prev[n] !== -1 || blocked(t.tiles[n])) continue;
+      prev[n] = cur;
+      queue.push(n);
+    }
     for (const [dx, dy] of directions) {
       const nx = x + dx,
         ny = y + dy,
@@ -354,7 +418,10 @@ export function lineOfSight(t: Town, a: Point, b: Point): boolean {
   return true;
 }
 export function insideBuilding(t: Town, p: Point): number | null {
-  const i = t.buildings.findIndex((b) => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h);
+  const i = t.buildings.findIndex((building) => {
+    const b = roomBuilding(building);
+    return p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h;
+  });
   return i < 0 ? null : i;
 }
 export function coverAt(t: Town, p: Point) {
@@ -394,6 +461,9 @@ export function canSeeActor(t: Town, observer: Point, target: Actor, range = 7) 
   );
 }
 const inspectionCache = new WeakMap<Town, Point[]>();
+export function invalidateInspection(t: Town) {
+  inspectionCache.delete(t);
+}
 /** Cover every reachable hiding cell using public geometry, never the hider's position. */
 export function inspectionPoints(t: Town): Point[] {
   const cached = inspectionCache.get(t);

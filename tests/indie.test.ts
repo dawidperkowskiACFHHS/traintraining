@@ -4,7 +4,7 @@ import { coverAt, canSeeActor } from '../src/local';
 import { freshSeed } from '../src/run';
 
 describe('indie journey flow', () => {
-  it('keeps the companion with a human leader instead of launching a solo chase', () => {
+  it('keeps the companion with a human leader when no hider has been observed', () => {
     const s = newGame('party-chase', 20, 'seeker');
     startRound(s);
     s.phase = 'search';
@@ -17,7 +17,7 @@ describe('indie journey flow', () => {
     s.actors.forEach((a) => (a.nextThink = 9999));
     Object.assign(s.actors[0], { x: 10.5, y: 10.5 });
     Object.assign(s.actors[2], { x: 11.5, y: 10.5, nextThink: s.time });
-    Object.assign(s.actors[1], { x: 16.5, y: 10.5 });
+    Object.assign(s.actors[1], { station: 1, path: [], journey: [], destination: null });
     s.questionReady = s.cardReady = 9999;
     tick(s, 3);
     expect(s.phase).toBe('search');

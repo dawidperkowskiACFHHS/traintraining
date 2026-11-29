@@ -113,9 +113,9 @@ test('teammate suggests, player approves, and automatic questioning is an explic
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem('last-stop-match-v1')!));
   expect(before.events.some((e: { type: string }) => e.type === 'question')).toBe(false);
   await page.keyboard.press('KeyQ');
-  await expect(page.locator('.question-suggestion')).toContainText('suggests:');
+  await expect(page.locator('.question-suggestion')).toContainText('suggests');
   await page.screenshot({ path: 'artifacts/living-districts/question-approval.png', animations: 'disabled' });
-  await page.getByRole('button', { name: 'Approve question', exact: true }).focus();
+  await page.getByRole('button', { name: 'Ask this', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.waitForTimeout(400);
@@ -123,14 +123,14 @@ test('teammate suggests, player approves, and automatic questioning is an explic
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('last-stop-match-v1')!));
   expect(after.events.some((e: { type: string }) => e.type === 'question')).toBe(true);
   await menuAction(page, 'settings');
-  await page.locator('[data-disclosure=controls] > summary').click();
+  await page.locator('[data-action=settings-tab][data-value=controls]').click();
   const automatic = page.getByRole('checkbox', { name: 'Let teammate ask questions automatically' });
   await expect(automatic).not.toBeChecked();
   await automatic.check();
   await page.reload();
   await page.getByRole('button', { name: 'Resume saved match' }).click();
   await menuAction(page, 'settings');
-  await page.locator('[data-disclosure=controls] > summary').click();
+  await page.locator('[data-action=settings-tab][data-value=controls]').click();
   await expect(
     page.getByRole('checkbox', { name: 'Let teammate ask questions automatically' }),
   ).toBeChecked();

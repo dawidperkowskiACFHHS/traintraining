@@ -66,9 +66,10 @@ try {
   await mkdir('artifacts/release', { recursive: true });
   await page.screenshot({ path: 'artifacts/release/packaged-title.png' });
   await page.getByRole('button', { name: 'New journey', exact: true }).click();
-  await page.locator('[data-disclosure=journey-options] > summary').click();
+  await page.locator('[data-action=setup-tab][data-value=world]').click();
   await page.locator('[name=seed]').fill('release-offline');
   await page.locator('[name=size]').selectOption('40');
+  await page.locator('[data-action=setup-tab][data-value=play]').click();
   await page.locator('[name=pace]').selectOption('quick');
   await page.locator('[name=difficulty]').selectOption('relaxed');
   await page.getByRole('button', { name: 'Start game', exact: true }).click();
@@ -83,22 +84,48 @@ try {
   await page.keyboard.press('Space');
   await page.screenshot({ path: 'artifacts/release/packaged-world.png' });
   await menuAction(page, 'settings');
-  await page.locator('[data-disclosure=sound-levels] > summary').click();
+  await page.locator('[data-action=settings-tab][data-value=sound]').click();
   await page.getByRole('slider', { name: 'Music volume', exact: true }).fill('0.1');
   const download = page.waitForEvent('download');
-  await page.locator('[data-disclosure=support] > summary').click();
+  await page.locator('[data-action=settings-tab][data-value=help]').click();
   await page.getByRole('button', { name: 'Export playtest / support report', exact: true }).click();
   await (await download).saveAs('artifacts/release/support-report.json');
   await page.screenshot({ path: 'artifacts/release/packaged-settings.png' });
   await context.setOffline(true);
   await page.reload();
+  await page.locator('.title-screen [data-action=academy]').click();
+  await page.locator('[data-academy=free]').click();
+  await page.keyboard.press('F1');
+  await page.locator('.ac-console [data-academy=practice]').click();
+  await page.locator('.ac-answers button').filter({ hasText: 'A suite of connected applications' }).click();
+  await page.locator('[data-academy=practice-next]').click();
+  assert.equal(await page.locator('.ac-procedure-work > small').textContent(), 'STEP 2 / 3');
+  assert(
+    await page.evaluate(async () =>
+      (
+        await Promise.all(
+          [
+            '/art/space/orrbi/spritesheet-extended.png',
+            '/art/space/station-kit/wall-full.png',
+            '/art/space/station-kit/floor-plating.png',
+            '/art/space/station-kit/furniture-bed.png',
+            '/art/space/station-kit/ATTRIBUTION.html',
+          ].map(async (path) => (await fetch(path)).ok),
+        )
+      ).every(Boolean),
+    ),
+    'Academy artwork must be available offline',
+  );
+  await page.screenshot({ path: 'artifacts/release/academy-offline.png' });
+  await page.locator('.ac-console [data-academy=back]').click();
+  await menuAction(page, 'new-menu');
   await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
   assert.equal(
     await page.locator('#location h1').textContent(),
     saved.world.stations[saved.actors[0].station].name,
   );
   await menuAction(page, 'settings');
-  await page.locator('[data-disclosure=sound-levels] > summary').click();
+  await page.locator('[data-action=settings-tab][data-value=sound]').click();
   assert.equal(
     await page.getByRole('slider', { name: 'Music volume', exact: true }).inputValue(),
     '.1'.replace(/^\./, '0.'),
@@ -130,6 +157,7 @@ try {
         cleanAutomatedBrowserContext: true,
         nativeAppWindowLaunch: 'manual verification pending',
         offlineReload: true,
+        academyOfflinePracticeAndArtwork: true,
         saveResume: true,
         persistentProfileAcrossBrowserRestart: true,
         persistentAudioPreferences: true,

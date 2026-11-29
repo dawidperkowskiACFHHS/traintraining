@@ -18,7 +18,20 @@ export function validateSave(value: unknown): asserts value is State {
   )
     fail();
   const count = s.world.stations.length;
-  if (![1, 2, 4, 8].includes(s.speed)) fail();
+  if (
+    s.training &&
+    ((s.training.deckVersion !== undefined && ![1, 2].includes(s.training.deckVersion)) ||
+      !['free', 'story'].includes(s.training.mode) ||
+      !['seeker', 'hider'].includes(s.training.role) ||
+      !Number.isInteger(s.training.chapter) ||
+      s.training.chapter < 0 ||
+      s.training.chapter > 9 ||
+      typeof s.training.gate !== 'string' ||
+      !list(s.training.rewards, 1000) ||
+      s.training.rewards.some((x) => typeof x !== 'string'))
+  )
+    fail();
+  if (![0.5, 1, 2, 4, 8].includes(s.speed)) fail();
   if (
     !list(s.world.landmarks, 100) ||
     ['hub', 'lake', 'hill', 'park'].some(
@@ -36,6 +49,42 @@ export function validateSave(value: unknown): asserts value is State {
   )
     fail();
   const station = (id: unknown) => Number.isInteger(id) && Number(id) >= 0 && Number(id) < count;
+  if (s.rules?.fieldInvestigation !== undefined && typeof s.rules.fieldInvestigation !== 'boolean') fail();
+  if (s.investigation !== undefined) {
+    const inv = s.investigation;
+    if (
+      !inv ||
+      !Number.isInteger(inv.radio) ||
+      inv.radio < 0 ||
+      inv.radio > 2 ||
+      !list(inv.visited, count) ||
+      inv.visited.some((id) => !station(id)) ||
+      new Set(inv.visited).size !== inv.visited.length ||
+      ![0, 1, 2].includes(inv.hintStage) ||
+      (inv.onward !== undefined && !station(inv.onward))
+    )
+      fail();
+    if (
+      inv.active &&
+      (!station(inv.active.station) ||
+        ![0, 1, 2].includes(inv.active.actor) ||
+        inv.active.actor === s.hider ||
+        !['board', 'witness', 'viewpoint'].includes(inv.active.site) ||
+        !finite(inv.active.progress) ||
+        inv.active.progress < 0 ||
+        inv.active.progress > 10)
+    )
+      fail();
+    if (
+      inv.hint &&
+      (!station(inv.hint.station) ||
+        ![inv.hint.x, inv.hint.y, inv.hint.until].every(finite) ||
+        ![6, 12].includes(inv.hint.radius) ||
+        typeof inv.hint.label !== 'string' ||
+        inv.hint.label.length > 100)
+    )
+      fail();
+  }
   const activity = (id: unknown) =>
     typeof id === 'string' && ['work', 'errand', 'break', 'lunch', 'home'].includes(id);
   if (s.residents !== undefined) {
@@ -144,12 +193,90 @@ export function validateSave(value: unknown): asserts value is State {
       fail();
     for (const p of [t.platform, t.attraction, t.bridge, t.bench, t.scenic, ...t.spots, ...t.props])
       if (!p || !finite(p.x) || !finite(p.y)) fail();
+    for (const p of t.props)
+      if (
+        (p.w !== undefined && (!Number.isInteger(p.w) || p.w < 1 || p.w > t.width)) ||
+        (p.h !== undefined && (!Number.isInteger(p.h) || p.h < 1 || p.h > t.height))
+      )
+        fail();
     for (const b of t.buildings)
       if (!b || ![b.x, b.y, b.w, b.h, b.door?.x, b.door?.y, b.interior?.x, b.interior?.y].every(finite))
         fail();
+    for (const b of t.buildings) {
+      if (
+        b.room &&
+        (![b.room.x, b.room.y, b.room.w, b.room.h].every((n) => finite(n) && Number.isInteger(n)) ||
+          b.room.x < 0 ||
+          b.room.y < 0 ||
+          b.room.w < 4 ||
+          b.room.h < 4 ||
+          b.room.x + b.room.w > t.width ||
+          b.room.y + b.room.h > t.height)
+      )
+        fail();
+      if (
+        b.furnishings &&
+        (!list(b.furnishings, 100) ||
+          b.furnishings.some(
+            (f) =>
+              !f ||
+              typeof f.kind !== 'string' ||
+              ![f.x, f.y, f.w, f.h].every((n) => finite(n) && Number.isInteger(n)) ||
+              f.w < 1 ||
+              f.h < 1 ||
+              f.w > 128 ||
+              f.h > 128,
+          ))
+      )
+        fail();
+      if (
+        [b.lightsOff, b.blindsClosed].some((v) => v !== undefined && typeof v !== 'boolean') ||
+        (b.exits &&
+          (!list(b.exits, 6) ||
+            b.exits.some(
+              (e) =>
+                !e ||
+                !['window', 'backdoor'].includes(e.kind) ||
+                ![e.x, e.y].every(finite) ||
+                typeof e.open !== 'boolean',
+            )))
+      )
+        fail();
+    }
     if (
       t.cover &&
       (!list(t.cover, 500) || t.cover.some((p) => !p || ![p.x, p.y, p.hide?.x, p.hide?.y].every(finite)))
+    )
+      fail();
+    if (
+      t.features &&
+      (!list(t.features, 300) ||
+        t.features.some(
+          (f) =>
+            !f ||
+            typeof f.id !== 'string' ||
+            f.id.length > 50 ||
+            ![
+              'wardrobe',
+              'changing',
+              'booth',
+              'counter',
+              'lights',
+              'blinds',
+              'obstacle',
+              'window',
+              'backdoor',
+              'gate',
+              'corridor',
+              'crowd',
+            ].includes(f.kind) ||
+            typeof f.label !== 'string' ||
+            f.label.length > 100 ||
+            ![f.x, f.y].every(finite) ||
+            (f.building !== undefined &&
+              (!Number.isInteger(f.building) || f.building < 0 || f.building >= t.buildings.length)) ||
+            [f.passage, f.outside, f.original].some((p) => p && ![p.x, p.y].every(finite)),
+        ))
     )
       fail();
   }
@@ -176,6 +303,36 @@ export function validateSave(value: unknown): asserts value is State {
   )
     fail();
   for (const [id, a] of s.actors.entries()) {
+    if (!a) fail();
+    if (
+      (a.hidingPlace !== undefined && (typeof a.hidingPlace !== 'string' || a.hidingPlace.length > 50)) ||
+      (a.enterPlace !== undefined && (typeof a.enterPlace !== 'string' || a.enterPlace.length > 50)) ||
+      [a.revealedUntil, a.exposureUntil, a.movingUntil, a.noiseAt, a.hideLuckUntil].some(
+        (n) => n !== undefined && !finite(n),
+      ) ||
+      (a.inspection &&
+        (typeof a.inspection.feature !== 'string' ||
+          !finite(a.inspection.progress) ||
+          a.inspection.progress < 0)) ||
+      (a.inspectedPlaces &&
+        (typeof a.inspectedPlaces !== 'object' ||
+          Object.keys(a.inspectedPlaces).length > 2000 ||
+          Object.values(a.inspectedPlaces).some((n) => !finite(n))))
+    )
+      fail();
+    if (
+      a.pursuit !== undefined &&
+      (!a.pursuit ||
+        typeof a.pursuit !== 'object' ||
+        !station(a.pursuit.station) ||
+        ![a.pursuit.x, a.pursuit.y, a.pursuit.seenAt, a.pursuit.until].every(finite) ||
+        a.pursuit.seenAt < 0 ||
+        a.pursuit.until < a.pursuit.seenAt ||
+        (a.pursuit.witnessed !== undefined && typeof a.pursuit.witnessed !== 'boolean') ||
+        (a.pursuit.feature !== undefined &&
+          (typeof a.pursuit.feature !== 'string' || a.pursuit.feature.length > 50)))
+    )
+      fail();
     if (
       !a ||
       a.id !== id ||
@@ -184,6 +341,13 @@ export function validateSave(value: unknown): asserts value is State {
       (a.evades !== undefined && (!Number.isInteger(a.evades) || a.evades < 0 || a.evades > 2)) ||
       (a.evadeAt !== undefined && !finite(a.evadeAt)) ||
       !list(a.path, 20000) ||
+      (a.travelPlan !== undefined &&
+        (!a.travelPlan ||
+          !['fastest', 'buffered', 'rail'].includes(a.travelPlan.strategy) ||
+          (a.travelPlan.firstKind !== undefined &&
+            !['local', 'express', 'bus', 'ferry', 'walk'].includes(a.travelPlan.firstKind)) ||
+          !finite(a.travelPlan.notBefore) ||
+          a.travelPlan.notBefore < 0)) ||
       !list(a.journey, 100) ||
       !list(a.searched, 500) ||
       !list(a.visited, 100)
@@ -201,16 +365,65 @@ export function validateSave(value: unknown): asserts value is State {
           l.arrive < l.depart ||
           (l.service !== undefined &&
             (!l.service ||
-              !['fast', 'signal', 'repair'].includes(l.service.mode) ||
+              !['fast', 'signal', 'repair', 'traffic'].includes(l.service.mode) ||
               !finite(l.service.seconds) ||
               l.service.seconds < 1 ||
               l.service.seconds > 10 ||
               !finite(l.service.scheduled) ||
-              (l.service.mode === 'repair' && l.arrive - l.depart <= l.service.seconds))),
+              (['repair', 'traffic'].includes(l.service.mode) && l.arrive - l.depart <= l.service.seconds))),
       )
     )
       fail();
   }
+  if (s.fieldcraft) {
+    const f = s.fieldcraft;
+    if (
+      ![f.revision, f.serial].every(finite) ||
+      !list(f.noises, 24) ||
+      !list(f.trail, 18) ||
+      !f.heard ||
+      !f.cooldowns ||
+      typeof f.heard !== 'object' ||
+      typeof f.cooldowns !== 'object' ||
+      Object.keys(f.heard).length > 3 ||
+      Object.keys(f.cooldowns).length > 2000 ||
+      Object.values(f.cooldowns).some((n) => !finite(n)) ||
+      f.noises.some(
+        (n) =>
+          !n ||
+          !station(n.station) ||
+          ![n.id, n.x, n.y, n.at, n.until, n.radius].every(finite) ||
+          n.radius < 0 ||
+          n.radius > 30 ||
+          ![0, 1, 2].includes(n.source) ||
+          typeof n.kind !== 'string',
+      ) ||
+      f.trail.some(
+        (p) =>
+          !p || !station(p.station) || ![p.x, p.y, p.until].every(finite) || ![0, 1, 2].includes(p.owner),
+      ) ||
+      Object.values(f.heard).some(
+        (p) =>
+          !p ||
+          !station(p.station) ||
+          ![p.id, p.x, p.y, p.until].every(finite) ||
+          typeof p.label !== 'string',
+      )
+    )
+      fail();
+  }
+  if (
+    s.challenge &&
+    (!['shopping-escape', 'three-questions', 'no-cards'].includes(s.challenge.id) ||
+      !['active', 'won', 'lost'].includes(s.challenge.status) ||
+      !station(s.challenge.district) ||
+      !Number.isInteger(s.challenge.questions) ||
+      s.challenge.questions < 0 ||
+      s.challenge.questions > 3 ||
+      !finite(s.challenge.started) ||
+      typeof s.challenge.usedExit !== 'boolean')
+  )
+    fail();
   for (const key of [
     'time',
     'phaseAt',
@@ -284,6 +497,11 @@ export function validateSave(value: unknown): asserts value is State {
       r.hider > 2 ||
       ![r.survival, r.bonus, r.score].every(finite) ||
       typeof r.reason !== 'string' ||
+      (r.hidingPlace !== undefined &&
+        (!r.hidingPlace ||
+          ![r.hidingPlace.x, r.hidingPlace.y].every(finite) ||
+          typeof r.hidingPlace.label !== 'string' ||
+          r.hidingPlace.label.length > 160)) ||
       !list(r.events)
     )
       fail();

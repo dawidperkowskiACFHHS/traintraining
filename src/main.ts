@@ -1,6 +1,22 @@
 import Phaser from 'phaser';
+import { Academy } from './academy';
+import { CHAPTERS } from './academy-content';
+import { QUESTIONS } from './questions';
+import { trainingTerminal } from './orbital-deck';
+import { SpaceScene } from './space-scene';
+import {
+  prepareSpaceTraining,
+  grantFieldTool,
+  SPACE_SAVE_KEY,
+  renderSpaceJourney,
+  upgradeOrbitalDecks,
+} from './space-training';
 import './adventure.css';
 import './cartridge.css';
+import './menus.css';
+import './hud-controls.css';
+import './investigation.css';
+import './space-ui.css';
 import { TownScene } from './scene';
 import {
   newGame,
@@ -14,6 +30,7 @@ import {
   submitHumanAnswer,
   skipHeadStart,
   cancelTravel,
+  stopForLead,
   playCard,
   chooseReward,
   discardCard,
@@ -30,12 +47,16 @@ import {
 import { shell, paint, initialUI, handExpanded, panelClockPaused, type Panel } from './ui';
 import { setPlaybackSpeed, PLAYBACK_SPEEDS } from './playback';
 import { captureMoment, dismissCapture } from './capture-presentation';
+import { dismissReveal, revealMoment } from './round-reveal';
+import { fieldInvestigation, startResearch } from './investigation';
 import { answerChallenge } from './answer-challenge';
 import type { State, Category } from './types';
 import { CARDS } from './cards';
 import { freshSeed } from './run';
 import { renderJourney } from './journey-scene';
 import { pathfind } from './local';
+import { useFeature, plantDecoy, townFeatures, nearbyFeatures, curseActivity } from './fieldcraft';
+import { applyChallenge, CHALLENGES, type ChallengeId } from './challenges';
 import { configureSession, DIFFICULTIES, FORMATS } from './session';
 import { createCoach, advanceCoach } from './coach';
 import { GameAudio } from './audio';
@@ -63,6 +84,50 @@ let state = newGame(freshSeed()),
   hasAppearanceProfile = false;
 const keys = new Set<string>();
 const soundscape = new GameAudio();
+let academyPreviousPause = false;
+let trainingClueAfter: number | null = null;
+const academy = new Academy(
+  () => {
+    academyPreviousPause = state.paused;
+    state.paused = true;
+    keys.clear();
+    soundscape.update(state, false);
+  },
+  () => {
+    state.paused = academyPreviousPause;
+    keys.clear();
+    paint(state, ui);
+  },
+  (mode, role, chapter) => {
+    if (hasActiveMatch) save();
+    const settings = state.settings,
+      appearance = state.appearance;
+    state = newGame('orbital-' + freshSeed(), 20, role);
+    state.settings = settings;
+    state.appearance = appearance;
+    configureSession(state, 'quick', 'standard');
+    prepareSpaceTraining(state, mode, role, chapter);
+    trainingClueAfter = null;
+    startRound(state);
+    hasActiveMatch = true;
+    ui = initialUI();
+    ui.panel = null;
+    keys.clear();
+    save();
+    if (role === 'hider') notify('Take a shuttle, choose a hiding station, and use cover to stay unseen.');
+  },
+  () => grantFieldTool(state),
+  () => act('resume-space'),
+  (preferences) => {
+    Object.assign(state.settings, preferences);
+    document.documentElement.style.setProperty('--text-scale', String(preferences.textScale));
+    try {
+      localStorage.setItem(PREFERENCES_KEY, JSON.stringify(state.settings));
+    } catch {
+      /* The current session retains preferences when storage is unavailable. */
+    }
+  },
+);
 let padEdit = false;
 let returnToTitle = false;
 document.getElementById('app')!.innerHTML = shell();
@@ -139,6 +204,13 @@ const scene = new TownScene(
     }
   },
 );
+const spaceScene = new SpaceScene(
+  () => state,
+  (x, y) => {
+    if (!ui.panel && !state.paused && !academy.active) walkTo(state, 0, { x, y });
+  },
+);
+let spaceRunning = false;
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'world',
@@ -146,7 +218,7 @@ new Phaser.Game({
   height: 512,
   pixelArt: true,
   backgroundColor: '#a5c67c',
-  scene: [scene],
+  scene: [scene, spaceScene],
   scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
   audio: { noAudio: true },
   banner: false,
@@ -158,6 +230,7 @@ const npcAi = new OllamaNpcs(
 void npcAi.connect();
 function notify(text: string) {
   ui.toast = text;
+  ui.toastPanel = ui.panel;
   toastUntil = performance.now() + 4200;
   paint(state, ui);
 }
@@ -168,8 +241,11 @@ function save(manual = false) {
     hasAppearanceProfile = true;
     // The startup menu has a fresh preview world, not the stored match.
     if (hasActiveMatch) {
-      storeMatch(localStorage, serialize(state));
-      ui.hasSave = true;
+      if (state.training) localStorage.setItem(SPACE_SAVE_KEY, serialize(state));
+      else {
+        storeMatch(localStorage, serialize(state));
+        ui.hasSave = true;
+      }
     }
     storageAvailable = true;
     const label = document.getElementById('save-state')!;
@@ -205,15 +281,27 @@ function load(backupOnly = false) {
   }
 }
 function open(panel: Panel) {
+  if (panel === 'map' && ui.panel === 'map' && ui.mapPurpose) {
+    close();
+    return;
+  }
   if (ui.panel === 'new' && (panel === 'settings' || panel === 'tutorial')) returnToTitle = true;
   padEdit = false;
   ui.panel = ui.panel === panel ? null : panel;
+  ui.toast = '';
   if (panel === 'tools') stowHand();
   keys.clear();
   if (panel === 'cards') ui.libraryCard = null;
+  if (panel === 'questions' && fieldInvestigation(state)) ui.investigationQuestion = undefined;
   paint(state, ui);
 }
 function close() {
+  if (ui.panel === 'map' && ui.mapPurpose) {
+    ui.panel = ui.mapPurpose === 'meeting' ? 'team' : 'notebook';
+    ui.mapPurpose = undefined;
+    paint(state, ui);
+    return;
+  }
   if (returnToTitle && (ui.panel === 'settings' || ui.panel === 'tutorial')) {
     returnToTitle = false;
     ui.panel = 'new';
@@ -257,8 +345,146 @@ function rememberNewGameForm() {
   };
 }
 function act(action: string, el?: HTMLElement) {
-  if (action === 'results') dismissCapture(state);
+  if (action === 'setup-tab') {
+    ui.setupTab = el!.dataset.value!;
+    return;
+  }
+  if (action === 'settings-tab') {
+    ui.settingsTab = el!.dataset.value!;
+    return;
+  }
+  if (action === 'notebook-tab') {
+    ui.notebookTab = el!.dataset.value!;
+    return;
+  }
+  if (action === 'field-tab') {
+    ui.fieldTab = el!.dataset.value!;
+    return;
+  }
+  if (action === 'academy') {
+    if (state.training && ui.panel !== 'new')
+      academy.openTerminal(
+        state.settings,
+        state.training.mode,
+        state.hider === 0 ? 'hider' : 'seeker',
+        state.actors[0].station % 10,
+      );
+    else academy.open(state.settings);
+    return;
+  }
+  if (action === 'training-ask' && state.training) {
+    academy.openTerminal(
+      state.settings,
+      state.training.mode,
+      state.hider === 0 ? 'hider' : 'seeker',
+      state.actors[0].station % 10,
+      'ask',
+    );
+    return;
+  }
+  if (action === 'resume-space') {
+    try {
+      state = deserialize(localStorage.getItem(SPACE_SAVE_KEY) || '');
+      hasActiveMatch = true;
+      state.paused = false;
+      ui = initialUI();
+      ui.panel = null;
+    } catch {
+      notify('No readable orbital assignment is saved yet. Start Free Flight or Story Campaign.');
+    }
+    return;
+  }
+  if (state.training && action === 'ask' && el?.dataset.id) {
+    const id = el.dataset.id;
+    academy.openFieldChallenge(
+      state.settings,
+      state.training.mode,
+      'seeker',
+      state.actors[0].station % 10,
+      () => {
+        const error = ask(state, id);
+        ui.panel = null;
+        if (error) notify(error);
+        else trainingClueAfter = state.evidence.length;
+      },
+      QUESTIONS.find((q) => q.id === id)?.title,
+    );
+    return;
+  }
+  if (state.training && action === 'approve-question' && state.questionSuggestion) {
+    const id = state.questionSuggestion.id;
+    academy.openFieldChallenge(
+      state.settings,
+      state.training.mode,
+      'seeker',
+      state.actors[0].station % 10,
+      () => {
+        const error = ask(state, id);
+        ui.panel = null;
+        if (error) notify(error);
+        else trainingClueAfter = state.evidence.length;
+      },
+      QUESTIONS.find((q) => q.id === id)?.title,
+    );
+    return;
+  }
+  if (action === 'replay-jump') {
+    ui.replayTime = Number(el?.dataset.value) || 0;
+    return;
+  }
+  if (action === 'results') {
+    dismissCapture(state);
+    dismissReveal(state);
+  }
   rememberNewGameForm();
+  if (action === 'start-challenge') {
+    const id = el?.dataset.value as ChallengeId;
+    if (!Object.hasOwn(CHALLENGES, id)) return;
+    const settings = state.settings,
+      appearance = state.appearance;
+    state = newGame('field-challenge-' + id, 20, CHALLENGES[id].role === 'seeker' ? 'seeker' : 'hider');
+    state.settings = settings;
+    state.appearance = appearance;
+    startRound(state);
+    applyChallenge(state, id);
+    hasActiveMatch = true;
+    ui = initialUI();
+    ui.panel = null;
+    keys.clear();
+    save();
+    notify(CHALLENGES[id].description);
+    return;
+  }
+  if (
+    action === 'field-use' ||
+    action === 'field-decoy-ground' ||
+    action === 'field-decoy' ||
+    action === 'field-trail' ||
+    action === 'curse-beat'
+  ) {
+    const target = townFeatures(state.world.stations[state.actors[0].station].local).find(
+      (f) => f.id === el?.dataset.value,
+    );
+    const error =
+      action === 'field-decoy-ground'
+        ? plantDecoy(state, 'sound', { x: Number(el?.dataset.x), y: Number(el?.dataset.y) })
+        : action === 'field-use'
+          ? useFeature(state, el!.dataset.value!)
+          : action === 'field-trail'
+            ? plantDecoy(state, 'trail')
+            : action === 'curse-beat'
+              ? curseActivity(state, Number(el?.dataset.index), Number(el?.dataset.value))
+              : target
+                ? plantDecoy(state, 'sound', target)
+                : 'Choose a visible nearby target.';
+    if (error) notify(error);
+    else {
+      ui.panel = null;
+      keys.clear();
+      notify(state.message || 'Done.');
+    }
+    return;
+  }
   if (action === 'interact') {
     interactNow();
     return;
@@ -404,6 +630,8 @@ function act(action: string, el?: HTMLElement) {
       'results',
       'credits',
       'tools',
+      'field',
+      'challenges',
     ].includes(action)
   ) {
     if (action === 'questions' && state.hider === 0) {
@@ -420,13 +648,35 @@ function act(action: string, el?: HTMLElement) {
     close();
     return;
   }
-  if (action === 'new-menu') {
-    ui.setupOpen = false;
+  if (action === 'play-again') {
+    const settings = state.settings,
+      appearance = state.appearance;
+    const mode = state.coach ? 'match' : state.mode;
+    const fresh = newGame(freshSeed(), state.world.stations.length, mode);
+    configureSession(fresh, state.session?.pace ?? 'quick', state.session?.difficulty ?? 'standard');
+    fresh.settings = settings;
+    fresh.appearance = { ...appearance };
+    state = fresh;
+    startRound(state);
+    hasActiveMatch = true;
+    ui = initialUI();
+    ui.panel = null;
+    keys.clear();
+    save();
+    return;
+  }
+  if (action === 'new-menu' || action === 'full-journey' || action === 'title-menu') {
+    try {
+      ui.hasSave = !!localStorage.getItem(SAVE_KEY);
+    } catch {
+      /* Keep the current menu state without storage. */
+    }
+    ui.setupOpen = action !== 'title-menu';
     if (ui.panel !== 'new')
       ui.newGameDraft = {
         seed: freshSeed(),
         size: String(state.world.stations.length),
-        mode: state.coach ? 'match' : state.mode,
+        mode: action === 'full-journey' || state.coach ? 'match' : state.mode,
         pace: state.session?.pace ?? 'quick',
         difficulty: state.session?.difficulty ?? 'standard',
       };
@@ -493,6 +743,7 @@ function act(action: string, el?: HTMLElement) {
   if (action === 'skip-headstart') {
     const err = skipHeadStart(state);
     if (err) notify(err);
+    else if (state.training) ui.toast = '';
     return;
   }
   if (action === 'cancel-travel') {
@@ -500,12 +751,74 @@ function act(action: string, el?: HTMLElement) {
     notify(err || 'Journey canceled. Choose your next move.');
     return;
   }
+  if (action === 'field-leads') {
+    ui.panel = 'questions';
+    return;
+  }
+  if (action === 'inspect-question') {
+    ui.investigationQuestion = value;
+    return;
+  }
+  if (action === 'research') {
+    const error = startResearch(state, value!);
+    if (error) notify(error);
+    else {
+      if (el?.dataset.target !== undefined) state.investigation!.onward = Number(el.dataset.target);
+      ui.panel = null;
+      keys.clear();
+    }
+    return;
+  }
+  if (action === 'cancel-research') {
+    if (state.investigation?.active?.actor === 0) {
+      state.investigation.active = undefined;
+      state.actors[0].path = [];
+      state.actors[0].goal = 'investigating';
+    }
+    return;
+  }
+  if (action === 'stop-for-lead') {
+    notify(stopForLead(state) || 'Getting off together at the next stop.');
+    return;
+  }
+  if (action === 'onward') {
+    ui.selectedStation = state.investigation?.onward ?? state.actors[0].station;
+    ui.mapTab = 'journey';
+    open('map');
+    return;
+  }
+  if (action === 'map-tab') {
+    ui.mapTab = el!.dataset.value as typeof ui.mapTab;
+    return;
+  }
+  if (['route-strategy', 'route-delay', 'route-first-kind', 'departure-kind'].includes(action)) {
+    if (action === 'route-strategy') ui.routeStrategy = value as typeof ui.routeStrategy;
+    else if (action === 'route-delay') ui.routeDelay = Number(value);
+    else if (action === 'route-first-kind')
+      ui.routeFirstKind = (value || undefined) as typeof ui.routeFirstKind;
+    else ui.departureKind = value!;
+    return;
+  }
+  if (action === 'choose-meeting' || action === 'choose-note-station') {
+    ui.mapPurpose = action === 'choose-meeting' ? 'meeting' : 'note';
+    open('map');
+    return;
+  }
   if (action === 'select-station') {
+    ui.mapTab = 'journey';
     ui.selectedStation = index;
+    if (ui.mapPurpose) {
+      ui.panel = ui.mapPurpose === 'meeting' ? 'team' : 'notebook';
+      ui.mapPurpose = undefined;
+    }
     return;
   }
   if (action === 'travel') {
-    const err = travel(state, 0, ui.selectedStation);
+    const err = travel(state, 0, ui.selectedStation, true, {
+      strategy: ui.routeStrategy,
+      notBefore: state.time + ui.routeDelay,
+      firstKind: ui.routeFirstKind,
+    });
     if (err) notify(err);
     else {
       ui.panel = null;
@@ -515,7 +828,12 @@ function act(action: string, el?: HTMLElement) {
   }
   if (action === 'commit') {
     const err = commit(state);
-    notify(err || 'District committed. Find a hiding corner before the seekers arrive.');
+    if (!err) ui.panel = null;
+    notify(
+      err ||
+        state.world.stations[state.actors[0].station].name +
+          ' chosen. Your head start is still running: find cover before the seekers arrive.',
+    );
     return;
   }
   if (action === 'category') {
@@ -550,6 +868,7 @@ function act(action: string, el?: HTMLElement) {
     return;
   }
   if (action === 'inspect') {
+    ui.toast = '';
     ui.selectedCard = index;
     ui.extra = [];
     ui.panel = 'card';
@@ -578,19 +897,26 @@ function act(action: string, el?: HTMLElement) {
     return;
   }
   if (action === 'reward-pick') {
-    const r = state.rewards[0];
-    if (!r) return;
-    ui.reward = ui.reward.includes(index)
-      ? ui.reward.filter((i) => i !== index)
-      : ui.reward.length < r.keep
-        ? [...ui.reward, index]
-        : [...ui.reward.slice(1), index];
+    ui.rewardCard = index;
     return;
   }
-  if (action === 'keep-reward') {
-    if (chooseReward(state, ui.reward)) {
-      ui.reward = [];
-      ui.panel = null;
+  if (action === 'reward-take') {
+    const r = state.rewards[0];
+    const card = ui.rewardCard;
+    if (!r || card === null) return;
+    ui.reward = ui.reward.includes(card)
+      ? ui.reward.filter((i) => i !== card)
+      : ui.reward.length < r.keep
+        ? [...ui.reward, card]
+        : [...ui.reward.slice(1), card];
+    if (ui.reward.length === r.keep) {
+      const titles = ui.reward.map((i) => CARDS[r.cards[i]].title).join(', ');
+      if (chooseReward(state, ui.reward)) {
+        ui.reward = [];
+        ui.rewardCard = null;
+        ui.panel = null;
+        notify('Added to your hand: ' + titles + '.');
+      }
     }
     return;
   }
@@ -613,14 +939,7 @@ function act(action: string, el?: HTMLElement) {
     return;
   }
   if (action === 'command') {
-    const meeting = document.querySelector<HTMLSelectElement>('#meeting-station');
-    teammate(
-      state,
-      value!,
-      value === 'Meet at this station'
-        ? Number(meeting?.value ?? ui.selectedStation)
-        : state.actors[0].station,
-    );
+    teammate(state, value!, value === 'Meet at this station' ? ui.selectedStation : state.actors[0].station);
     ui.panel = null;
     return;
   }
@@ -666,6 +985,7 @@ function act(action: string, el?: HTMLElement) {
   if (action === 'replay') {
     ui.panel = 'replay';
     ui.replayTime = state.phaseAt;
+    ui.replayEventIndex = undefined;
     return;
   }
   if (action === 'remap') {
@@ -730,6 +1050,7 @@ document.addEventListener('input', (e) => {
   }
   if (el.id === 'replay-time') {
     ui.replayTime = Number(el.value);
+    ui.replayEventIndex = undefined;
     return;
   }
   if (el.id === 'text-scale') {
@@ -748,6 +1069,7 @@ document.addEventListener('change', async (e) => {
   const el = e.target as HTMLInputElement;
   if (el.closest('#new-form')) {
     rememberNewGameForm();
+    if (el.name === 'mode') paint(state, ui);
     if (el.name === 'difficulty') {
       const text = document.getElementById('difficulty-description');
       if (text) text.textContent = DIFFICULTIES[el.value as keyof typeof DIFFICULTIES].description;
@@ -759,6 +1081,24 @@ document.addEventListener('change', async (e) => {
   }
   if (el.dataset.ollama === 'enabled') {
     npcAi.configure(el.checked);
+    paint(state, ui);
+    return;
+  }
+  if (el.id === 'replay-event') {
+    ui.replayEventIndex = Number(el.value);
+    ui.replayTime =
+      state.results.at(-1)?.events.filter((event) => event.type !== 'position')[ui.replayEventIndex]?.time ??
+      ui.replayTime;
+    paint(state, ui);
+    return;
+  }
+  if (el.id === 'evidence-select') {
+    ui.evidenceIndex = Number(el.value);
+    paint(state, ui);
+    return;
+  }
+  if (el.id === 'diary-select') {
+    ui.diaryIndex = Number(el.value);
     paint(state, ui);
     return;
   }
@@ -780,10 +1120,6 @@ document.addEventListener('change', async (e) => {
     if (el.dataset.setting === 'autoQuestions') state.questionSuggestion = null;
     paint(state, ui);
     save();
-  }
-  if (el.id === 'fog-category') {
-    ui.category = el.value as Category;
-    paint(state, ui);
   }
   if (el.id === 'save-file' && el.files?.[0]) {
     try {
@@ -814,8 +1150,22 @@ document.addEventListener('focusout', () => {
   setTimeout(() => paint(state, ui), 0);
 });
 function interactNow() {
-  if (captureMoment(state)) {
+  if (state.training && !ui.panel && !state.pending) {
+    const a = state.actors[0],
+      p = trainingTerminal(state.world.stations[a.station].local);
+    if (a.inside === null && Math.hypot(a.x - p.x, a.y - p.y) < 3) {
+      academy.openTerminal(
+        state.settings,
+        state.training.mode,
+        state.hider === 0 ? 'hider' : 'seeker',
+        a.station % 10,
+      );
+      return;
+    }
+  }
+  if (captureMoment(state) || revealMoment(state)) {
     dismissCapture(state);
+    dismissReveal(state);
     open('results');
     return;
   }
@@ -830,17 +1180,34 @@ function interactNow() {
   }
   const result = interact(state);
   if (result === 'station') open('map');
-  else if (result && state.events.at(-1)?.type !== 'speech') notify(result);
+  else if (result === 'field') {
+    const a = state.actors[0];
+    const errand = state.effects.some(
+      (e) => e.target?.station === a.station && Math.hypot(e.target.x - a.x, e.target.y - a.y) < 1,
+    );
+    const feature = nearbyFeatures(state).find((f) => f.kind !== 'crowd');
+    if (feature && !errand) {
+      const error = useFeature(state, feature.id);
+      notify(error || state.message || 'Done.');
+    } else open('field');
+  } else if (result && state.events.at(-1)?.type !== 'speech') notify(result);
 }
 window.addEventListener('keydown', (e) => {
+  if (academy.active) return;
+  if (state.training && ['F1', 'F2'].includes(e.code)) {
+    e.preventDefault();
+    act(e.code === 'F1' ? 'academy' : 'training-ask');
+    return;
+  }
   soundscape.unlock();
   if (
-    captureMoment(state) &&
+    (captureMoment(state) || revealMoment(state)) &&
     !e.repeat &&
     ['Enter', 'Space', 'Escape', state.settings.bindings.interact].includes(e.code)
   ) {
     e.preventDefault();
     dismissCapture(state);
+    dismissReveal(state);
     open('results');
     return;
   }
@@ -865,7 +1232,9 @@ window.addEventListener('keydown', (e) => {
     close();
     return;
   }
-  if ((e.target as HTMLElement).matches('input,textarea,select')) return;
+  const editingField = (e.target as HTMLElement).matches('input,textarea,select');
+  if (editingField && e.code !== 'Escape' && e.code !== 'Tab') return;
+  if (e.code === 'Escape' && (e.target as HTMLElement).matches('select')) return;
   if (ui.panel && e.code === 'Space' && (e.target as HTMLElement).matches('button,summary')) {
     e.preventDefault();
     if (!e.repeat) (e.target as HTMLElement).click();
@@ -874,7 +1243,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Tab' && ui.panel) {
     const nodes = Array.from(
       document.querySelectorAll<HTMLElement>(
-        '#overlay button:not(:disabled),#overlay summary,#overlay input,#overlay select,#overlay textarea,#overlay [role=button]',
+        '#overlay button:not(:disabled),#overlay summary,#overlay input,#overlay select,#overlay textarea,#overlay [role=button],#overlay .question-option[tabindex]',
       ),
     ).filter((n) => n.getBoundingClientRect().width > 0);
     if (e.shiftKey && document.activeElement === nodes[0]) {
@@ -898,8 +1267,9 @@ window.addEventListener('keydown', (e) => {
     close();
     return;
   }
-  if (e.code === 'Enter' && (e.target as HTMLElement).getAttribute('role') === 'button') {
-    (e.target as HTMLElement).click();
+  if (['Enter', 'Space'].includes(e.code) && (e.target as Element).getAttribute('role') === 'button') {
+    e.preventDefault();
+    if (!e.repeat) (e.target as Element).dispatchEvent(new MouseEvent('click', { bubbles: true }));
     return;
   }
   const b = state.settings.bindings;
@@ -943,10 +1313,12 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
   if (!e.repeat) {
     if (!ui.panel && ['BracketLeft', 'BracketRight'].includes(e.code)) {
-      const index = PLAYBACK_SPEEDS.indexOf(state.speed as 1 | 2 | 4 | 8);
+      const index = PLAYBACK_SPEEDS.indexOf(state.speed as (typeof PLAYBACK_SPEEDS)[number]);
       setPlaybackSpeed(
         state,
-        PLAYBACK_SPEEDS[Math.max(0, Math.min(3, index + (e.code === 'BracketRight' ? 1 : -1)))],
+        PLAYBACK_SPEEDS[
+          Math.max(0, Math.min(PLAYBACK_SPEEDS.length - 1, index + (e.code === 'BracketRight' ? 1 : -1)))
+        ],
       );
       e.preventDefault();
       paint(state, ui);
@@ -1061,7 +1433,7 @@ function padInput(now: number) {
           active?.closest('#overlay') &&
           active.matches('button,summary,[role=button],input[type=radio],input[type=checkbox]')
         )
-          active.click();
+          active.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         else document.querySelector<HTMLElement>('#overlay button:not(:disabled)')?.focus();
       } else if (ui.handNavigation) {
         if (document.activeElement?.closest('#hand')) (document.activeElement as HTMLElement).click();
@@ -1097,13 +1469,15 @@ function padInput(now: number) {
           ),
         );
         active.dispatchEvent(new Event('input', { bubbles: true }));
+        if (active.classList.contains('entry-scrubber'))
+          active.dispatchEvent(new Event('change', { bubbles: true }));
       }
       padRepeat = now + 220;
       return { dx: 0, dy: 0, sprint: false };
     }
     const nodes = Array.from(
       document.querySelectorAll<HTMLElement>(
-        '#overlay button:not(:disabled),#overlay input:not([type=hidden]),#overlay select,#overlay textarea,#overlay [role=button]',
+        '#overlay button:not(:disabled),#overlay summary,#overlay input:not([type=hidden]),#overlay select,#overlay textarea,#overlay [role=button],#overlay .question-option[tabindex]',
       ),
     ).filter((n) => n.getBoundingClientRect().width > 0);
     const current = nodes.indexOf(document.activeElement as HTMLElement),
@@ -1115,9 +1489,44 @@ function padInput(now: number) {
   return ui.panel ? { dx: 0, dy: 0, sprint: false } : { dx, dy, sprint: !!press(7) };
 }
 function frame(now: number) {
+  upgradeOrbitalDecks(state);
   recordFrame(now);
   const dt = Math.min(0.05, (now - (lastFrame || now)) / 1000);
   lastFrame = now;
+  if (!!state.training !== spaceRunning && scene.scene) {
+    spaceRunning = !!state.training;
+    if (spaceRunning) {
+      scene.scene.launch('space-deck');
+      scene.scene.setVisible(false, 'town');
+      scene.scene.pause('town');
+    } else {
+      scene.scene.stop('space-deck');
+      scene.scene.setVisible(true, 'town');
+      scene.scene.resume('town');
+    }
+  }
+  document.body.classList.toggle('space-mode', !!state.training);
+  if (!state.training) document.body.classList.remove('space-ready');
+  if (state.training) {
+    const role = state.hider === 0 ? 'hider' : 'seeker';
+    state.training.chapter = academy.objective(role);
+    const chapter = state.training.mode === 'story' ? state.training.chapter : state.actors[0].station % 10;
+    const label = `${state.training.mode === 'story' ? 'Assignment ' + (chapter + 1) : 'Practice'}: ${CHAPTERS[chapter].title} · F1`;
+    const goal = document.getElementById('space-learning-objective');
+    if (goal) {
+      const short = state.training.mode === 'story' ? 'Training · ' + (chapter + 1) : 'Training';
+      if (goal.textContent !== short) goal.textContent = short;
+      if (goal.getAttribute('aria-label') !== label) {
+        goal.setAttribute('aria-label', label);
+        goal.setAttribute('title', label);
+      }
+    }
+  }
+  if (academy.active) {
+    academy.tick(dt);
+    requestAnimationFrame(frame);
+    return;
+  }
   npcAi.tick(now, !state.coach && !ui.panel && !state.paused && !document.hidden);
   const pad = padInput(now),
     b = state.settings.bindings;
@@ -1143,6 +1552,30 @@ function frame(now: number) {
         (b.sprint === 'ShiftLeft' && keys.has('ShiftRight')),
     });
   }
+  if (state.training && trainingClueAfter !== null && state.evidence.length > trainingClueAfter) {
+    trainingClueAfter = null;
+    ui.notebookTab = 'clues';
+    ui.evidenceIndex = -1;
+    ui.panel = 'notebook';
+    keys.clear();
+  }
+  if (state.training && state.hider === 0 && state.pending) {
+    const key = answerChallenge(state)?.key;
+    if (key && state.training.gate !== key) {
+      state.training.gate = key;
+      academy.openFieldChallenge(
+        state.settings,
+        state.training.mode,
+        'hider',
+        state.actors[0].station % 10,
+        () => {
+          submitHumanAnswer(state);
+          ui.panel = null;
+        },
+        QUESTIONS.find((q) => q.id === state.pending?.id)?.title,
+      );
+    }
+  }
   if (ui.toast && now > toastUntil) ui.toast = '';
 
   if (now - lastPaint > 160) {
@@ -1155,7 +1588,8 @@ function frame(now: number) {
   }
   advanceCoach(state);
   soundscape.update(state, !ui.panel);
-  renderJourney(state);
+  if (state.training) renderSpaceJourney(state);
+  else renderJourney(state);
   requestAnimationFrame(frame);
 }
 paint(state, ui);

@@ -1,4 +1,5 @@
 import type { State } from './types';
+import { resetInvestigation } from './investigation';
 export const FORMATS = {
   quick: {
     title: 'Quick journey',
@@ -41,4 +42,6 @@ export function configureSession(s: State, pace: string, difficulty: string) {
   s.rules.targetPoints = FORMATS[p].points;
   s.rules.seekerSpeed = DIFFICULTIES[d].speed;
   s.rules.sightRange = DIFFICULTIES[d].sight;
+  s.rules.fieldInvestigation = true;
+  resetInvestigation(s);
 }

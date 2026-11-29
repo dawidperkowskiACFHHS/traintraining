@@ -32,3 +32,15 @@ In a clear two-second corridor test, walking covered 6.40 tiles and sprinting 10
 Movement and sprint time now accumulate locally by phase and role in saved matches and exported support reports. No data is transmitted. Real-player sprint uptime and reasons for walking must be collected using [the playtest protocol](PLAYTEST.md) before choosing a stamina system or different default pace.
 
 Full per-district measurements are in `artifacts/release/stealth-audit.json`.
+
+## Chase and witnessed hiding
+
+Either seeker's live sight or active pursuit blocks new team questions, including human requests, queued model suggestions and automatic questions. Existing pending answers/rewards retain their normal resolution and pause rules. Both NPC seekers prioritize the chase over questions and ordinary patrols. The companion can close on a visible hider while the human leader controls their own movement; normal party travel and regrouping remain in place outside a chase.
+
+Seekers share only observed positions. Live sightings refresh an eight-second pursuit memory; unseen movement never updates that point. Losing sight and changing hiding spots can therefore break the pursuit. Ordinary witnessed cover does not suppress perception while the hider remains at that point in a clear sightline. Witnessed furniture entries retain their observed location for up to 45 seconds so a 25-second movement curse does not erase the observation. Inspecting an empty remembered place clears that lead for the team.
+
+Only a hedge beside at least two solid cardinal neighbors, or a wardrobe in a room with both lights off and blinds closed, qualifies for the lucky-hide exception. All witnesses must be more than three tiles away. One seeded d20 roll succeeds only on 20 (5%); a 30-second per-hider cooldown prevents hide-key rerolls. The cooldown, random stream and pursuit observations are saved. Success clears the current pursuit, not close-range visibility or future inspections. These are initial tuning values; no human balance study is claimed.
+
+## Expanded residential interiors
+
+New-world homes use 22×16-tile interior bounds, with a 20×14 floor before fixtures, behind the original street footprints. Bedroom, kitchen and sitting-room partitions block movement and sight. Entry/exit edges cost one navigation step rather than the artificial coordinate distance; the transition does not inflate recorded walking distance. Both seekers and residents traverse those edges, witnessed entries preserve pursuit, and opened windows/back doors remain usable in both directions. Inspection coverage includes the extra rooms. Existing worlds retain their saved layout. Larger search spaces have not received a new human difficulty or win-rate study; search caps, actor speed and detection ranges are unchanged.

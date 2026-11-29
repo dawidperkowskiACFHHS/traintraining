@@ -4,6 +4,14 @@ Build: 1.1.0-rc.2. Scope: single-player Windows, keyboard/mouse and standard con
 
 ## Session 1: five new players
 
+For the investigation/travel update, compare a new journey with a legacy save on a matched seed. Observe the first departure, radio calls used while stationary, field checks selected, and any plan changed after new evidence. Ask each player why they chose a bus/train, which departure a clue cost, and what they gave up. Extra walking alone is not success: retain the change only if players can explain a consequential choice and show less repetitive approval without more aimless waiting. Try a timed witness, a missed opportunity, a clue stop during a connection, and continuing onward after the clue. New field checks must be useful rather than mandatory tolls.
+
+In the final district, ask players to assign their partner a different route and explain why checked rooms can become occupied again. Test both hiding roles at the announced late-clue deadlines. Compare time to the next useful action, repetitive searches and perceived fairness. At timeout, check whether players understand who outlasted whom and where the hiding place was. Finally, ask a practice player to start a full journey without guidance. Recheck these decisions at 880×700, 140% text, reduced motion and with a physical controller. Automated checks do not establish enjoyment or human win rates.
+
+The local-stealth update also needs one observed run of each short challenge and a normal hiding/seeking rotation. Check that players can find Nearby objects, enter/leave each furniture type, recognize a timed inspection, explain a sound lead versus verified evidence, and deliberately use a crowd or passing train. Ask them to open an alternate exit and move a stool/display without coaching. Record accidental interactions, blocked passages, label/HUD overlap, actual chase duration, distraction spam, and whether active errands feel more engaging than waiting. Test quiet hiding as well as active escape. These observations determine tuning; automated rules tests cannot establish enjoyment.
+
+Listen to the ambience with music/effects individually muted: café/crowd murmur, station PA chimes, outdoor rain, roof rain and indoor muffling. Check all channels and master mute. Use keyboard/mouse and a physical controller, then 140% text and reduced motion. The local ambience is original synthesis, with no recorded dialogue or external audio service.
+
 Give each participant the complete Windows zip, START-HERE.txt and feedback.html. Do not install development tools or coach their choices. Ask permission to take observation notes; do not record or upload anything automatically.
 
 1. Extract and launch the game without a terminal. Choose Learn to play and complete hiding and seeking.

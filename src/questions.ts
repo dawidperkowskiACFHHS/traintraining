@@ -2,6 +2,7 @@ import type { Question, World, Category, State, Evidence } from './types';
 import { distance } from './random';
 import { km } from './world';
 import { inTransit } from './transit';
+import { teamChasing } from './fieldcraft';
 const rewards: Record<Category, [number, number]> = {
   Matching: [3, 1],
   Measuring: [3, 1],
@@ -94,14 +95,28 @@ export function questionKey(id: string, origin: number, previous: number) {
   return `${id}:${origin}:${id === 'warmer' || id === 'much-warmer' ? previous : ''}`;
 }
 export function questionLegal(s: State, id: string, actor: number): string | null {
+  if (s.challenge?.id === 'three-questions' && s.challenge.questions >= 3)
+    return 'Three-question budget used. Search locally.';
   const q = QUESTIONS.find((q) => q.id === id),
     a = s.actors[actor];
   if (!q) return 'Unknown question';
   if (s.phase !== 'search') return 'Questions open when the search begins.';
   if (actor === s.hider) return 'Hiders answer questions.';
+  if (teamChasing(s))
+    return 'Hider in sight or an active chase. Focus on the pursuit before asking more questions.';
   if (s.pending) return 'A question is already waiting for an answer.';
   if (inTransit(a, s.time)) return 'Wait until you disembark.';
   if (s.time < s.questionReady) return `Team cooldown: ${Math.ceil(s.questionReady - s.time)} seconds.`;
+  if (s.rules.fieldInvestigation && s.investigation && !s.coach && !s.challenge && !s.training) {
+    if (s.investigation.active) return 'Finish checking the place before using the radio.';
+    if (s.investigation.radio <= 0)
+      return 'No calls left. Check a place in a new district to refill.';
+    if (
+      ['Tentacles', 'Photo'].includes(q.category) &&
+      (a.station === s.start || !s.investigation.visited.includes(a.station))
+    )
+      return 'Visit another district and check a place to unlock this.';
+  }
   const effect = s.effects.find((e) => e.slot === 'investigation');
   if (effect && [0, 1, 2, 6].includes(effect.card)) return 'Clear the investigation curse first.';
   if (effect?.card === 5 && effect.category === q.category) return `${q.category} is lost in brain fog.`;

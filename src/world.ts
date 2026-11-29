@@ -2,6 +2,7 @@ import type { World, Station, Edge, Leg, Archetype } from './types';
 import { hash, random, distance } from './random';
 import { makeTown, reachableTiles } from './local';
 import { nextService } from './service-conditions';
+import { TRANSPORT } from './transport';
 export const KIND_NAMES: Record<Archetype, string> = {
   city: 'City district',
   market: 'Market town',
@@ -13,10 +14,10 @@ export const KIND_NAMES: Record<Archetype, string> = {
   rural: 'Rural stop',
 };
 export const LINE_NAMES = [
-  'Fern local',
-  'Sunset local',
-  'Bay express',
-  'Cross-country',
+  'Fern local train',
+  'Sunset local train',
+  'Bay bullet train',
+  'Cross-country bullet train',
   'Footpath',
   'Ferry',
   'Country bus',
@@ -154,16 +155,8 @@ export function generateWorld(seed: string, count = 30): World {
       b,
       kind,
       line: line ?? ((first.x + last.x) / 2 < 48 ? 0 : 1),
-      duration: Math.round(
-        kind === 'walk'
-          ? 18 + length * 1.2
-          : kind === 'express'
-            ? 10 + length * 0.3
-            : kind === 'ferry'
-              ? 15 + length * 0.65
-              : 9 + length * 0.52,
-      ),
-      every: kind === 'walk' ? 1 : kind === 'express' ? 24 : kind === 'ferry' ? 20 : 12,
+      duration: Math.round(TRANSPORT[kind].base + length * TRANSPORT[kind].perKm),
+      every: TRANSPORT[kind].every,
       offset: Math.floor(random(r) * 6),
       bend: {
         x: (first.x + last.x) / 2 - (last.y - first.y) * curve,
@@ -201,9 +194,9 @@ export function generateWorld(seed: string, count = 30): World {
   }
   for (const [index, center] of centers.entries()) {
     const target = [...stations]
-      .filter((s) => s.id !== 0)
+      .filter((s) => s.id !== 0 && ['city', 'rail', 'market'].includes(s.kind))
       .sort((a, b) => distance(a, center) - distance(b, center))[0];
-    add(0, target.id, 'express', 2 + (index % 2));
+    if (target) add(0, target.id, 'express', 2 + (index % 2));
   }
   const coast = stations.filter((s) => s.kind === 'coast').sort((a, b) => a.y - b.y);
   for (let i = 1; i < coast.length; i++) add(coast[i - 1].id, coast[i].id, 'ferry', 5);
@@ -213,9 +206,17 @@ export function generateWorld(seed: string, count = 30): World {
   }
   for (const station of stations.filter((station) => station.id % 5 === 2)) {
     const nearby = [...stations]
-      .filter((other) => other.id !== station.id)
+      .filter(
+        (other) =>
+          other.id !== station.id &&
+          !edges.some(
+            (e) =>
+              ['local', 'express'].includes(e.kind) &&
+              ((e.a === station.id && e.b === other.id) || (e.b === station.id && e.a === other.id)),
+          ),
+      )
       .sort((a, b) => distance(a, station) - distance(b, station))[0];
-    add(station.id, nearby.id, 'bus', 6);
+    if (nearby) add(station.id, nearby.id, 'bus', 6);
   }
   const world: World = {
     seed,
@@ -247,7 +248,7 @@ export function route(world: World, from: number, to: number, time: number): Leg
     for (const e of world.edges) {
       if (e.a !== a && e.b !== a) continue;
       const b = e.a === a ? e.b : e.a;
-      const leg = nextService(world,e,a,b,d[a]);
+      const leg = nextService(world, e, a, b, d[a]);
       const arrive = leg.arrive;
       if (arrive < d[b]) {
         d[b] = arrive;

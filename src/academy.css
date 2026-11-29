@@ -1,0 +1,668 @@
+.academy {
+  --ac-scale: 1;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  color: #d6dde4;
+  font:
+    calc(16px * var(--ac-scale)) / 1.4 Atkinson,
+    'Segoe UI',
+    sans-serif;
+  color-scheme: dark;
+}
+.academy[hidden] {
+  display: none;
+}
+.academy * {
+  box-sizing: border-box;
+}
+.academy button,
+.academy input,
+.academy select {
+  font: inherit;
+  color: inherit;
+}
+.academy button {
+  border: 1px solid #536c84;
+  border-radius: 0;
+  padding: 11px 17px;
+  background: #24364a;
+  min-height: 44px;
+  cursor: pointer;
+  box-shadow: none;
+  text-align: left;
+  line-height: 1.4;
+}
+.academy button:hover:not(:disabled) {
+  background: #3d5369;
+  border-color: #d7a51e;
+  color: #ffca35;
+}
+.academy button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.academy :focus-visible {
+  outline: 3px solid #eab622;
+  outline-offset: 3px;
+}
+.academy ::selection {
+  background: #e6b82d;
+  color: #08111b;
+}
+.academy input {
+  caret-color: #e6b82d;
+}
+.academy .ac-primary {
+  color: #08111b;
+  background: #e6b82d;
+  border-color: #e6b82d;
+  font-weight: 700;
+}
+.academy button.ac-primary:hover:not(:disabled) {
+  color: #08111b;
+  background: #f6cb51;
+  border-color: #f6cb51;
+}
+.academy .ac-primary small {
+  color: #26313b;
+}
+.academy .ac-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: #c4d2df;
+  padding: 8px 0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.academy .ac-quiet:hover:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+}
+.academy h1,
+.academy h2,
+.academy h3 {
+  font-family: Cartridge, monospace;
+  letter-spacing: 0;
+  line-height: 1.2;
+  color: #e6b82d;
+}
+.academy h2 {
+  font-size: 30px;
+  font-weight: 650;
+}
+.academy h3 {
+  font:
+    650 20px/1.4 Atkinson,
+    sans-serif;
+  color: #e2e5e8;
+  margin: 15px 0;
+}
+.academy p {
+  margin: 0 0 18px;
+}
+.academy a {
+  color: #35a9e8;
+  text-underline-offset: 4px;
+}
+.academy select,
+.academy input {
+  padding: 10px;
+  border: 1px solid #63758a;
+  border-radius: 0;
+  background: #0b1522;
+}
+.academy select {
+  max-width: 100%;
+}
+.academy .ac-small {
+  font-size: 0.78em;
+  color: #95a5b5;
+  line-height: 1.6;
+}
+.academy .ac-chapter {
+  color: #bac8d4;
+  font-size: 0.9em;
+  text-transform: capitalize;
+}
+.ac-game-title {
+  min-height: 100dvh;
+  background:
+    linear-gradient(90deg, #050a12ef 0%, #050a12d9 28%, #050a1244 55%, #050a1200 85%),
+    url('/art/space/station-title.png') center/cover;
+  display: flex;
+  align-items: center;
+  padding: 24px 6%;
+  height: 100dvh;
+  overflow: auto;
+}
+.ac-game-menu {
+  width: min(480px, 100%);
+  padding: 24px;
+  background: #080f18bf;
+}
+.ac-game-menu h1 {
+  font-size: 72px;
+  line-height: 0.85;
+  color: #dfaf28;
+  margin: 0 0 16px;
+}
+.ac-game-menu h1 span {
+  font-size: 26px;
+  line-height: 1.2;
+  display: block;
+  color: #b4c0cc;
+  letter-spacing: 1px;
+  margin-top: 12px;
+}
+.ac-title-tagline {
+  color: #b8c4cf;
+  font-size: 17px;
+}
+.ac-role-help {
+  color: #c4d0db;
+  max-width: 42ch;
+  font-size: 0.9em;
+}
+.ac-learning-route {
+  color: #bfcedb;
+  font-size: 0.9em;
+}
+.ac-console.ac-decision {
+  width: min(760px, 100%);
+}
+.ac-console.ac-task {
+  width: min(880px, 100%);
+}
+.ac-decision-status,
+.ac-decision-nav {
+  padding: 8px 24px;
+  color: #adc0cf;
+  font-size: 14px;
+  border-bottom: 1px solid #304354;
+}
+.ac-decision-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ac-study-menu,
+.ac-examples {
+  margin: 12px 0;
+  color: #bfceda;
+  font-size: 0.9em;
+}
+.ac-request-context {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #455c70;
+}
+.ac-request-context strong,
+.ac-request-context span {
+  display: block;
+}
+.ac-request-context strong {
+  font-size: 0.8em;
+  color: #adc7d8;
+  margin-bottom: 6px;
+}
+.ac-role-switch {
+  display: flex;
+  gap: 7px;
+  margin: 20px 0;
+}
+.ac-role-switch button {
+  flex: 1;
+  font-family: Cartridge, monospace;
+  font-size: 20px;
+  text-align: center;
+  background: #162333;
+  color: #b2c0cf;
+}
+.ac-role-switch button[aria-pressed='true'] {
+  border-color: #d3a221;
+  color: #eabc32;
+  background: #41371e;
+}
+.ac-track {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #a9b5c0;
+  font-size: 0.8em;
+  margin: 12px 0 0;
+}
+.ac-title-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ac-title-actions button {
+  font-family: Cartridge, monospace;
+  font-size: 22px;
+  background: #1a2b3e;
+  padding: 12px 16px;
+}
+.ac-title-actions button small {
+  display: block;
+  font:
+    14px/1.4 Atkinson,
+    sans-serif;
+  color: #9dabb9;
+  margin-top: 5px;
+}
+.ac-title-controls {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #b0bdc9;
+  margin: 16px 0 0 !important;
+}
+.ac-game-menu > .ac-small {
+  font-size: 11px;
+  margin: 12px 0 0;
+}
+.ac-training-options {
+  margin-top: 16px;
+  color: #bac8d5;
+  font-size: 0.875em;
+}
+.academy summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.ac-exit {
+  margin-top: 8px;
+}
+.ac-console-shade {
+  position: fixed;
+  inset: 0;
+  background: #030811af;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ac-console {
+  width: min(880px, 100%);
+  max-height: calc(100dvh - 40px);
+  background: #111d2b;
+  border: 1px solid #5f778e;
+  display: flex;
+  flex-direction: column;
+}
+.ac-console > header {
+  padding: 16px 24px;
+  background: #1b2c40;
+  border-bottom: 1px solid #394f66;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+}
+.ac-console > header button {
+  font:
+    16px Cartridge,
+    monospace;
+  background: #263a50;
+}
+.ac-console h2 {
+  margin: 0;
+}
+.ac-terminal-tabs {
+  display: flex;
+  background: #0a131f;
+  border-bottom: 1px solid #31455c;
+  gap: 4px;
+  padding: 4px 16px;
+  flex-wrap: wrap;
+}
+.ac-terminal-tabs button {
+  font:
+    16px Cartridge,
+    monospace;
+  background: transparent;
+  padding: 8px 12px;
+  min-height: 44px;
+  border-width: 1px;
+  border-color: transparent;
+  color: #b4c5d5;
+}
+.ac-terminal-tabs button[aria-pressed='true'] {
+  color: #e6b82d;
+  border-bottom-color: #e6b82d;
+  background: #1a2c3e;
+}
+.ac-pause-state {
+  margin-left: auto;
+  align-self: center;
+  color: #adbfce;
+  font-size: 13px;
+}
+.ac-console-body {
+  padding: 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  scrollbar-color: #536e88 #0b1522;
+  scrollbar-width: thin;
+}
+.ac-console-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 12px;
+}
+.ac-study-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.ac-console-actions button {
+  font:
+    19px Cartridge,
+    monospace;
+}
+.ac-source {
+  font-size: 0.78em;
+  border-top: 1px solid #384a5d;
+  padding: 13px 0;
+  color: #8ea3b6;
+  margin-top: 16px;
+}
+.ac-source summary {
+  cursor: pointer;
+}
+.ac-source p {
+  margin: 12px 0;
+}
+.ac-lesson {
+  border-bottom: 1px solid #314255;
+  padding: 0 0 20px;
+  margin-bottom: 20px;
+}
+.ac-lesson p {
+  color: #b5c1cd;
+}
+.ac-simulation-label {
+  color: #b6c6d4;
+  font-size: 0.875em;
+  margin-bottom: 4px !important;
+}
+.ac-procedure-work {
+  min-width: 0;
+  margin-top: 16px;
+}
+.ac-procedure-work > small {
+  font-size: 0.8em;
+  color: #b1c2d1;
+}
+.ac-procedure-work h3 {
+  font-size: 19px;
+}
+.ac-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0;
+}
+.ac-answers button {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: #192b3d;
+  font-size: 1em;
+  width: 100%;
+}
+.ac-feedback {
+  padding: 14px 0 0;
+  background: transparent;
+  border-top: 1px solid #3d655f;
+  margin: 16px 0;
+}
+.ac-feedback strong {
+  font:
+    700 16px/1.4 Atkinson,
+    sans-serif;
+  color: #5fc39a;
+}
+.ac-feedback p {
+  margin: 8px 0 0;
+  font-size: 0.9em;
+}
+.ac-feedback.retry {
+  background: transparent;
+  border-color: #aa7d28;
+}
+.ac-feedback.retry strong {
+  color: #e1ab25;
+}
+.ac-hint {
+  padding: 13px;
+  border-left: 1px solid #c28f14;
+  color: #d1b45c;
+  margin-top: 15px !important;
+}
+.ac-demo-action {
+  background: #122736;
+  border: 1px solid #3e637c;
+  padding: 20px;
+  margin: 20px 0;
+}
+.ac-demo-action p {
+  color: #aebfcb;
+  margin: 12px 0 0;
+}
+.ac-referral-record {
+  border-bottom: 1px solid #47617b;
+  padding-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: 0.8em;
+  margin: 0 0 16px;
+}
+.ac-referral-record dt {
+  color: #adbfce;
+}
+.ac-selected-answer {
+  color: #d5e0e9;
+  padding: 12px 0;
+  margin-bottom: 0 !important;
+}
+.ac-referral-record dd {
+  margin: 6px 0 0;
+  color: #e0b22c;
+}
+.ac-question {
+  font-size: 22px !important;
+}
+.academy progress {
+  width: 100%;
+  height: 7px;
+  accent-color: #d2a11e;
+  margin: 12px 0 22px;
+}
+.ac-result-stamp {
+  font:
+    54px Cartridge,
+    monospace;
+  letter-spacing: 4px;
+  color: #d5a820;
+  border: 3px solid #9c7724;
+  padding: 20px;
+  text-align: center;
+  max-width: 360px;
+  margin: 10px auto 28px;
+  transform: rotate(-3deg);
+}
+#academy-ask label {
+  display: block;
+  margin-bottom: 9px;
+  color: #a8b9c7;
+  font-size: 0.85em;
+}
+.ac-ask-input {
+  display: flex;
+  gap: 10px;
+}
+.ac-ask-input input {
+  min-width: 0;
+  flex: 1;
+}
+.ac-ask-input button {
+  font:
+    20px Cartridge,
+    monospace;
+  color: #d9ae2d;
+}
+.ac-example-questions,
+.ac-topic-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+}
+.ac-example-questions button,
+.ac-topic-index button {
+  font-size: 0.875em;
+  min-height: 44px;
+  padding: 8px 12px;
+  box-shadow: none;
+  background: #172a3d;
+}
+.ac-answer-results {
+  margin-top: 25px;
+}
+.ac-record-table {
+  overflow: auto;
+}
+.academy table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78em;
+}
+.academy th,
+.academy td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #34485c;
+  text-align: left;
+}
+.academy thead th {
+  color: #d5a71c;
+}
+.academy td {
+  color: #94abbc;
+}
+.academy th {
+  font-weight: 500;
+}
+.ac-record-table + .ac-study-actions {
+  margin-top: 12px;
+}
+.ac-import-label {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 24px 0;
+}
+.ac-setting + .ac-track {
+  margin-bottom: 20px;
+}
+.ac-setting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid #34495f;
+  margin-bottom: 20px;
+}
+.ac-setting input {
+  width: 22px;
+  height: 22px;
+  accent-color: #d5a621;
+}
+.ac-notice {
+  padding: 14px;
+  background: #1a3331;
+  border: 1px solid #507d72;
+  color: #c6e3d7;
+}
+.ac-reduced * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (max-width: 760px) {
+  .ac-game-title {
+    padding: 24px 16px;
+    background-position: 65% center;
+  }
+  .ac-game-menu {
+    padding: 20px;
+    max-width: 450px;
+  }
+  .ac-game-menu h1 {
+    font-size: 65px;
+  }
+  .ac-console-shade {
+    padding: 10px;
+  }
+  .ac-console {
+    max-height: calc(100dvh - 20px);
+  }
+  .ac-console > header,
+  .ac-console-body {
+    padding: 17px;
+  }
+  .ac-console h2 {
+    font-size: 25px;
+  }
+  .ac-terminal-tabs button {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .ac-ask-input {
+    flex-direction: column;
+  }
+  .ac-console-actions button {
+    flex: 1;
+    min-width: 140px;
+  }
+}
+@media (max-height: 850px) {
+  .ac-role-help {
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+  .ac-game-title {
+    padding-block: 12px;
+    align-items: safe center;
+  }
+  .ac-game-menu {
+    padding: 16px 24px;
+  }
+  .ac-game-menu h1 {
+    font-size: 58px;
+  }
+  .ac-game-menu h1 span {
+    font-size: 22px;
+    margin-top: 8px;
+  }
+  .ac-role-switch {
+    margin: 16px 0;
+  }
+  .ac-title-controls {
+    display: none;
+  }
+  .ac-console-shade {
+    padding: 12px;
+  }
+  .ac-console {
+    max-height: calc(100dvh - 24px);
+  }
+  .ac-console-body {
+    padding: 16px 24px;
+  }
+  .ac-console h2 {
+    font-size: 26px;
+  }
+}

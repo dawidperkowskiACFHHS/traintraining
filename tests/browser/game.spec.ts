@@ -28,7 +28,7 @@ test('a human walks, boards a real timetable service, commits, saves and resumes
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await page.getByRole('button', { name: 'New journey', exact: true }).click();
-  await page.locator('[data-disclosure=journey-options] > summary').click();
+  await page.locator('[data-action=setup-tab][data-value=world]').click();
   await page.locator('[name=seed]').fill('browser-timetable');
   await page.locator('select[name=size]').selectOption('20');
   await page.getByRole('button', { name: 'Start game' }).click();
@@ -91,11 +91,14 @@ test('human seeker uses all categories, notebook photos, teammate and curse task
   for (const category of ['Matching', 'Measuring', 'Radar', 'Thermometer', 'Tentacles', 'Photo']) {
     await menuAction(page, 'questions');
     await page.locator(`[data-action=category][data-value="${category}"]`).click();
-    await page.locator('[data-action=ask]:not(:disabled)').first().click();
+    await page
+      .locator(`.question-group[aria-label="${category}"] [data-action=ask]:not(:disabled)`)
+      .first()
+      .click();
     await page.waitForTimeout(450);
   }
   await page.keyboard.press('KeyN');
-  await expect(page.locator('.evidence')).toHaveCount(6);
+  await expect(page.locator('#evidence-select')).toHaveAttribute('max', '5');
   await expect(page.locator('.postcard img')).toBeVisible();
   await page.screenshot({ path: 'artifacts/seeker-evidence.png', fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'Close panel' }).click();
@@ -124,7 +127,7 @@ test('human hider answers, selects rewards, pays card costs and gets a truthful 
   await page.getByRole('button', { name: 'Send reply', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Choose your reward' })).toBeVisible();
   await page.locator('[data-action=reward-pick]').first().click();
-  await page.getByRole('button', { name: 'Keep 1 / 1 selected' }).click();
+  await page.locator('[data-action=reward-take]').click();
   await page.keyboard.press('KeyR');
   await page.locator('#hand [data-action=inspect]').first().click();
   await page.locator('[data-action=extra][data-index="1"]').click();
@@ -133,7 +136,7 @@ test('human hider answers, selects rewards, pays card costs and gets a truthful 
   await page.screenshot({ path: 'artifacts/hider-card-played.png', fullPage: true, animations: 'disabled' });
   await openMenu(page);
   await page.locator('#overlay [data-action=cards]').click();
-  await expect(page.locator('.card-library .travel-card')).toHaveCount(24);
+  await expect(page.locator('.card-index-entry')).toHaveCount(24);
   await page.locator('[data-action=library-card][data-index="19"]').click();
   await expect(page.locator('.card-rules')).toContainText('Once during local search');
   await page.screenshot({ path: 'artifacts/card-guide.png', fullPage: true, animations: 'disabled' });
@@ -145,7 +148,7 @@ test('desktop viewport, accessible settings, rebinding and simulated gamepad inp
   await seedSave(page, serialize(s));
   await page.setViewportSize({ width: 1280, height: 800 });
   await menuAction(page, 'settings');
-  await page.locator('[data-disclosure=controls] > summary').click();
+  await page.locator('[data-action=settings-tab][data-value=controls]').click();
   await page.locator('[data-action=remap][data-value="up"]').click();
   await page.keyboard.press('KeyI');
   await expect(page.locator('[data-action=remap][data-value="up"] kbd')).toHaveText('I');
@@ -222,12 +225,13 @@ async function advanceHumanRound(page: Page, seconds = 75) {
         const count = await choices.count();
         for (let index = 0; index < count && (await choices.count()); index++)
           await choices.nth(index).click();
-      } else if (await page.locator('[data-action=keep-reward]').count()) {
-        const text = await page.locator('[data-action=keep-reward]').innerText(),
-          keep = Number(text.match(/\/ (\d+)/)?.[1] || 1);
+      } else if (await page.locator('[data-action=reward-pick]').count()) {
         const cards = page.locator('[data-action=reward-pick]');
-        for (let i = 0; i < keep; i++) await cards.nth(i).click();
-        await page.locator('[data-action=keep-reward]').click();
+        const index = await cards.evaluateAll((nodes) =>
+          nodes.findIndex((node) => node.getAttribute('aria-pressed') !== 'true'),
+        );
+        await cards.nth(Math.max(0, index)).click();
+        await page.locator('[data-action=reward-take]').click();
       } else if (await page.locator('[data-action=overflow-discard]').count())
         await page.locator('[data-action=overflow-discard]').first().click();
       else if ((await page.locator('.speed-rates [data-value="4"]').getAttribute('aria-pressed')) !== 'true')
@@ -236,7 +240,7 @@ async function advanceHumanRound(page: Page, seconds = 75) {
       if (
         !(await page
           .locator(
-            '[data-action=replay],[data-action=prepare-answer],[data-action=answer],[data-action=keep-reward],[data-action=overflow-discard]',
+            '[data-action=replay],[data-action=prepare-answer],[data-action=answer],[data-action=reward-pick],[data-action=overflow-discard]',
           )
           .count())
       )

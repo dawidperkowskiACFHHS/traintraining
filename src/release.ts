@@ -54,6 +54,18 @@ export function exportReport(s: State) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function installRelease(onSave: () => void, getState: () => State) {
+  // A development server must never mix fresh modules with a cached release stylesheet.
+  if (import.meta.env.DEV && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    const script = new URL(navigator.serviceWorker.controller.scriptURL);
+    if (script.origin === location.origin && script.pathname.endsWith('/sw.js')) {
+      void navigator.serviceWorker.getRegistration().then(async (registration) => {
+        if (registration && (await registration.unregister())) {
+          onSave();
+          location.reload();
+        }
+      });
+    }
+  }
   let shown = false;
   const failure = (reason: unknown) => {
     if (shown) return;

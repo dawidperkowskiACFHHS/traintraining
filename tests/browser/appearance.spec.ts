@@ -13,7 +13,7 @@ test('custom traveler previews, saves, walks, appears on the map and survives re
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.getByRole('button', { name: 'New journey', exact: true }).click();
-  await page.locator('[data-disclosure=journey-options] > summary').click();
+  await page.locator('[data-action=setup-tab][data-value=world]').click();
   await page.locator('[name=seed]').fill('custom-traveler');
   await page.locator('[name=size]').selectOption('20');
   await page.locator('[name=mode][value=hider]').check();

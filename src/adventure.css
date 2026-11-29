@@ -1522,13 +1522,13 @@ legend {
 }
 .inspect-body {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: minmax(160px, 210px) minmax(0, 1fr);
   gap: 24px;
-  padding: 24px;
+  padding: 12px 20px 20px;
 }
 .large-card-art {
   width: 100%;
-  aspect-ratio: 4/3;
+  aspect-ratio: 1;
   object-fit: cover;
   border: 1px solid #796d7b;
   border-radius: 8px;
@@ -1539,7 +1539,7 @@ legend {
 .card-rules > p {
   font-size: 1rem;
   line-height: 1.6;
-  margin-top: 13px;
+  margin: 0;
 }
 .card-rules blockquote {
   font-style: normal;
@@ -1551,23 +1551,25 @@ legend {
   margin: 13px 0;
 }
 .cost-picker {
-  padding: 13px;
-  background: #faf7e8;
-  border: 1px solid #796d7b;
-  border-radius: 7px;
-  margin-top: 14px;
+  padding: 0;
+  background: none;
+  border: 0;
+  margin: 18px 0 0;
 }
-.cost-picker > b {
+.cost-picker legend {
   display: block;
   font-size: 0.95rem;
   margin-bottom: 7px;
 }
 .cost-picker button {
-  display: block;
+  display: flex;
+  gap: 8px;
+  align-items: center;
   text-align: left;
   width: 100%;
   padding: 8px;
-  border-radius: 5px;
+  border: 1px solid transparent;
+  border-radius: 3px;
   font-size: 0.92rem;
 }
 .cost-picker .selected {
@@ -2186,7 +2188,7 @@ legend {
     height: 55px;
   }
   .inspect-body {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: minmax(150px, 190px) minmax(0, 1fr);
   }
   .map-body {
     grid-template-columns: minmax(0, 1fr) 270px;

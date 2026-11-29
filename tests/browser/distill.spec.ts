@@ -12,7 +12,7 @@ test('the distilled interface keeps quick start and grouped settings compact whi
   await expect(page.locator('[name=difficulty]')).toBeVisible();
   await page.locator('[name=difficulty]').selectOption('relaxed');
   await expect(page.locator('#difficulty-description')).toContainText('18% slower');
-  await page.locator('[data-disclosure=journey-options] > summary').click();
+  await page.locator('[data-action=setup-tab][data-value=world]').click();
   await page.locator('[name=seed]').fill('distilled-interface');
   await page.getByRole('button', { name: 'Start game', exact: true }).click();
   await expect(page.locator('.rail-nav > button')).toHaveCount(1);
@@ -28,16 +28,16 @@ test('the distilled interface keeps quick start and grouped settings compact whi
   await page.waitForTimeout(1100);
   expect(await page.locator('.clock-label strong').innerText()).toBe(before);
   await page.getByRole('button', { name: 'Card guide', exact: true }).last().click();
-  await expect(page.locator('.card-library .travel-card')).toHaveCount(24);
+  await expect(page.locator('.card-index-entry')).toHaveCount(24);
   await page.keyboard.press('Escape');
   await menuAction(page, 'settings');
   await expect(page.getByRole('slider', { name: 'Music volume', exact: true })).toBeHidden();
-  await page.locator('[data-disclosure=sound-levels] > summary').focus();
+  await page.locator('[data-action=settings-tab][data-value=sound]').focus();
   await page.keyboard.press('Space');
   await expect(page.getByRole('slider', { name: 'Music volume', exact: true })).toBeVisible();
-  await page.locator('[data-disclosure=local-ai] > summary').click();
+  await page.locator('[data-action=settings-tab][data-value=ai]').click();
   await page.locator('[data-action=ollama-reconnect]').click();
-  await expect(page.getByRole('slider', { name: 'Music volume', exact: true })).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Music volume', exact: true })).toBeHidden();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Field tools' })).toBeVisible();
@@ -54,13 +54,11 @@ test('settled play leaves the world clear and keeps the fanned hand tucked at no
   state.phaseAt = state.time = 0;
   state.actors.forEach((a) => (a.nextThink = 1e9));
   state.hand = [2, 10, 13, 20, 21];
-  await page
-    .locator('#save-file')
-    .setInputFiles({
-      name: 'quiet-hud.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(serialize(state)),
-    });
+  await page.locator('#save-file').setInputFiles({
+    name: 'quiet-hud.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(serialize(state)),
+  });
   await expect(page.locator('.role-intro-card')).toHaveCount(0, { timeout: 10000 });
   await expect(page.locator('.toast')).toHaveCount(0, { timeout: 6000 });
   expect(await page.locator('.party-plaque').evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe(
@@ -77,13 +75,11 @@ test('settled play leaves the world clear and keeps the fanned hand tucked at no
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 880, height: 700 });
   state.settings.textScale = 1.4;
-  await page
-    .locator('#save-file')
-    .setInputFiles({
-      name: 'large-hud.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(serialize(state)),
-    });
+  await page.locator('#save-file').setInputFiles({
+    name: 'large-hud.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(serialize(state)),
+  });
   await expect(page.locator('.role-intro-card')).toHaveCount(0, { timeout: 10000 });
   await expect(page.locator('.toast')).toHaveCount(0, { timeout: 6000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

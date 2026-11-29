@@ -84,7 +84,7 @@ test('head-start skip and compact investigation expose the next action and clock
   await expect(page.locator('.compact-panel')).toBeVisible();
   await expect(page.locator('.panel-clock')).toContainText('Clock paused');
   const rect = (await page.locator('.compact-panel .modal').boundingBox())!;
-  expect(rect.width).toBeLessThanOrEqual(440);
+  expect(rect.width).toBeLessThanOrEqual(860);
   await page.screenshot({ path: 'artifacts/field-play/investigation.png', animations: 'disabled' });
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
@@ -108,13 +108,11 @@ test('all six answer tools prepare only truth, including a real photograph and e
       width: id === 'measure-coast' ? 880 : 1280,
       height: id === 'measure-coast' ? 700 : 800,
     });
-    await page
-      .locator('#save-file')
-      .setInputFiles({
-        name: 'field-kit.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(serialize(state)),
-      });
+    await page.locator('#save-file').setInputFiles({
+      name: 'field-kit.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(serialize(state)),
+    });
     await expect(page.locator('.answer-fieldkit h3')).toHaveText(answerChallenge(state)!.q.title);
     await expect(page.locator('[data-action=answer]')).toHaveCount(0);
     await page.locator('[data-action=prepare-answer]').click();
@@ -178,10 +176,12 @@ test('map explains exclusions, highlights the chosen itinerary and keeps the des
   await expect(page.locator('.map-clue')).toContainText('places crossed off');
   await expect(page.locator('.last-excluded')).not.toHaveCount(0);
   await page.locator('.last-excluded').first().click();
+  await page.locator('[data-action=map-tab][data-value=station]').click();
   await expect(page.locator('.map-exclusion-reason')).toContainText('The hider replied');
   await page.locator('[data-action=select-station][data-index="1"]').click();
   await expect(page.locator('.selected-route')).not.toHaveCount(0);
-  await expect(page.locator('.station-node > image')).toHaveCount(20);
+  await expect(page.locator('.station-node')).toHaveCount(20);
+  await expect(page.locator('.station-node > image')).toHaveCount(0);
   await page.screenshot({ path: 'artifacts/field-play/map-route.png', animations: 'disabled' });
   await page.getByRole('button', { name: 'Walk to platform & travel' }).click();
   await expect(page.locator('#world-status')).toContainText(state.world.stations[1].name);
@@ -334,7 +334,8 @@ test('residents speak in anchored readable bubbles, retain full notes, and respe
       animations: 'disabled',
     });
     await page.keyboard.press('KeyN');
-    await expect(page.locator('.diary')).toContainText(residentLine(state, 0));
+    await page.locator('[data-action=notebook-tab][data-value=diary]').click();
+    await expect(page.locator('.diary-entry')).toContainText(residentLine(state, 0));
   }
 });
 

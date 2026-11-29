@@ -1,0 +1,180 @@
+{
+  "repository": "https://github.com/space-wizards/space-station-14",
+  "revision": "2d6fb3b55718778d09a93172652a3518659795f5",
+  "files": [
+    {
+      "file": "wall-full.png",
+      "source": "Resources/Textures/Structures/Walls/solid.rsi/full.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "rye-rice, 20nypercent; modified by AftrLite"
+    },
+    {
+      "file": "wall-wall0.png",
+      "source": "Resources/Textures/Structures/Walls/solid.rsi/wall0.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "rye-rice, 20nypercent; modified by AftrLite"
+    },
+    {
+      "file": "wall-wall1.png",
+      "source": "Resources/Textures/Structures/Walls/solid.rsi/wall1.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "rye-rice, 20nypercent; modified by AftrLite"
+    },
+    {
+      "file": "wall-wall12.png",
+      "source": "Resources/Textures/Structures/Walls/solid.rsi/wall12.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "rye-rice, 20nypercent; modified by AftrLite"
+    },
+    {
+      "file": "wall-meta.json",
+      "source": "Resources/Textures/Structures/Walls/solid.rsi/meta.json",
+      "license": "CC-BY-SA-3.0",
+      "credit": "rye-rice, 20nypercent; modified by AftrLite"
+    },
+    {
+      "file": "floor-plating.png",
+      "source": "Resources/Textures/Tiles/plating.png",
+      "license": "CC0-1.0",
+      "credit": "AftrLite"
+    },
+    {
+      "file": "floor-reinforced.png",
+      "source": "Resources/Textures/Tiles/reinforced.png",
+      "license": "CC0-1.0",
+      "credit": "AftrLite"
+    },
+    {
+      "file": "floor-metaldiamond.png",
+      "source": "Resources/Textures/Tiles/metaldiamond.png",
+      "license": "CC0-1.0",
+      "credit": "AftrLite"
+    },
+    {
+      "file": "floor-grating-maint.png",
+      "source": "Resources/Textures/Tiles/grating-maint.png",
+      "license": "CC0-1.0",
+      "credit": "AftrLite"
+    },
+    {
+      "file": "floor-attributions.yml",
+      "source": "Resources/Textures/Tiles/attributions.yml",
+      "license": "CC0-1.0",
+      "credit": "AftrLite"
+    },
+    {
+      "file": "crate-icon.png",
+      "source": "Resources/Textures/Structures/Storage/Crates/generic.rsi/icon.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "EmoGarbage404"
+    },
+    {
+      "file": "crate-meta.json",
+      "source": "Resources/Textures/Structures/Storage/Crates/generic.rsi/meta.json",
+      "license": "CC-BY-SA-3.0",
+      "credit": "EmoGarbage404"
+    },
+    {
+      "file": "furniture-bed.png",
+      "source": "Resources/Textures/Structures/Furniture/furniture.rsi/bed.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation and vgstation contributors"
+    },
+    {
+      "file": "furniture-dresser.png",
+      "source": "Resources/Textures/Structures/Furniture/furniture.rsi/dresser.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation and vgstation contributors"
+    },
+    {
+      "file": "furniture-rack.png",
+      "source": "Resources/Textures/Structures/Furniture/furniture.rsi/rack.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation and vgstation contributors"
+    },
+    {
+      "file": "furniture-meta.json",
+      "source": "Resources/Textures/Structures/Furniture/furniture.rsi/meta.json",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation and vgstation contributors"
+    },
+    {
+      "file": "shelf-base.png",
+      "source": "Resources/Textures/Structures/Furniture/bookshelf.rsi/base.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "CEV-Eris contributors; edited by Kit0vras"
+    },
+    {
+      "file": "shelf-book-0.png",
+      "source": "Resources/Textures/Structures/Furniture/bookshelf.rsi/book-0.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "CEV-Eris contributors; edited by Kit0vras"
+    },
+    {
+      "file": "shelf-book-1.png",
+      "source": "Resources/Textures/Structures/Furniture/bookshelf.rsi/book-1.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "CEV-Eris contributors; edited by Kit0vras"
+    },
+    {
+      "file": "shelf-meta.json",
+      "source": "Resources/Textures/Structures/Furniture/bookshelf.rsi/meta.json",
+      "license": "CC-BY-SA-3.0",
+      "credit": "CEV-Eris contributors; edited by Kit0vras"
+    },
+    {
+      "file": "plant-plant-01.png",
+      "source": "Resources/Textures/Structures/Furniture/potted_plants.rsi/plant-01.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation contributors (metadata also credits Fazansen and Xeri for other states)"
+    },
+    {
+      "file": "plant-meta.json",
+      "source": "Resources/Textures/Structures/Furniture/potted_plants.rsi/meta.json",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation contributors (metadata also credits Fazansen and Xeri for other states)"
+    },
+    {
+      "file": "computer-base.png",
+      "source": "Resources/Textures/Structures/Machines/computers.rsi/computer.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation contributors (complete upstream notices in family metadata)"
+    },
+    {
+      "file": "computer-screen.png",
+      "source": "Resources/Textures/Structures/Machines/computers.rsi/command.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation contributors (complete upstream notices in family metadata)"
+    },
+    {
+      "file": "computer-meta.json",
+      "source": "Resources/Textures/Structures/Machines/computers.rsi/meta.json",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation contributors (complete upstream notices in family metadata)"
+    },
+    {
+      "file": "fabricator.png",
+      "source": "Resources/Textures/Structures/Machines/autolathe.rsi/icon.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation contributors (complete upstream notices in family metadata)"
+    },
+    {
+      "file": "fabricator-meta.json",
+      "source": "Resources/Textures/Structures/Machines/autolathe.rsi/meta.json",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation contributors (complete upstream notices in family metadata)"
+    },
+    {
+      "file": "generator.png",
+      "source": "Resources/Textures/Structures/Power/Generation/portable_generator.rsi/portgen3on.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "Baystation12 contributors; adapted by PJB3005"
+    },
+    {
+      "file": "generator-meta.json",
+      "source": "Resources/Textures/Structures/Power/Generation/portable_generator.rsi/meta.json",
+      "license": "CC-BY-SA-3.0",
+      "credit": "Baystation12 contributors; adapted by PJB3005"
+    }
+  ]
+}

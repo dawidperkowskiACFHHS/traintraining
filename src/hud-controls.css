@@ -1,0 +1,146 @@
+/* World actions have one surface; information plaques keep their dark backing. */
+body:not(.space-mode)
+  :is(#toast .toast, #player-condition, #objective .goal-note, .floating-status, .speech-bubble) {
+  border: 8px solid transparent;
+  border-image: url('/ui/game-window.svg') 4 fill stretch;
+  border-radius: 0;
+  background: var(--window);
+  color: #40374d;
+  box-shadow: none;
+  text-shadow: none;
+}
+#player-condition {
+  position: fixed;
+  z-index: 12;
+  left: 20px;
+  bottom: calc(100px + var(--objective-height, 0px) + var(--context-height, 0px));
+  max-width: min(380px, calc(50vw - 100px));
+  padding: 5px 9px;
+  font:
+    600 0.85rem/1.35 Atkinson,
+    sans-serif;
+  pointer-events: none;
+}
+#player-condition[hidden],
+.panel-open #player-condition,
+.capture-active #player-condition,
+.on-vehicle #player-condition {
+  display: none;
+}
+body:not(.space-mode) #player-condition[data-danger='true'] {
+  color: #8b352d;
+}
+body:not(.space-mode) #context-prompt {
+  bottom: calc(88px + var(--objective-height, 0px));
+}
+body:not(.space-mode) .speech-bubble::after {
+  background: var(--window);
+}
+body:not(.space-mode) {
+  --action-paper: #f1f4eb;
+  --action-hover: #e2eade;
+  --action-selected: #d2dfcf;
+  --action-ink: #40374d;
+  --action-edge: #756b7a;
+  --action-shadow: 0 2px 6px #241e3026;
+}
+body:not(.space-mode) :is(#objective, .rail-nav, .header-tools) {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+body:not(.space-mode)
+  :is(
+    #objective .accent-button,
+    .rail-nav .nav-button,
+    .header-tools .menu-button,
+    .movement-button,
+    .context-talk,
+    .object-more,
+    .tray-toggle
+  ) {
+  background: var(--action-paper);
+  color: var(--action-ink);
+  border: 1px solid var(--action-edge);
+  border-radius: 3px;
+  box-shadow: var(--action-shadow);
+  text-shadow: none;
+  font-family: Atkinson, sans-serif;
+  font-weight: 700;
+  min-height: 36px;
+}
+body:not(.space-mode) #objective .accent-button {
+  padding: 10px 14px;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.25;
+}
+body:not(.space-mode) .tray-toggle {
+  padding: 6px 10px;
+}
+body:not(.space-mode) #objective .goal-note {
+  padding: 7px 10px;
+  border-radius: 3px;
+  background: var(--hud-back);
+  box-shadow: var(--hud-shadow);
+}
+body:not(.space-mode)
+  :is(
+    #objective .accent-button,
+    .rail-nav .nav-button,
+    .header-tools .menu-button,
+    .movement-button,
+    .context-talk,
+    .object-more,
+    .tray-toggle
+  ):hover:not(:disabled) {
+  background: var(--action-hover);
+  color: var(--action-ink);
+  border-color: #4f4359;
+}
+body:not(.space-mode) :is(.movement-button.selected, .rail-nav .nav-button.selected) {
+  background: var(--action-selected);
+  color: var(--action-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+body:not(.space-mode)
+  :is(
+    #objective .accent-button,
+    .rail-nav .nav-button,
+    .header-tools .menu-button,
+    .movement-button,
+    .context-talk,
+    .object-more,
+    .tray-toggle
+  ):disabled {
+  background: #e1e3dc;
+  color: #655e6a;
+  opacity: 1;
+  box-shadow: none;
+  cursor: default;
+}
+body:not(.space-mode) :is(.nav-button, .movement-button, .context-talk, .tray-toggle) :is(svg, kbd, strong) {
+  color: inherit;
+  text-shadow: none;
+  filter: none;
+}
+body:not(.space-mode) #objective .accent-button::before {
+  content: none;
+}
+body:not(.space-mode) #hand-heading :is(strong, kbd) {
+  color: var(--action-ink);
+  text-shadow: none;
+}
+body:not(.space-mode) .object-primary small {
+  color: #5c5364;
+}
+body:not(.space-mode) .object-primary kbd {
+  border-color: #aaa3ad;
+}
+body:not(.space-mode) .speed-rates button.active {
+  background: var(--action-selected);
+  color: var(--action-ink);
+  text-shadow: none;
+}

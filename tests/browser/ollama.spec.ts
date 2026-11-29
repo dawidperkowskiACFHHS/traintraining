@@ -20,7 +20,7 @@ test('Ollama is on by default with discovery, model selection, persistence and a
   await expect(page.locator('.ollama-state')).toContainText('test-small:2b');
   await page.getByRole('button', { name: 'Close panel', exact: true }).click();
   await page.getByRole('button', { name: 'New journey', exact: true }).click();
-  await page.locator('[data-disclosure=journey-options] > summary').click();
+  await page.locator('[data-action=setup-tab][data-value=world]').click();
   await page.locator('[name=seed]').fill('keep-my-game-options');
   await page.locator('[name=size]').selectOption('20');
   await page.locator('[name=mode][value=seeker]').check();
@@ -30,7 +30,7 @@ test('Ollama is on by default with discovery, model selection, persistence and a
   await expect(page.locator('.ollama-state')).toContainText('test-large:8b');
   await page.getByRole('button', { name: 'Close panel', exact: true }).click();
   await page.getByRole('button', { name: 'New journey', exact: true }).click();
-  await page.locator('[data-disclosure=journey-options] > summary').click();
+  await page.locator('[data-action=setup-tab][data-value=world]').click();
   await expect(page.locator('[name=seed]')).toHaveValue('keep-my-game-options');
   await expect(page.locator('[name=size]')).toHaveValue('20');
   await expect(page.locator('[name=mode][value=seeker]')).toBeChecked();
@@ -180,13 +180,11 @@ test('live local Ollama supplies a civilian conversation and saved memory', asyn
   const person = state.residents![0];
   Object.assign(state.actors[0], { x: person.x, y: person.y });
   state.actors.forEach((a) => (a.nextThink = 1e9));
-  await page
-    .locator('#save-file')
-    .setInputFiles({
-      name: 'live-resident.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(serialize(state)),
-    });
+  await page.locator('#save-file').setInputFiles({
+    name: 'live-resident.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(serialize(state)),
+  });
   await page.locator('.context-talk').click();
   await expect
     .poll(

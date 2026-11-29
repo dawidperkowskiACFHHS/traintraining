@@ -15,13 +15,30 @@ import { actorPose, poseFrame } from './animation';
 import { canTag, stealthState } from './stealth';
 import { CardFeedback } from './card-feedback';
 import { CARDS } from './cards';
-import { canSeeActor, coverAt, TAG_RANGE } from './local';
+import { coverAt, TAG_RANGE, walkable, lineOfSight } from './local';
 import { distance } from './random';
-import { residentAt } from './residents';
+import { residentAt, nearbyResident } from './residents';
 import { inTransit } from './transit';
 import { serviceCanvas } from './service-art';
 import { SpeechBubbles } from './speech-bubbles';
 import { captureMoment } from './capture-presentation';
+import {
+  townFeatures,
+  nearbyFeatures,
+  perceivesActor,
+  isHidingPlace,
+  weatherAt,
+  crowdAt,
+  hearsNoise,
+  HIDING_PLACES,
+  passingTrainX,
+} from './fieldcraft';
+import { fieldObjectCanvas, fieldObjectState } from './field-art';
+import { fieldAction } from './field-ui';
+import { TRANSPORT } from './transport';
+import { TownLife } from './town-life';
+import { roomBuilding, streetPassage } from './room-space';
+import { investigationSites, searchHint } from './investigation';
 export class TownScene extends Phaser.Scene {
   getState: () => State;
   onWalk: (x: number, y: number) => void;
@@ -40,11 +57,13 @@ export class TownScene extends Phaser.Scene {
   private train?: Phaser.GameObjects.Container;
   private service?: Phaser.GameObjects.Image;
   private serviceLabel?: Phaser.GameObjects.Text;
-  private status?: Phaser.GameObjects.Text;
   private feedback?: CardFeedback;
   private captureEffect?: Phaser.GameObjects.Graphics;
   private speech?: SpeechBubbles;
   private lastEvent = 0;
+  private crowdPeople: Phaser.GameObjects.Image[] = [];
+  private searchLabels: Phaser.GameObjects.Text[] = [];
+  private life?: TownLife;
   private lastPositions = [
     { x: 0, y: 0 },
     { x: 0, y: 0 },
@@ -57,6 +76,35 @@ export class TownScene extends Phaser.Scene {
     this.onWalk = onWalk;
   }
   create() {
+    this.searchLabels = [0, 1, 2].map(() =>
+      this.add
+        .text(0, 0, '', {
+          fontFamily: 'Atkinson, sans-serif',
+          fontSize: '7px',
+          color: '#fff4d1',
+          backgroundColor: '#493b50',
+          padding: { x: 3, y: 2 },
+        })
+        .setResolution(4)
+        .setOrigin(0.5, 1)
+        .setDepth(10002)
+        .setVisible(false),
+    );
+    for (const kind of [
+      'wardrobe',
+      'changing',
+      'booth',
+      'counter',
+      'lights',
+      'blinds',
+      'obstacle',
+      'window',
+      'backdoor',
+      'gate',
+      'corridor',
+    ] as const)
+      for (const state of ['default', 'open', 'closed', 'off'] as const)
+        this.textures.addCanvas(`field-${kind}-${state}`, fieldObjectCanvas(kind, state));
     for (const kind of ['local', 'express', 'bus', 'ferry'] as const)
       for (const open of [true, false])
         this.textures.addCanvas(`service-${kind}-${open}`, serviceCanvas(kind, open));
@@ -102,17 +150,6 @@ export class TownScene extends Phaser.Scene {
               `resident-${id}-${pose}-${dir}-${frame}`,
               residentCanvas(id, dir, frame, pose),
             );
-    this.status = this.add
-      .text(0, 0, '', {
-        fontFamily: 'Atkinson, sans-serif',
-        fontSize: 8,
-        color: '#43354e',
-        backgroundColor: '#fff6d9',
-        padding: { x: 4, y: 2 },
-      })
-      .setOrigin(0.5, 1)
-      .setResolution(4)
-      .setDepth(10002);
     this.feedback = new CardFeedback(this);
     this.captureEffect = this.add.graphics().setDepth(10004);
     this.speech = new SpeechBubbles(document.getElementById('speech-layer')!);
@@ -138,6 +175,7 @@ export class TownScene extends Phaser.Scene {
       .setVisible(false);
     this.resident = [3, 4, 5].map((id) => this.add.image(0, 0, `person-${id}-2-0`).setOrigin(0.5, 0.92));
     this.markers = this.add.graphics().setDepth(10000);
+    this.life = new TownLife(this);
     const g = this.add.graphics();
     g.fillStyle(0x3d685f);
     g.fillRoundedRect(0, 0, 210, 35, 7);
@@ -190,10 +228,27 @@ export class TownScene extends Phaser.Scene {
       this.appearanceKey = appearanceKey;
     }
     const station = s.world.stations[a.station],
-      key = `${s.world.seed}:${a.station}:${a.inside}`;
+      key = `${s.world.seed}:${a.station}:${a.inside}:${s.fieldcraft?.revision ?? 0}`;
+    const room = a.inside === null ? undefined : station.local.buildings[a.inside]?.room;
+    const camera = this.cameras.main;
+    const roomFocus = (position: number, start: number, size: number, viewport: number) =>
+      size < viewport
+        ? start + size / 2
+        : Phaser.Math.Clamp(position, start + viewport / 2, start + size - viewport / 2);
+    const focusX = room
+      ? roomFocus(a.x * 16, room.x * 16 - 48, room.w * 16 + 96, camera.width / camera.zoom)
+      : a.x * 16;
+    const focusY = room
+      ? roomFocus(a.y * 16, room.y * 16 - 48, room.h * 16 + 96, camera.height / camera.zoom)
+      : a.y * 16;
     if (this.last !== key) {
       const arriving = !!this.last;
       this.last = key;
+      this.focus.setPosition(focusX, focusY);
+      camera.setBackgroundColor(room ? '#18282c' : '#a8c67e');
+      if (room) camera.removeBounds();
+      else camera.setBounds(0, 0, 960, 704);
+      camera.centerOn(focusX, focusY);
       this.feedback?.clear();
       this.speech?.clear();
       if (arriving && !s.settings.reducedMotion) this.cameras.main.fadeIn(180, 15, 35, 50);
@@ -216,25 +271,42 @@ export class TownScene extends Phaser.Scene {
           })
           .setResolution(4)
           .setOrigin(0, 0.5)
-          .setDepth(y + 35);
+          .setDepth(y + 45);
         if (label.width > maxWidth) label.setScale(maxWidth / label.width, 1);
         label.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
         this.signs.push(label);
       };
-      station.local.buildings.forEach((b, i) => {
+      station.local.buildings.forEach((stored, i) => {
+        if (room && a.inside !== i) return;
+        const b = a.inside === i ? roomBuilding(stored) : stored;
         const texture = `building-${i}`;
         if (this.textures.exists(texture)) this.textures.remove(texture);
-        this.textures.addCanvas(texture, buildingCanvas(b, a.inside === i));
+        this.textures.addCanvas(
+          texture,
+          buildingCanvas(
+            b,
+            a.inside === i,
+            (station.local.features ?? [])
+              .filter((f) => f.building === i && f.moved && f.original)
+              .map((f) => f.original!),
+          ),
+        );
         this.foreground.push(
           this.add
             .image(b.x * 16 - 10, b.y * 16 - 12, texture)
             .setOrigin(0)
             .setDepth(a.inside === i ? -0.5 : (b.y + b.h) * 16 + 30),
         );
-        if (['cafe', 'library'].includes(b.kind) && a.inside !== i)
-          sign(b.kind === 'cafe' ? 'CAFÉ' : 'BOOKS', b.x * 16 + 8, (b.y + b.h) * 16 - 11, 7, 29);
+        if (['cafe', 'library', 'mall'].includes(b.kind) && a.inside !== i)
+          sign(
+            b.kind === 'cafe' ? 'CAFÉ' : b.kind === 'mall' ? 'SHOPS' : 'BOOKS',
+            b.x * 16 + 8,
+            (b.y + b.h) * 16 - 11,
+            7,
+            29,
+          );
       });
-      for (let y = 0; y < station.local.height - 2; y++)
+      for (let y = 0; !room && y < 42; y++)
         for (let x = 0; x < station.local.width; x++)
           if (station.local.tiles[y * station.local.width + x] === 7)
             this.foreground.push(
@@ -248,6 +320,7 @@ export class TownScene extends Phaser.Scene {
                 .setDepth(y * 16 + 29),
             );
       station.local.props.forEach((p) => {
+        if (room) return;
         if (p.kind === 'market')
           this.foreground.push(
             this.add
@@ -259,27 +332,70 @@ export class TownScene extends Phaser.Scene {
         if (p.kind === 'sign') sign('RAIL', p.x * 16 - 7, p.y * 16 - 9, 7, 25);
       });
       this.coverSprites.forEach((sprite) => sprite.destroy());
-      this.coverSprites = (station.local.cover ?? []).map((cover) =>
+      this.coverSprites = (room ? [] : (station.local.cover ?? [])).map((cover) =>
         this.add
           .image(cover.x * 16, cover.y * 16, `cover-${cover.kind}`)
           .setOrigin(0.5, 0.8)
           .setDepth(cover.y * 16 + 31),
       );
+      for (const f of townFeatures(station.local)) {
+        if (
+          f.kind === 'crowd' ||
+          (f.building !== undefined && a.inside !== f.building && !['window', 'backdoor'].includes(f.kind))
+        )
+          continue;
+        const p =
+          a.inside === null &&
+          f.building !== undefined &&
+          station.local.buildings[f.building].room &&
+          ['window', 'backdoor'].includes(f.kind)
+            ? streetPassage(station.local.buildings[f.building], f)
+            : ['window', 'backdoor', 'gate'].includes(f.kind)
+              ? (f.passage ?? f)
+              : f;
+        if (room && f.building !== a.inside) continue;
+        if (f.kind !== 'obstacle')
+          this.foreground.push(
+            this.add
+              .image(p.x * 16, p.y * 16, `field-${f.kind}-${fieldObjectState(station.local, f)}`)
+              .setOrigin(0.5, 0.9)
+              .setScale(isHidingPlace(f.kind) ? 0.85 : 0.6)
+              .setDepth(p.y * 16 + 32),
+          );
+        const label = this.add
+          .text(p.x * 16, p.y * 16 - 35, f.label, {
+            fontFamily: 'Atkinson, sans-serif',
+            fontSize: '8px',
+            color: '#fff4ce',
+            backgroundColor: '#304b46',
+            padding: { x: 3, y: 2 },
+          })
+          .setResolution(4)
+          .setOrigin(0.5, 1)
+          .setDepth(10000)
+          .setData('fieldFeature', f);
+        this.signs.push(label);
+      }
+      this.life?.rebuild(station);
     }
-    this.focus.setPosition(a.x * 16, a.y * 16);
+    this.focus.setPosition(focusX, focusY);
     this.cameras.main.setLerp(s.settings.reducedMotion ? 1 : 0.13, s.settings.reducedMotion ? 1 : 0.13);
     const t = station.local;
+    this.life?.update(s);
     this.people.forEach((sprite, id) => {
       const actor = s.actors[id],
         visible =
           actor.station === a.station &&
+          actor.inside === a.inside &&
           !inTransit(actor, s.time) &&
           (id === 0 ||
             (capture?.hider === id && capture.station === a.station) ||
             (id !== s.hider && s.hider !== 0) ||
-            canSeeActor(t, a, actor, id === s.hider ? (s.rules.sightRange ?? 7) : 7));
+            perceivesActor(s, a, actor, id === s.hider ? (s.rules.sightRange ?? 7) : 7));
       sprite.setVisible(visible);
-      sprite.setAlpha(!capture && id === 0 && actor.hiding ? 0.78 : 1).setScale(1);
+      sprite
+        .setAlpha(!capture && id === 0 && actor.hiding ? (actor.hidingPlace ? 0.5 : 0.78) : 1)
+        .setScale(1);
       if (visible) {
         if (distance(actor, this.lastPositions[id]) > 0.001) this.walkUntil[id] = s.time + 0.12;
         this.lastPositions[id] = { x: actor.x, y: actor.y };
@@ -319,6 +435,23 @@ export class TownScene extends Phaser.Scene {
     });
     const player = this.people[0],
       playerBounds = player.getBounds();
+    this.searchLabels.forEach((label, id) => {
+      const actor = s.actors[id],
+        f = townFeatures(t).find((f) => f.id === actor.inspection?.feature);
+      const visible =
+        this.people[id].visible &&
+        actor.station === a.station &&
+        !!actor.inspection &&
+        !!f &&
+        isHidingPlace(f.kind);
+      label.setVisible(visible);
+      if (visible && f && isHidingPlace(f.kind))
+        label
+          .setText(
+            `Checking ${f.label.toLowerCase()} · ${actor.inspection!.progress.toFixed(1)} / ${HIDING_PLACES[f.kind].inspect}s`,
+          )
+          .setPosition(actor.x * 16, actor.y * 16 - 34);
+    });
     let occluded = false;
     for (const sprite of [...this.foreground, ...this.coverSprites]) {
       const bounds = sprite.getBounds();
@@ -354,13 +487,61 @@ export class TownScene extends Phaser.Scene {
           Math.round(resident.x * 16),
           Math.round(resident.y * 16) + (this.speech?.nod(i + 3, s) ?? 0),
         )
-        .setDepth(resident.y * 16 + 20);
+        .setDepth(resident.y * 16 + 30);
     });
-    this.train?.setPosition(((s.time * 25 + 80) % 1300) - 220, 40 * 16 + 1);
+    const crowds = a.inside === null ? townFeatures(t).filter((f) => f.kind === 'crowd') : [];
+    const crowdPoints = crowds
+      .flatMap((f) =>
+        Array.from({ length: 5 }, (_, i) => {
+          const angle = (i * Math.PI * 2) / 5,
+            sway = s.settings.reducedMotion ? 0 : Math.sin(s.time * 0.7 + i) * 0.12;
+          return { x: f.x + Math.cos(angle) * (1.4 + sway), y: f.y + Math.sin(angle) * (1.4 + sway) };
+        }),
+      )
+      .filter((p) => walkable(t, p.x, p.y) && distance(p, a) > 0.6);
+    while (this.crowdPeople.length < crowdPoints.length)
+      this.crowdPeople.push(this.add.image(0, 0, 'resident-0-idle-2-0').setOrigin(0.5, 0.92).setScale(0.88));
+    this.crowdPeople.forEach((sprite, i) => {
+      const p = crowdPoints[i];
+      sprite.setVisible(!!p);
+      if (p)
+        sprite
+          .setTexture(`resident-${i % 3}-idle-2-0`)
+          .setPosition(p.x * 16, p.y * 16)
+          .setDepth(p.y * 16 + 30);
+    });
+    const errandInReach = s.effects.some((e) => e.target?.station === a.station && distance(a, e.target) < 1);
+    const actionableFeature =
+      !canTag(s) && !nearbyResident(s) && !errandInReach
+        ? nearbyFeatures(s).find((f) => f.kind !== 'crowd')
+        : undefined;
+    const closestFeature =
+      actionableFeature ??
+      townFeatures(t)
+        .filter(
+          (f) =>
+            f.kind !== 'crowd' &&
+            (f.building === undefined || f.building === a.inside || ['window', 'backdoor'].includes(f.kind)),
+        )
+        .sort((left, right) => distance(a, left) - distance(a, right))[0];
+    for (const sign of this.signs) {
+      const f = sign.getData('fieldFeature');
+      if (f) {
+        const ready = f.id === actionableFeature?.id;
+        sign.setVisible(!ready && f.id === closestFeature?.id && distance(a, f) < 3.2);
+        sign.setText(
+          ready
+            ? `${s.settings.bindings.interact.replace('Key', '')} / A · ${fieldAction(s, f)} ${f.label.toLowerCase()}`
+            : f.label,
+        );
+        sign.setBackgroundColor(ready ? '#3c3245' : '#304b46');
+      }
+    }
+    this.train?.setPosition(passingTrainX(s.time), 40 * 16 + 1);
     const leg = a.journey[0],
       wait = leg ? leg.depart - s.time : Infinity;
     const serving = !!leg && wait > 0 && wait <= 7 && leg.kind !== 'walk';
-    this.service!.setVisible(serving && leg?.kind !== 'ferry');
+    this.service!.setVisible(serving);
     this.serviceLabel!.setVisible(serving);
     // Timetable service stops by the party. Through trains remain on the far track.
     if (serving) {
@@ -371,22 +552,59 @@ export class TownScene extends Phaser.Scene {
         .setPosition(x, y)
         .setDepth(y + 55);
       this.serviceLabel!.setPosition(t.platform.x * 16, y - 7).setText(
-        `${leg.kind === 'ferry' ? 'FERRY BOARDING' : wait > 4 ? 'YOUR SERVICE ARRIVING' : 'BOARD HERE'} · ${s.world.stations[leg.to].name}`,
+        `${leg.kind === 'ferry' ? 'FERRY BOARDING' : wait > 4 ? 'YOUR ' + TRANSPORT[leg.kind].name.toUpperCase() + ' ARRIVING' : 'BOARD ' + TRANSPORT[leg.kind].name.toUpperCase() + ' HERE'} · ${s.world.stations[leg.to].name}`,
       );
     }
     this.markers!.clear();
+    const research = s.investigation?.active;
+    if (research?.actor === 0 && research.station === a.station) {
+      const site = investigationSites(s).find(p => p.id === research.site);
+      if (site) this.markers!.lineStyle(2, 0x40374d, 0.9).strokeCircle(site.x * 16, site.y * 16, 16);
+    }
+    const hint = searchHint(s);
+    if (hint && a.inside === null) this.markers!.lineStyle(2, 0x73546c, 0.8)
+      .strokeRoundedRect((hint.x - hint.radius / 2) * 16, (hint.y - hint.radius / 2) * 16, hint.radius * 16, hint.radius * 16, 8);
+    for (const f of townFeatures(t)) {
+      if (f.building !== undefined && f.building !== a.inside && !['window', 'backdoor'].includes(f.kind))
+        continue;
+      if (f.kind === 'crowd') {
+        this.markers!.lineStyle(1, 0xe9d8a6, 0.25).strokeEllipse(f.x * 16, f.y * 16, 70, 32);
+      } else if (distance(a, f) < 4) {
+        const selected = f.id === actionableFeature?.id;
+        this.markers!.lineStyle(
+          selected ? 2 : 1,
+          selected ? 0xffedb1 : 0xf0d396,
+          selected ? 1 : 0.3,
+        ).strokeRoundedRect(f.x * 16 - 9, f.y * 16 - 8, 18, 16, 2);
+      }
+    }
+    for (const noise of s.fieldcraft?.noises ?? []) {
+      if (noise.station !== a.station || (noise.source !== 0 && !hearsNoise(s, a, noise))) continue;
+      const age = (s.time - noise.at) / 6;
+      this.markers!.lineStyle(
+        1,
+        noise.source === 0 && noise.decoy ? 0xebbc7c : 0xf4e2b3,
+        (1 - age) * 0.5,
+      ).strokeCircle(noise.x * 16, noise.y * 16, (s.settings.reducedMotion ? 1.3 : 0.6 + age * 2) * 16);
+    }
+    for (const p of s.fieldcraft?.trail ?? [])
+      if (p.station === a.station && distance(a, p) < 8 && lineOfSight(t, a, p)) {
+        this.markers!.fillStyle(0x806d53, 0.65)
+          .fillEllipse(p.x * 16 - 2, p.y * 16, 2, 4)
+          .fillEllipse(p.x * 16 + 2, p.y * 16 + 3, 2, 4);
+      }
+    if (weatherAt(s) === 'rain' && a.inside === null && !s.settings.reducedMotion) {
+      const view = this.cameras.main.worldView;
+      this.markers!.lineStyle(0.7, 0xb4d4db, 0.22);
+      for (let i = 0; i < 32; i++) {
+        const x = view.x + ((i * 67 + s.time * 10) % view.width),
+          y = view.y + ((i * 43 + s.time * 105) % view.height);
+        this.markers!.lineBetween(x, y, x - 2, y + 7);
+      }
+    }
     if (!inTransit(a, s.time)) {
       this.markers!.lineStyle(1, 0xfff1bf, 0.8);
       this.markers!.strokeEllipse(a.x * 16, a.y * 16 + 1, 14, 6);
-      this.markers!.fillStyle(0xfff1bf, 0.9);
-      this.markers!.fillTriangle(
-        a.x * 16 - 3,
-        a.y * 16 - 35,
-        a.x * 16 + 3,
-        a.y * 16 - 35,
-        a.x * 16,
-        a.y * 16 - 31,
-      );
     }
     const cover = s.hider === 0 ? coverAt(t, a) : null;
     const stealth = stealthState(s),
@@ -413,13 +631,24 @@ export class TownScene extends Phaser.Scene {
               : cover
                 ? s.settings.bindings.hide.replace('Key', '') + ' / X · COVER'
                 : '';
+      if (stealth === 'tracked') status = 'HIDING SPOT SEEN · MOVE TO LOSE THEM';
+      else if (a.hidingPlace)
+        status =
+          'HIDDEN · ' +
+          (townFeatures(t)
+            .find((f) => f.id === a.hidingPlace)
+            ?.label.toUpperCase() ?? 'KEEP STILL');
+      else if (a.inspection) status = `INSPECTING · ${a.inspection.progress.toFixed(1)}s`;
+      else if (!status && crowdAt(s, a))
+        status =
+          a.sprinting || (a.movingUntil ?? 0) > s.time ? 'MOVING · STANDING OUT' : 'CROWD · BLENDING IN';
     }
-    const lowInView = (a.y * 16 - this.cameras.main.worldView.y) * this.cameras.main.zoom < 125;
-    this.status!.setText(status)
-      .setVisible(!!status)
-      .setFontSize(8 * s.settings.textScale)
-      .setColor(stealth === 'spotted' ? '#9b3f33' : '#43354e')
-      .setPosition(a.x * 16, a.y * 16 + (lowInView ? 26 : -37));
+    const condition = document.getElementById('player-condition');
+    if (condition) {
+      if (condition.textContent !== status) condition.textContent = status;
+      condition.hidden = !status;
+      condition.dataset.danger = String(stealth === 'spotted' || stealth === 'tracked');
+    }
     if (a.path.length) {
       this.markers!.lineStyle(1, 0xf9edb9, 0.7);
       this.markers!.beginPath();
@@ -472,7 +701,7 @@ export class TownScene extends Phaser.Scene {
           const caster = s.actors[event.actor ?? s.hider];
           const visible =
             caster.id === 0 ||
-            (caster.station === a.station && !inTransit(caster, s.time) && canSeeActor(t, a, caster));
+            (caster.station === a.station && !inTransit(caster, s.time) && perceivesActor(s, a, caster));
           const origin = visible ? caster : a;
           const nearTop = (origin.y * 16 - this.cameras.main.worldView.y) * this.cameras.main.zoom < 200;
           const cueY = origin.y * 16 + (nearTop ? 85 : -42);

@@ -119,7 +119,8 @@ export function renderJourney(s: State) {
   c.imageSmoothingEnabled = false;
   const bus = leg.kind === 'bus',
     boat = leg.kind === 'ferry',
-    foot = leg.kind === 'walk';
+    foot = leg.kind === 'walk',
+    bullet = leg.kind === 'express';
   const stop = serviceStop(leg, s.time);
   const motion = s.settings.reducedMotion
     ? 0
@@ -184,6 +185,7 @@ export function renderJourney(s: State) {
   const blend = arrivalBlend * arrivalBlend * (3 - 2 * arrivalBlend);
   districtScenery(c, s.world.stations[leg.from].kind, motion, 1 - blend);
   districtScenery(c, s.world.stations[leg.to].kind, motion, blend);
+  view.dataset.vehicle = leg.kind;
   view.dataset.destination = s.world.stations[leg.to].kind;
   view.dataset.approaching = String(progress > 0.7);
   if (boarding) {
@@ -218,7 +220,7 @@ export function renderJourney(s: State) {
       rect(0, 272, 640, 88, '#c6b18c');
       rect(0, 288, 640, 12, '#dfc79a');
     } else {
-      const shell = bus ? '#344a5b' : boat ? '#455b6c' : '#415561';
+      const shell = bus ? '#755e43' : boat ? '#455b6c' : bullet ? '#b9cac7' : '#415561';
       rect(0, 0, 640, 88, shell);
       rect(0, 88, 640, 8, '#dcc89b');
       rect(0, 243, 640, 117, shell);
@@ -235,12 +237,17 @@ export function renderJourney(s: State) {
         c.lineTo(x + 145, 236);
         c.lineTo(x + 102, 236);
         c.fill();
-        rect(x + 36, 274, 96, 42, bus ? '#99715c' : '#6c8190');
+        rect(x + 36, 274, 96, 42, bus ? '#99715c' : bullet ? '#3f7592' : '#6c8190');
         rect(x + 32, 310, 104, 13, '#384d62');
         rect(x + 42, 323, 5, 20, '#283b50');
         rect(x + 119, 323, 5, 20, '#283b50');
-        rect(x + 48, 68, 2, 19, '#d5c49e');
-        rect(x + 43, 83, 12, 5, '#d5c49e');
+        if (!bullet) {
+          rect(x + 48, 68, 2, 19, '#d5c49e');
+          rect(x + 43, 83, 12, 5, '#d5c49e');
+        } else {
+          rect(x + 39, 265, 90, 12, '#e0dfca');
+          rect(x + 80, 277, 3, 34, '#244d68');
+        }
       }
       if (bus) {
         rect(548, 92, 6, 246, '#c7c3a3');
@@ -269,7 +276,17 @@ export function renderJourney(s: State) {
       c.font = 'bold 12px sans-serif';
       c.fillStyle = '#f4e9cc';
       c.textAlign = 'center';
-      c.fillText(bus ? 'COUNTRY BUS' : boat ? 'RIVER CROSSING' : 'LAST STOP RAILWAY', 323, 42);
+      c.fillText(
+        bus
+          ? 'COUNTRY BUS'
+          : boat
+            ? 'RIVER CROSSING'
+            : bullet
+              ? 'BULLET · LIMITED STOPS'
+              : 'LOCAL · ALL STOPS',
+        323,
+        42,
+      );
     }
     party.forEach((a, i) => {
       const x = foot ? 240 + i * 66 : party.length === 1 ? 380 : 220 + i * 160,
@@ -300,7 +317,7 @@ export function renderJourney(s: State) {
       : foot
         ? 'On foot'
         : leg.kind === 'express'
-          ? 'Express train'
+          ? 'Bullet train'
           : 'Local train';
   const text = `${service} · ${from} → ${to}`;
   if (caption.dataset.route !== text) {
@@ -313,8 +330,8 @@ export function renderJourney(s: State) {
   caption.querySelector('.journey-route')!.textContent =
     `${boarding ? 'Boarding · ' : ''}${service} from ${from}`;
   caption.querySelector('p')!.textContent = stop
-    ? `Brief repair · moving again in ${Math.ceil(stop.remaining)}s · your party stays aboard`
+    ? `${leg.service?.mode === 'traffic' ? 'Road traffic' : 'Brief repair'} · moving again in ${Math.ceil(stop.remaining)}s · your party stays aboard`
     : `${leg.service?.mode === 'fast' ? 'Fast service · ' : progress > 0.7 ? 'Approaching · ' : ''}${Math.ceil(leg.arrive - s.time)} seconds to arrival${party.length > 1 ? ' · Traveling together' : ''}`;
-  view.dataset.service = stop ? 'repair' : (leg.service?.mode ?? 'on-time');
+  view.dataset.service = stop ? (leg.service?.mode ?? 'repair') : (leg.service?.mode ?? 'on-time');
   (caption.querySelector('i') as HTMLElement).style.width = `${progress * 100}%`;
 }

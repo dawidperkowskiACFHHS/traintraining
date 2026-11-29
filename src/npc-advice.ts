@@ -21,7 +21,12 @@ export interface NpcMenu {
 export function seekerMenu(view: SeekerView): NpcMenu {
   const fallback = seekerPlan(view),
     choices: NpcChoice[] = [{ label: 'Continue the current plan', plan: fallback }];
-  if (!view.visibleHider && !view.errand && ['Suggest a plan', 'Search this area'].includes(view.command)) {
+  if (
+    !view.visibleHider &&
+    !view.chasing &&
+    !view.errand &&
+    ['Suggest a plan', 'Search this area'].includes(view.command)
+  ) {
     const questions = QUESTIONS.filter((question) => view.legalQuestions.includes(question.id)).sort(
       (a, b) =>
         informationGain(view.world, view.candidates, b, view.self.station, view.self.previous) -
@@ -63,6 +68,7 @@ export function seekerMenu(view: SeekerView): NpcMenu {
       command: view.command,
       partnerStation: view.world.stations[view.partner.station].name,
       visibleHider: view.visibleHider,
+      lastSeen: view.lastSeen ?? null,
       candidates: view.candidates.map((id) => ({
         id,
         name: view.world.stations[id].name,

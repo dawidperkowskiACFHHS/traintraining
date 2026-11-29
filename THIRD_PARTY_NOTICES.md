@@ -13,7 +13,7 @@ Full upstream license texts are retained in `public/licenses/` and are copied in
 
 The town renderer, maps and neighborhood modules, traveler sprites, station and transport graphics, interface icons, favicon, dialogue, rules implementation and all 24 card illustrations were created specifically for this project. They are provided under the root MIT license. The current original illustrations are bundled as WebP in `public/art`; their prompt set is retained in `docs/art-prompts.json`. Earlier original SVG illustrations remain in `public/cards`. Pixel textures are generated entirely from the bundled `src/art.ts` source, without runtime downloads. Barlow Condensed Bold and Atkinson Hyperlegible Next are bundled under the SIL Open Font License 1.1. Their full upstream licenses are retained in `public/fonts/Barlow-OFL.txt` and `public/fonts/Atkinson-OFL.txt`. Font sources: https://github.com/google/fonts/tree/main/ofl/barlowcondensed and https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext.
 
-Character customization reuses and extends those original MIT-licensed traveler sprites with palette swaps, hairstyles, a cap and a backpack. Its walking previews, portraits and map markers are generated from the same bundled renderer. No additional third-party sprite assets are incorporated.
+Character customization reuses and extends those original MIT-licensed traveler sprites with palette swaps, hairstyles, a cap and a backpack. Its walking previews, portraits and map markers are generated from the same bundled renderer. This character customization uses no additional third-party sprites. Orbital environment artwork is licensed separately below.
 
 ## Optional local inference
 
@@ -34,3 +34,16 @@ The synthesized score, sound effects and ambience in `src/audio.ts`, and the loo
 ## Pixelify Sans
 
 Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans). SIL Open Font License 1.1. The unmodified font is bundled locally; see public/fonts/Pixelify-OFL.txt. Source: https://github.com/google/fonts/tree/main/ofl/pixelifysans.
+
+## Orbital station environment artwork
+
+The selected sprites in `public/art/space/station-kit/` come from Space Station 14 at revision `2d6fb3b55718778d09a93172652a3518659795f5`: https://github.com/space-wizards/space-station-14. Wall supports are credited to rye-rice, 20nypercent and AftrLite; crates to EmoGarbage404; furnishings and plants to tgstation/vgstation contributors; shelving to CEV-Eris contributors and Kit0vras; floor sprites to AftrLite; computers and fabricators to tgstation contributors; the portable generator to Baystation12 contributors and PJB3005. Original family metadata retains the complete upstream source and copyright notices.
+
+The wall, crate, furnishing, shelving and plant sprites use CC-BY-SA 3.0. Plating, reinforced floor, diamond plate and maintenance grating use CC0 1.0. No noncommercial sprite files were selected. Original PNGs and metadata are bundled unmodified. Frames are cropped, scaled and composited with original additions at runtime; the adapted station environment artwork is available under CC-BY-SA 3.0. These asset terms are separate from the root code license.
+
+The folder includes full license texts, `ATTRIBUTION.html`, the source revision and per-file source paths in `sources.json`. The in-game Credits links to this attribution page, and the complete kit is cached for offline play.
+
+
+## Supplied ORRBI character artwork
+
+The ORRBI character atlas and portrait in public/art/space/orrbi were supplied by the project owner in ORRBI-animation-pack.zip. The game reuses those original files and derives smaller animation frames and six shell-color variants at runtime. The character artwork is excluded from the root code license; no third-party redistribution license is asserted for it.

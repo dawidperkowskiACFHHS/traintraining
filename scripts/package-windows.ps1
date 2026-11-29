@@ -23,6 +23,7 @@ Copy-Item -LiteralPath (Join-Path $workspacePath 'release/START-HERE.txt') -Dest
 Copy-Item -LiteralPath (Join-Path $workspacePath 'docs/PLAYTEST.md') -Destination $releasePath -Force
 Copy-Item -LiteralPath (Join-Path $workspacePath 'docs/BALANCE.md') -Destination $releasePath -Force
 Copy-Item -LiteralPath (Join-Path $workspacePath 'docs/QUICK-MATCH.md') -Destination $releasePath -Force
+Copy-Item -LiteralPath (Join-Path $workspacePath 'docs/ACADEMY.md') -Destination $releasePath -Force
 Copy-Item -LiteralPath (Join-Path $workspacePath 'release/feedback.html') -Destination $releasePath -Force
 $archivePath = Join-Path $workspacePath 'releases/Last-Stop-Windows.zip'
 Compress-Archive -Path (Join-Path $releasePath '*') -DestinationPath $archivePath -Force

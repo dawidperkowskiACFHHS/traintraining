@@ -9,6 +9,10 @@ export interface SeekerView {
   partner: Actor;
   candidates: number[];
   visibleHider: Point | null;
+  lastSeen?: Actor['pursuit'];
+  chasing?: boolean;
+  localLead?: (Point & { label: string }) | null;
+  fieldLead?: (Point & { id: string }) | null;
   legalQuestions: string[];
   questionOrder?: string[];
   command: string;
@@ -17,7 +21,8 @@ export interface SeekerView {
   errand: { station: number; x: number; y: number } | null;
 }
 export interface Plan {
-  kind: 'tag' | 'travel' | 'walk' | 'question' | 'clear' | 'report';
+  kind: 'tag' | 'travel' | 'walk' | 'question' | 'clear' | 'report' | 'investigate';
+  site?: string;
   target?: number;
   point?: Point;
   question?: string;
@@ -31,10 +36,15 @@ export function seekerPlan(v: SeekerView): Plan {
     if (Math.hypot(v.visibleHider.x - a.x, v.visibleHider.y - a.y) <= 1.3) return { kind: 'tag' };
     return { kind: 'walk', point: v.visibleHider };
   }
+  if (v.lastSeen && v.lastSeen.until > v.time)
+    return v.lastSeen.station === a.station
+      ? { kind: 'walk', point: v.lastSeen }
+      : { kind: 'travel', target: v.lastSeen.station };
   if (v.errand && (v.command === 'Handle this curse' || a.id === 1 || !v.partner.path.length))
     return v.errand.station === a.station
       ? { kind: 'walk', point: v.errand }
       : { kind: 'travel', target: v.errand.station };
+  if (v.fieldLead) return { kind: 'investigate', site: v.fieldLead.id };
   const qs: Question[] = QUESTIONS.filter((q) => v.legalQuestions.includes(q.id));
   const ranked = qs
     .map((q) => ({

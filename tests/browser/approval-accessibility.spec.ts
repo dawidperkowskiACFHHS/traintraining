@@ -37,7 +37,8 @@ test('large text keeps the objective stack clear and controller A approves a sug
     }
   }
   await page.keyboard.press('KeyQ');
-  const approve = page.getByRole('button', { name: 'Approve question', exact: true });
+  const approve = page.getByRole('button', { name: 'Ask this', exact: true });
+  await approve.scrollIntoViewIfNeeded();
   const bounds = (await approve.boundingBox())!;
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(880);
