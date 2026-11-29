@@ -25,11 +25,21 @@ export type StationArt = Record<keyof typeof STATION_ART, CanvasImageSource>;
 const S = 32;
 
 /** A single sealed deck; fixtures are explicit objects, never texture-filled collision areas. */
-export function stationDeckCanvas(t: Town, art: StationArt, atlas: CanvasImageSource, station = 0) {
+export function stationDeckCanvas(
+  t: Town,
+  art: StationArt,
+  atlas: CanvasImageSource,
+  station = 0,
+  searched: string[] = [],
+) {
   const canvas = document.createElement('canvas');
   canvas.width = t.width * S;
   canvas.height = t.height * S;
   const c = canvas.getContext('2d')!;
+  const center = t.platform.x,
+    left = t.buildings[0].x + t.buildings[0].w,
+    right = t.buildings[3].x;
+  const hullBottom = t.height - 4;
   c.imageSmoothingEnabled = false;
   const r = (x: number, y: number, w: number, h: number, color: string) => {
     c.fillStyle = color;
@@ -130,8 +140,8 @@ export function stationDeckCanvas(t: Town, art: StationArt, atlas: CanvasImageSo
       }
     }
   // Recessed wall lamps, cable trunks and vents carry the station's service infrastructure.
-  for (let y = 5; y < 39; y++)
-    for (let x = 10; x < 50; x++) {
+  for (let y = 5; y < t.height - 5; y++)
+    for (let x = 10; x < t.width - 9; x++) {
       if (!orbitalEnvelope(x, y) || !solid(x, y)) continue;
       if (walkable(t, x, y + 1)) {
         r(x * S + 3, y * S + 20, 26, 2, '#233e52');
@@ -150,20 +160,20 @@ export function stationDeckCanvas(t: Town, art: StationArt, atlas: CanvasImageSo
       }
     }
   // Observation glass belongs to the exterior hull rather than a loose platform.
-  for (let x = 27; x <= 33; x++)
+  for (let x = left + 1; x < right; x++)
     if (solid(x, 3)) {
       r(x * S + 2, 3 * S + 5, 28, 21, '#091a2c');
       r(x * S + 2, 3 * S + 5, 28, 2, '#87a8b9');
       r(x * S + 8, 3 * S + 9, 1, 11, '#42677e');
     }
   // A closed docking collar attaches to the exterior hull below the boarding lounge.
-  r(28 * S, 40.6 * S, 5 * S, 1.6 * S, '#294153');
-  r(28 * S + 4, 40.6 * S + 3, 5 * S - 8, 5, '#869dac');
+  r((center - 2.5) * S, (hullBottom + 0.6) * S, 5 * S, 1.6 * S, '#294153');
+  r((center - 2.5) * S + 4, (hullBottom + 0.6) * S + 3, 5 * S - 8, 5, '#869dac');
   for (let k = 0; k < 6; k++) {
-    r(28 * S + 8 + k * 24, 40.6 * S + 10, 12, 30, '#405d72');
-    r(28 * S + 10 + k * 24, 40.6 * S + 11, 2, 27, '#7992a4');
+    r((center - 2.5) * S + 8 + k * 24, (hullBottom + 0.6) * S + 10, 12, 30, '#405d72');
+    r((center - 2.5) * S + 10 + k * 24, (hullBottom + 0.6) * S + 11, 2, 27, '#7992a4');
   }
-  r(28 * S + 4, 42 * S, 5 * S - 8, 4, '#a5905d');
+  r((center - 2.5) * S + 4, (hullBottom + 2) * S, 5 * S - 8, 4, '#a5905d');
   // Palette adaptation keeps the archive's source shelving within the station materials.
   const shelf = document.createElement('canvas');
   shelf.width = shelf.height = 32;
@@ -186,7 +196,64 @@ export function stationDeckCanvas(t: Town, art: StationArt, atlas: CanvasImageSo
       kind = p.kind.slice(8);
     // Subtle contact shadow, contained within the actual fixture footprint.
     r(x + 2, y + h - 5, w - 4, 5, '#101e2b');
-    if (kind === 'shelf') {
+    if (kind === 'wire-bin' || kind === 'alloy-bin') {
+      const empty = searched.includes(`${station}:space-${kind === 'wire-bin' ? 'wire' : 'alloy'}`);
+      r(x + 3, y + 8, 26, 22, '#2a4051');
+      r(x + 4, y + 8, 24, 3, '#8195a1');
+      r(x + 6, y + 12, 20, 14, '#142b3b');
+      if (!empty) {
+        if (kind === 'wire-bin') {
+          c.strokeStyle = '#c9a76c';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.arc(x + 16, y + 19, 6, 0, Math.PI * 1.8);
+          c.stroke();
+        } else
+          for (let k = 0; k < 3; k++) {
+            r(x + 6 + k * 6, y + 14 + (k % 2) * 5, 5, 8, '#b7c8ce');
+            r(x + 6 + k * 6, y + 14 + (k % 2) * 5, 5, 2, '#e2e9eb');
+          }
+      }
+      const accent = empty ? '#506575' : '#dfc58b';
+      for (const dx of [0, 26]) {
+        r(x + dx, y + 5, 6, 2, accent);
+        r(x + dx, y + 29, 6, 2, accent);
+      }
+      text(kind === 'wire-bin' ? 'WIRE' : 'ALLOY', x + 16, y + 3, empty ? '#708592' : '#dfc58b', 6);
+    } else if (kind === 'oxygen') {
+      r(x + 4, y + 28, 24, 3, '#142b3a');
+      for (const dx of [6, 18]) {
+        r(x + dx, y + 6, 8, 23, '#7698a8');
+        r(x + dx, y + 10, 8, 6, '#cbdadd');
+        r(x + dx + 2, y + 3, 4, 4, '#d2b67b');
+        r(x + dx + 1, y + 7, 2, 20, '#9db9c5');
+      }
+    } else if (kind === 'noticeboard' || kind === 'toolboard') {
+      r(x + 3, y + 5, 26, 23, '#5b7487');
+      r(x + 5, y + 7, 22, 19, '#253d50');
+      if (kind === 'noticeboard')
+        for (const [dx, dy] of [
+          [7, 9],
+          [18, 11],
+          [9, 18],
+        ]) {
+          r(x + dx, y + dy, 6, 6, '#d0c8af');
+          r(x + dx + 1, y + dy + 2, 4, 1, '#81909a');
+        }
+      else
+        for (let k = 0; k < 3; k++) {
+          r(x + 8 + k * 7, y + 10, 2, 12, '#b4c6cc');
+          r(x + 6 + k * 7, y + 9, 6, 3, k === 1 ? '#d0b879' : '#819baa');
+        }
+    } else if (kind === 'galley') {
+      r(x + 2, y + 7, 28, 24, '#4d687c');
+      r(x + 3, y + 8, 26, 3, '#a3b8c1');
+      r(x + 5, y + 12, 10, 14, '#172f42');
+      r(x + 7, y + 14, 6, 5, '#94c4d2');
+      r(x + 19, y + 19, 7, 7, '#e1d5b4');
+      r(x + 25, y + 20, 3, 4, '#b5c9d1');
+      r(x + 19, y + 18, 7, 2, '#20394a');
+    } else if (kind === 'shelf') {
       c.drawImage(shelf, x, y);
       for (let k = 0; k < 5; k++)
         for (const row of [8, 20]) r(x + 4 + k * 5, y + row, 3, 7, ['#96aebc', '#b9aa82', '#6d94a6'][k % 3]);
@@ -250,8 +317,23 @@ export function stationDeckCanvas(t: Town, art: StationArt, atlas: CanvasImageSo
         r(x + 8, y + 10, 19, 10, '#bcc8cc');
         r(x + 35, y + 10, 22, 4, '#758e9e');
       }
-      if (kind === 'bench')
+      if (kind === 'bench' || kind === 'workbench')
         for (let k = 0; k < 4; k++) r(x + 9 + k * 17, y + 12, 9, 4, k % 2 ? '#879ca7' : '#c5ae76');
+      if (kind === 'workbench') {
+        r(x + 9, y + 23, 22, 13, '#1a3041');
+        r(x + 11, y + 25, 18, 3, '#91afbd');
+        r(x + w - 30, y + 17, 15, 17, '#adbbc1');
+        r(x + w - 27, y + 20, 9, 6, '#1a3c51');
+        c.strokeStyle = '#c8ab70';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(x + w / 2, y + 31, 9, 0, Math.PI * 1.8);
+        c.stroke();
+        c.strokeStyle = '#dfc58b';
+        c.lineWidth = 1;
+        c.strokeRect(x + 1, y + 1, w - 2, h - 2);
+        text('ALLOY + WIRE / BYPASS KIT', x + w / 2, y + h - 7, '#e2c98e', 7);
+      }
     }
   }
   // Two-cell open doorways are framed by the joined partition, never painted across a wall.
@@ -270,7 +352,8 @@ export function stationDeckCanvas(t: Town, art: StationArt, atlas: CanvasImageSo
     if (b.lightsOff) r((b.x + 1) * S, (b.y + 1) * S, (b.w - 2) * S, (b.h - 2) * S, '#07111c88');
   });
   // A quiet route stripe and a marked boarding pad connect the two real destinations.
-  for (let y = 7; y < 36; y++) if (walkable(t, 30, y)) r(30 * S + 14, y * S + 10, 2, 11, '#9c926f');
+  for (let y = 7; y < t.platform.y; y++)
+    if (walkable(t, Math.floor(center), y)) r(Math.floor(center) * S + 14, y * S + 10, 2, 11, '#9c926f');
   const p = t.platform,
     terminal = trainingTerminal(t);
   c.strokeStyle = '#a9a187';
@@ -278,7 +361,23 @@ export function stationDeckCanvas(t: Town, art: StationArt, atlas: CanvasImageSo
   c.strokeRect((p.x - 1.3) * S, (p.y - 0.6) * S, 2.6 * S, 1.2 * S);
   text('SHUTTLE / M', p.x * S, (p.y + 1.5) * S, '#cfbf96');
 
-  text('OBSERVATION', 30.5 * S, 5.3 * S, '#afc5d3');
-  text('DECK ' + String(station + 1).padStart(2, '0'), 30.5 * S, 20 * S, '#849cad', 8);
+  for (const f of t.features ?? [])
+    if (f.id === 'space-hatch-cargo' && f.passage) {
+      const x = Math.floor(f.passage.x) * S,
+        y = Math.floor(f.passage.y) * S;
+      r(x, y, S, S, '#1b3041');
+      if (f.open) {
+        sprite('serviceFloor', x, y);
+        r(x, y, 3, S, '#c5b27e');
+        r(x + 29, y, 3, S, '#c5b27e');
+      } else {
+        r(x + 3, y + 3, 26, 26, '#617a8b');
+        for (let k = 0; k < 4; k++) r(x + 6, y + 6 + k * 6, 20, 2, '#263e51');
+        r(x + 13, y + 13, 7, 7, '#d3b879');
+      }
+      text(f.open ? 'OPEN' : 'KIT', x + 16, y - 3, '#d7c38e', 7);
+    }
+  text('OBSERVATION', center * S, (t.scenic.y - 1.2) * S, '#afc5d3');
+  text('DECK ' + String(station + 1).padStart(2, '0'), center * S, (t.bridge.y - 0.5) * S, '#849cad', 8);
   return canvas;
 }

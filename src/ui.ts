@@ -3,7 +3,7 @@ import { fieldInvestigation, investigationSites, questionAlternatives, searchHin
 import { fieldLeadsMarkup, routeDecisionMarkup, journeyLeadMarkup } from './investigation-ui';
 import { watchReveals, revealMoment } from './round-reveal';
 import { nearbyResident } from './residents';
-import { nearbyFeatures, teamChasing } from './fieldcraft';
+import { nearbyFeatures, teamChasing, stationWorkshop } from './fieldcraft';
 import { fieldPanel, fieldAction, challengeMenu, breakdownMarkup, curseTask } from './field-ui';
 import { fieldObjectImage } from './field-art';
 import { TRANSPORT, stationType, stationServices } from './transport';
@@ -429,9 +429,10 @@ export function paint(s: State, u: UIState) {
   trayToggle.disabled = !s.hand.length;
   trayToggle.setAttribute('aria-expanded', String(expanded));
   trayToggle.setAttribute('aria-label', expanded ? 'Collapse card tray' : 'Expand card tray');
+  const parts = stationWorkshop(s);
   set(
     'role-compact',
-    `<span class="hud-role ${hider ? 'hider' : 'seeker'}">${icon(hider ? 'leaf' : 'search', 17)}<strong>${hider ? 'HIDER' : 'SEEKER'}</strong>${s.mode === 'hider' || s.mode === 'seeker' ? '<small class="practice-mode">Practice</small>' : ''}<span class="role-job">${s.mode === 'hider' || s.mode === 'seeker' ? 'Practice · one turn' : hider ? 'Stay unseen' : `Find ${NAMES[s.hider]}`}</span></span>`,
+    `<span class="hud-role ${hider ? 'hider' : 'seeker'}">${icon(hider ? 'leaf' : 'search', 17)}<strong>${hider ? 'HIDER' : 'SEEKER'}</strong>${s.mode === 'hider' || s.mode === 'seeker' ? '<small class="practice-mode">Practice</small>' : ''}<span class="role-job">${s.mode === 'hider' || s.mode === 'seeker' ? 'Practice · one turn' : hider ? 'Stay unseen' : `Find ${NAMES[s.hider]}`}</span></span>${parts ? `<small class="station-pocket" title="Optional workshop recipe: 1 alloy + 1 wire makes a bypass kit for the Cargo / Crew maintenance hatch.">Alloy ${parts.alloy} · Wire ${parts.wire} · Kits ${parts.kits}</small>` : ''}`,
   );
   for (const button of document.querySelectorAll<HTMLElement>('.rail-nav [data-action]')) {
     const selected = button.dataset.action === u.panel;

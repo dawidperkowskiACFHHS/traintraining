@@ -58,6 +58,8 @@ export type FeatureKind =
   | 'backdoor'
   | 'gate'
   | 'corridor'
+  | 'salvage'
+  | 'workbench'
   | 'crowd';
 export interface TownFeature extends Point {
   id: string;
@@ -285,6 +287,7 @@ export interface State {
   };
   training?: {
     deckVersion?: number;
+    workshop?: { round: number; alloy: number; wire: number; kits: number; searched: string[] };
     mode: 'free' | 'story';
     role: 'seeker' | 'hider';
     chapter: number;

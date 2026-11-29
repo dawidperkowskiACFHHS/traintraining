@@ -119,6 +119,8 @@ try {
   await page.screenshot({ path: 'artifacts/release/academy-offline.png' });
   await page.locator('.ac-console [data-academy=back]').click();
   await menuAction(page, 'new-menu');
+  // Journey menu opens setup; closing it returns to the title and its saved journey.
+  await page.getByRole('button', { name: 'Close panel', exact: true }).click();
   await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
   assert.equal(
     await page.locator('#location h1').textContent(),

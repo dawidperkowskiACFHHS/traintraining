@@ -44,6 +44,33 @@ export const isHidingPlace = (kind: string): kind is keyof typeof HIDING_PLACES 
 export function fieldState(s: State) {
   return (s.fieldcraft ??= { revision: 0, serial: 0, noises: [], heard: {}, trail: [], cooldowns: {} });
 }
+/** Workshop supplies belong to the player and last for the current hiding turn. */
+export function stationWorkshop(s: State) {
+  if (!s.training) return undefined;
+  if (s.training.workshop?.round !== s.round)
+    s.training.workshop = { round: s.round, alloy: 0, wire: 0, kits: 0, searched: [] };
+  return s.training.workshop;
+}
+export function stationSupplySearched(s: State, feature: TownFeature) {
+  return stationWorkshop(s)?.searched.includes(`${s.actors[0].station}:${feature.id}`) ?? false;
+}
+export function stationWorkshopHint(s: State, feature: TownFeature) {
+  const bag = stationWorkshop(s);
+  if (!bag) return '';
+  if (feature.kind === 'salvage')
+    return stationSupplySearched(s, feature)
+      ? 'Empty for this turn.'
+      : feature.id === 'space-alloy'
+        ? 'Collect alloy for a bypass kit. Find wire in the Archive.'
+        : 'Collect wire for a bypass kit. Find alloy in Cargo.';
+  if (feature.kind === 'workbench')
+    return `1 alloy + 1 wire → 1 bypass kit. Carrying: alloy ${bag.alloy}, wire ${bag.wire}, kits ${bag.kits}. Opens the Cargo / Crew maintenance hatch.`;
+  if (feature.id.startsWith('space-hatch'))
+    return feature.open
+      ? 'Open shortcut. Both sides and all crew can use it.'
+      : 'Needs one bypass kit. Salvage alloy in Cargo and wire in the Archive, then assemble at the Workshop. Opening makes noise; everyone can use the route.';
+  return '';
+}
 export function fieldEvent(s: State, type: string, text: string, actor: number, point?: Point) {
   const a = s.actors[actor],
     human = s.actors[0];
@@ -184,6 +211,7 @@ export function nearbyFeatures(s: State, id = 0, range = 1.7) {
     t = s.world.stations[a.station].local;
   if (inTransit(a, s.time)) return [];
   return townFeatures(t)
+    .filter((f) => f.kind !== 'salvage' || !s.training || !stationSupplySearched(s, f))
     .filter((f) => distance(a, f) <= range && lineOfSight(t, a, f))
     .sort((a, b) => Number(!isHidingPlace(a.kind)) - Number(!isHidingPlace(b.kind)));
 }
@@ -497,6 +525,47 @@ export function useFeature(s: State, featureId: string, id = 0): string | null {
   }
   const key = `${a.station}:${feature.id}`;
   if ((fieldState(s).cooldowns[key] ?? 0) > s.time) return 'Give that object a moment before using it again.';
+  if (feature.kind === 'salvage' || feature.kind === 'workbench') {
+    if (!s.training || id !== 0) return 'This work station is for the orbital player.';
+    const bag = stationWorkshop(s)!;
+    if (feature.kind === 'salvage') {
+      if (!['space-alloy', 'space-wire'].includes(feature.id)) return 'No usable parts here.';
+      const part = feature.id === 'space-alloy' ? 'alloy' : 'wire';
+      bag[part]++;
+      bag.searched.push(key);
+      emitNoise(s, id, 'Supply drawer rattling', 4);
+      fieldEvent(
+        s,
+        'salvage',
+        `Collected ${part}. Alloy ${bag.alloy} · Wire ${bag.wire}. Assemble a bypass kit at the Workshop.`,
+        id,
+      );
+    } else {
+      if (!bag.alloy || !bag.wire)
+        return 'Need 1 alloy from Cargo and 1 wire from the Archive. Supplies are marked with amber corners.';
+      bag.alloy--;
+      bag.wire--;
+      bag.kits++;
+      emitNoise(s, id, 'Assembly bench humming', 5);
+      fieldEvent(
+        s,
+        'craft',
+        'Bypass kit assembled. Use it at the maintenance hatch between Cargo and Crew Quarters.',
+        id,
+      );
+    }
+    a.path = [];
+    a.sprinting = false;
+    fieldState(s).revision++;
+    fieldState(s).cooldowns[key] = s.time + 1;
+    return null;
+  }
+  if (s.training && feature.id.startsWith('space-hatch') && !feature.open) {
+    const bag = stationWorkshop(s)!;
+    if (id !== 0 || !bag.kits)
+      return 'Needs a bypass kit: alloy from Cargo + wire from the Archive, assembled at the Workshop.';
+    bag.kits--;
+  }
   if (feature.kind === 'lights' || feature.kind === 'blinds') {
     const b = t.buildings[feature.building!];
     if (feature.kind === 'lights') b.lightsOff = !b.lightsOff;
@@ -561,6 +630,9 @@ export function useFeature(s: State, featureId: string, id = 0): string | null {
     const p = feature.passage;
     t.tiles[Math.floor(p.y) * t.width + Math.floor(p.x)] = feature.kind === 'gate' ? 1 : 4;
     feature.open = true;
+    // The two approach points represent the same hatch, not two independent locks.
+    if (feature.id.startsWith('space-hatch'))
+      for (const other of townFeatures(t).filter((f) => f.id.startsWith('space-hatch'))) other.open = true;
     if (feature.building !== undefined) {
       const b = t.buildings[feature.building];
       if (b.room) {

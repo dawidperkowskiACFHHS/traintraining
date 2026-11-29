@@ -89,3 +89,7 @@ Keep one actionable readiness message, one compact assignment link, and one prim
 ## ORRBI species
 
 Use the supplied ORRBI animation pack for all orbital actors and residents. Preserve the round blue-family shell, broad white face, expressive navy eyes, small limbs and yellow ball antenna. Blue identifies the player; teal, coral, amber, violet and a second cool shell distinguish crew members. Recolor shell pixels only, preserving facial colors and antenna. Movement, waiting, inspection, hiding, waving and caught states use the supplied poses. Downsample once to 32x36 game frames and render at the same pixel density as scenery. HUD portraits and map markers use the same cast artwork. Classic traveler customization remains separate.
+
+## Compact working deck
+
+Reduce the pressure hull from 42x38 to 37x34 movement cells, keeping actor scale and the 4x camera unchanged. The main concourse has five clear cells between its partitions. Furniture keeps its physical scale; shorten empty aisles rather than shrinking objects. Preserve the five room functions and two-cell main thresholds. Add steel tool racks, galley fittings, oxygen cylinders and notices in small functional groups. Blue-grey metal and cream labels remain the base; amber corner brackets identify salvage and the workbench. Each interactable also has a named E/A prompt. A slatted maintenance hatch in the cargo/quarters partition must visibly change from shut to an open passage. Keep crafting optional and explain its one recipe locally, with a compact parts count in the existing HUD.

@@ -1,5 +1,13 @@
 # Verification and current limits
 
+## Visible investigation and travel controls
+
+The latest focused run passes 39 rules checks across investigation, route planning, capture presentation and release readiness. Ten Edge browser scenarios pass for the combined investigation view, all 22 question icons and three pictured places, unavailable-action explanations, timed walking/checking, actual radio restoration from zero to two, leave-versus-clue planning, direct service/timing buttons and saved booking, map-picked notes, clue and replay timelines, card categories/distractions, practice-to-full-journey flow and the score-safe timeout reveal. The clue timeline also responds to synthetic controller A and directional input.
+
+The active map, investigation, card and history surfaces contain no native select controls. Rendered screenshots under artifacts/investigation/ and artifacts/direct-controls/ were reviewed; the compact checks use 880×700 with 140% text. Setup, appearance and connection settings retain configuration selectors. These focused checks do not establish human enjoyment or physical-controller compatibility; the entire long-running rules/browser matrix was not rerun in this final pass.
+
+The production type check/build and Windows packaging pass. Packaged verification passes for the launcher, 40-station game, offline reload and training artwork/practice, save/resume, audio preferences, browser restart and support export. The verification script now closes new-journey setup before selecting the title screen's saved journey. The generated distribution is releases/Last-Stop-Windows.zip; its checksum is recorded in releases/SHA256SUMS.txt.
+
 ## Consistent world controls and information frames
 
 The production type check/build passes, with the final CSS bundle rebuilt and offline assets regenerated. The HUD layout browser scenario passes at 1848×1000, 1280×800 and 880×700 with enlarged text. The focused wardrobe regression passes at 880×700 and 140% text: player status, contextual action and objective are inside the viewport, do not intersect, and both status and feedback use game-window.svg. The rendered wardrobe-consistent.png and world-actions.png captures were inspected. World actions share a single pale surface and readable plum text; hand-count and object-detail contrast were corrected. Duplicate actionable canvas labels were removed, and condition/context/objective spacing uses measured heights. No gameplay rules changed in this refinement. The complete browser suite and Windows packaging were not rerun.

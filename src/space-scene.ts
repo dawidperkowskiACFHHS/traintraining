@@ -14,8 +14,9 @@ export function spaceDeckCanvas(
   _inside: number | null,
   atlas: CanvasImageSource,
   art: StationArt,
+  searched: string[] = [],
 ) {
-  return stationDeckCanvas(station.local, art, atlas, station.id);
+  return stationDeckCanvas(station.local, art, atlas, station.id, searched);
 }
 
 export class SpaceScene extends Phaser.Scene {
@@ -92,7 +93,7 @@ export class SpaceScene extends Phaser.Scene {
     if (!s.training || !this.focus) return;
     const a = s.actors[0],
       station = s.world.stations[a.station],
-      key = `${s.world.seed}:${a.station}:${a.inside}:${s.fieldcraft?.revision ?? 0}`;
+      key = `${s.world.seed}:${a.station}:${a.inside}:${s.round}:${s.fieldcraft?.revision ?? 0}`;
     const t = station.local;
     if (key !== this.last) {
       this.last = key;
@@ -102,7 +103,16 @@ export class SpaceScene extends Phaser.Scene {
       const art = Object.fromEntries(
         Object.keys(STATION_ART).map((key) => [key, this.textures.get('station-' + key).getSourceImage()]),
       ) as StationArt;
-      this.textures.addCanvas('space-current', spaceDeckCanvas(station, a.inside, image, art));
+      this.textures.addCanvas(
+        'space-current',
+        spaceDeckCanvas(
+          station,
+          a.inside,
+          image,
+          art,
+          s.training.workshop?.round === s.round ? s.training.workshop.searched : [],
+        ),
+      );
       this.terrain = this.add.image(0, 0, 'space-current').setOrigin(0).setScale(0.5).setDepth(-1);
       this.cameras.main.setBounds(0, 0, t.width * 16, t.height * 16);
       this.cameras.main.centerOn(a.x * 16, a.y * 16);

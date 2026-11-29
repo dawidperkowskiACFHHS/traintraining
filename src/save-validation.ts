@@ -20,7 +20,7 @@ export function validateSave(value: unknown): asserts value is State {
   const count = s.world.stations.length;
   if (
     s.training &&
-    ((s.training.deckVersion !== undefined && ![1, 2].includes(s.training.deckVersion)) ||
+    ((s.training.deckVersion !== undefined && ![1, 2, 3].includes(s.training.deckVersion)) ||
       !['free', 'story'].includes(s.training.mode) ||
       !['seeker', 'hider'].includes(s.training.role) ||
       !Number.isInteger(s.training.chapter) ||
@@ -31,6 +31,16 @@ export function validateSave(value: unknown): asserts value is State {
       s.training.rewards.some((x) => typeof x !== 'string'))
   )
     fail();
+  if (s.training?.workshop) {
+    const bag = s.training.workshop;
+    if (
+      ![bag.round, bag.alloy, bag.wire, bag.kits].every((v) => Number.isInteger(v) && v >= 0 && v <= 10000) ||
+      !list(bag.searched, 160) ||
+      bag.searched.some((key) => typeof key !== 'string' || !/^\d+:space-(alloy|wire)$/.test(key)) ||
+      new Set(bag.searched).size !== bag.searched.length
+    )
+      fail();
+  }
   if (![0.5, 1, 2, 4, 8].includes(s.speed)) fail();
   if (
     !list(s.world.landmarks, 100) ||
@@ -269,6 +279,8 @@ export function validateSave(value: unknown): asserts value is State {
               'gate',
               'corridor',
               'crowd',
+              'salvage',
+              'workbench',
             ].includes(f.kind) ||
             typeof f.label !== 'string' ||
             f.label.length > 100 ||

@@ -9,6 +9,8 @@ import {
   fieldState,
   weatherAt,
   captureBreakdown,
+  stationWorkshopHint,
+  stationSupplySearched,
 } from './fieldcraft';
 import { CHALLENGES } from './challenges';
 import { distance } from './random';
@@ -19,6 +21,9 @@ export function fieldAction(s: State, f: TownFeature) {
   const a = s.actors[0],
     t = s.world.stations[a.station].local;
   const b = f.building === undefined ? null : t.buildings[f.building];
+  if (f.kind === 'salvage') return stationSupplySearched(s, f) ? 'Empty' : 'Collect';
+  if (f.kind === 'workbench') return 'Assemble kit';
+  if (f.id.startsWith('space-hatch') && !f.open) return 'Bypass';
   if (isHidingPlace(f.kind))
     return s.hider === 0 ? (a.hidingPlace === f.id ? 'Leave' : 'Hide in') : 'Inspect';
   if (f.kind === 'lights') return b?.lightsOff ? 'Switch on' : 'Switch off';
@@ -35,19 +40,21 @@ export function fieldPanel(s: State, esc: Escape, tab = 'objects') {
     .map((f) => {
       const profile = isHidingPlace(f.kind) ? HIDING_PLACES[f.kind] : null;
       const action = fieldAction(s, f);
-      const description = profile
-        ? `${profile.inspect}s to inspect · ${profile.visibility === 0 ? 'Fully enclosed' : 'Can be seen at very close range'} · ${profile.exit}`
-        : f.kind === 'lights'
-          ? 'Dim rooms shorten sightlines. The switch makes a small click.'
-          : f.kind === 'blinds'
-            ? 'Closed blinds reduce street silhouettes. Opening them rattles.'
-            : f.kind === 'obstacle'
-              ? 'Changes collision and sightlines; scraping carries a long way. Clear routes stay open.'
-              : f.kind === 'crowd'
-                ? 'Stand still to blend in. Running stands out; chatter masks nearby sound.'
-                : f.kind === 'corridor'
-                  ? 'An open service passage connects the shops and courtyard. Footsteps can be heard.'
-                  : 'A visible escape route. Opening it makes noise and allows everyone through.';
+      const description =
+        stationWorkshopHint(s, f) ||
+        (profile
+          ? `${profile.inspect}s to inspect · ${profile.visibility === 0 ? 'Fully enclosed' : 'Can be seen at very close range'} · ${profile.exit}`
+          : f.kind === 'lights'
+            ? 'Dim rooms shorten sightlines. The switch makes a small click.'
+            : f.kind === 'blinds'
+              ? 'Closed blinds reduce street silhouettes. Opening them rattles.'
+              : f.kind === 'obstacle'
+                ? 'Changes collision and sightlines; scraping carries a long way. Clear routes stay open.'
+                : f.kind === 'crowd'
+                  ? 'Stand still to blend in. Running stands out; chatter masks nearby sound.'
+                  : f.kind === 'corridor'
+                    ? 'An open service passage connects the shops and courtyard. Footsteps can be heard.'
+                    : 'A visible escape route. Opening it makes noise and allows everyone through.');
       return `<article class="field-object"><img src="${fieldObjectImage(t, f)}" alt="" width="32" height="36"/><div><h3>${esc(f.label)}</h3><details data-disclosure="object-${esc(f.id)}"><summary>Details${profile ? ` · ${profile.inspect}s to inspect` : ''}</summary><p>${esc(description)}</p></details></div><button class="outline-button" data-action="field-use" data-value="${esc(f.id)}" aria-label="${action} ${esc(f.label.toLowerCase())}">${action}</button></article>`;
     })
     .join('');

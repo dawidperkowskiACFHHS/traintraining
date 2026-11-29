@@ -10,17 +10,17 @@ export function fieldObjectState(town: Town, feature: TownFeature): ObjectState 
 const objectImages = new Map<string, string>();
 export function fieldObjectImage(town: Town, feature: TownFeature) {
   const state = fieldObjectState(town, feature),
-    key = feature.kind + ':' + state;
+    key = (feature.id.startsWith('space-') ? 'station:' : '') + feature.kind + ':' + state;
   let image = objectImages.get(key);
   if (!image) {
-    image = fieldObjectCanvas(feature.kind, state).toDataURL();
+    image = fieldObjectCanvas(feature.kind, state, feature.id.startsWith('space-')).toDataURL();
     objectImages.set(key, image);
   }
   return image;
 }
 
 /** Original pixel objects: the same tile scale and sage/wood ramp as town furniture. */
-export function fieldObjectCanvas(kind: FeatureKind, state: ObjectState = 'default') {
+export function fieldObjectCanvas(kind: FeatureKind, state: ObjectState = 'default', station = false) {
   const canvas = document.createElement('canvas');
   canvas.width = 32;
   canvas.height = 36;
@@ -29,11 +29,22 @@ export function fieldObjectCanvas(kind: FeatureKind, state: ObjectState = 'defau
     c.fillStyle = color;
     c.fillRect(x, y, w, h);
   };
-  const ink = '#36534c',
-    wood = '#b59672',
-    light = '#e8d6a6',
-    teal = '#79a69c';
-  if (kind === 'wardrobe') {
+  const ink = station ? '#1d3345' : '#36534c',
+    wood = station ? '#5e798e' : '#b59672',
+    light = station ? '#dfc58b' : '#e8d6a6',
+    teal = station ? '#8fb7c9' : '#79a69c';
+  if (kind === 'salvage' || kind === 'workbench') {
+    rect(3, 9, 26, 21, ink);
+    rect(5, 11, 22, 16, wood);
+    rect(5, 10, 22, 3, light);
+    rect(8, 17, 7, 6, teal);
+    rect(19, 17, 5, 7, light);
+    if (kind === 'workbench') {
+      rect(2, 7, 28, 5, wood);
+      rect(7, 28, 3, 5, wood);
+      rect(23, 28, 3, 5, wood);
+    }
+  } else if (kind === 'wardrobe') {
     rect(5, 4, 22, 27, ink);
     rect(7, 6, 18, 23, wood);
     rect(15, 6, 2, 24, ink);

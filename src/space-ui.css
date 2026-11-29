@@ -1,4 +1,11 @@
 /* Industrial station theme. Loaded after the shared game styles. */
+.space-mode .station-pocket {
+  display: block;
+  color: #d4c49f;
+  font-size: calc(11px * var(--text-scale, 1));
+  line-height: 1.5;
+  margin-top: 3px;
+}
 .space-only {
   display: none !important;
 }
