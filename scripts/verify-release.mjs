@@ -32,6 +32,22 @@ try {
     await new Promise((r) => setTimeout(r, 150));
   }
   assert(ready, 'Packaged launcher did not start');
+  const entry = await (await fetch(origin)).text();
+  const asset = entry.match(/src="([^"]+\.js)"/)[1];
+  const assetUrl = new URL(asset, origin + '/');
+  const plain = await fetch(assetUrl, { headers: { 'Accept-Encoding': 'identity' } });
+  const compressed = await fetch(assetUrl, { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(compressed.headers.get('content-encoding'), 'gzip');
+  assert.deepEqual(Buffer.from(await compressed.arrayBuffer()), Buffer.from(await plain.arrayBuffer()));
+  const declined = await fetch(assetUrl, { method: 'HEAD', headers: { 'Accept-Encoding': 'gzip;q=0' } });
+  assert.equal(declined.headers.get('content-encoding'), null);
+  assert(Number(compressed.headers.get('content-length')) < Number(plain.headers.get('content-length')));
+  await mkdir('artifacts/performance', { recursive: true });
+  await writeFile('artifacts/performance/loading.json', JSON.stringify({
+    originalBytes: Number(plain.headers.get('content-length')),
+    transferredBytes: Number(compressed.headers.get('content-length')),
+    decompressedBytesIdentical: true,
+  }, null, 2));
   assert.equal((await fetch(origin + '/package.json')).status, 404);
   assert.equal((await fetch(origin + '/__desktop', { method: 'POST' })).status, 405);
   const profile = resolve('artifacts/release/browser-profile');

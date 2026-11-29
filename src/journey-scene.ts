@@ -114,8 +114,9 @@ export function renderJourney(s: State) {
   }
   const canvas = document.getElementById('journey-canvas') as HTMLCanvasElement;
   const c = canvas.getContext('2d')!;
-  canvas.width = 640;
-  canvas.height = 360;
+  if (canvas.width !== 640) canvas.width = 640;
+  if (canvas.height !== 360) canvas.height = 360;
+  c.reset();
   c.imageSmoothingEnabled = false;
   const bus = leg.kind === 'bus',
     boat = leg.kind === 'ferry',

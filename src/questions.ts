@@ -1,3 +1,4 @@
+import { fieldInvestigation } from './investigation-rules';
 import type { Question, World, Category, State, Evidence } from './types';
 import { distance } from './random';
 import { km } from './world';
@@ -107,13 +108,12 @@ export function questionLegal(s: State, id: string, actor: number): string | nul
   if (s.pending) return 'A question is already waiting for an answer.';
   if (inTransit(a, s.time)) return 'Wait until you disembark.';
   if (s.time < s.questionReady) return `Team cooldown: ${Math.ceil(s.questionReady - s.time)} seconds.`;
-  if (s.rules.fieldInvestigation && s.investigation && !s.coach && !s.challenge && !s.training) {
-    if (s.investigation.active) return 'Finish checking the place before using the radio.';
-    if (s.investigation.radio <= 0)
-      return 'No calls left. Check a place in a new district to refill.';
+  if (fieldInvestigation(s)) {
+    if (s.investigation!.active) return 'Finish checking the place before using the radio.';
+    if (s.investigation!.radio <= 0) return 'No calls left. Check a place in a new district to refill.';
     if (
       ['Tentacles', 'Photo'].includes(q.category) &&
-      (a.station === s.start || !s.investigation.visited.includes(a.station))
+      (a.station === s.start || !s.investigation!.visited.includes(a.station))
     )
       return 'Visit another district and check a place to unlock this.';
   }

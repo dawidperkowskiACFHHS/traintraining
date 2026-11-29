@@ -121,7 +121,7 @@ test('a location clue keeps its context through a focused training check', async
   await page.getByRole('button', { name: 'Begin search', exact: true }).click();
   await page.locator('#objective [data-action=questions]').click();
   const request = page.locator('#overlay [data-action=ask]:enabled').first();
-  const title = await request.getAttribute('aria-label');
+  const title = await page.locator('.selected-radio-question').textContent();
   await request.click();
   await expect(page.locator('.ac-request-context')).toContainText(title!);
   await expect(page.locator('.ac-terminal-tabs')).toHaveCount(0);

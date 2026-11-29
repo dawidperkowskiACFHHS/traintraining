@@ -27,8 +27,27 @@ export const CHALLENGES = {
   },
 } as const;
 export type ChallengeId = keyof typeof CHALLENGES;
-export function applyChallenge(s: State, id: ChallengeId) {
+export function challengeSpec(id: ChallengeId, orbital = false) {
   const spec = CHALLENGES[id];
+  if (!orbital) return spec;
+  return {
+    ...spec,
+    title:
+      id === 'shopping-escape'
+        ? 'Escape the station'
+        : id === 'three-questions'
+          ? 'Three calls, one ORRBI'
+          : spec.title,
+    description:
+      id === 'shopping-escape'
+        ? 'Collect alloy and wire, assemble a bypass kit, open the Cargo / Crew maintenance hatch, then reach the shuttle dock before you are tagged.'
+        : id === 'three-questions'
+          ? 'Three possible stations. Find and tag the hiding ORRBI with a shared budget of three truthful questions.'
+          : 'Survive ninety seconds without starting cards. Use compartments, cover and distractions.',
+  };
+}
+export function applyChallenge(s: State, id: ChallengeId) {
+  const spec = challengeSpec(id, !!s.training);
   const nearbyDistricts = s.world.stations
     .filter((st) => st.id !== s.start)
     .map((st) => ({ st, arrival: route(s.world, s.start, st.id, s.time).at(-1)?.arrive ?? Infinity }))

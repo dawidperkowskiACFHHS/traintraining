@@ -10,6 +10,7 @@ import {
   SPACE_SAVE_KEY,
   renderSpaceJourney,
   upgradeOrbitalDecks,
+  upgradeOrbitalMechanics,
 } from './space-training';
 import './adventure.css';
 import './cartridge.css';
@@ -56,7 +57,7 @@ import { freshSeed } from './run';
 import { renderJourney } from './journey-scene';
 import { pathfind } from './local';
 import { useFeature, plantDecoy, townFeatures, nearbyFeatures, curseActivity } from './fieldcraft';
-import { applyChallenge, CHALLENGES, type ChallengeId } from './challenges';
+import { applyChallenge, CHALLENGES, challengeSpec, type ChallengeId } from './challenges';
 import { configureSession, DIFFICULTIES, FORMATS } from './session';
 import { createCoach, advanceCoach } from './coach';
 import { GameAudio } from './audio';
@@ -441,10 +442,13 @@ function act(action: string, el?: HTMLElement) {
     const id = el?.dataset.value as ChallengeId;
     if (!Object.hasOwn(CHALLENGES, id)) return;
     const settings = state.settings,
-      appearance = state.appearance;
+      appearance = state.appearance,
+      orbitalChapter = state.training?.chapter;
     state = newGame('field-challenge-' + id, 20, CHALLENGES[id].role === 'seeker' ? 'seeker' : 'hider');
     state.settings = settings;
     state.appearance = appearance;
+    if (orbitalChapter !== undefined)
+      prepareSpaceTraining(state, 'free', CHALLENGES[id].role, orbitalChapter);
     startRound(state);
     applyChallenge(state, id);
     hasActiveMatch = true;
@@ -452,7 +456,7 @@ function act(action: string, el?: HTMLElement) {
     ui.panel = null;
     keys.clear();
     save();
-    notify(CHALLENGES[id].description);
+    notify(challengeSpec(id, !!state.training).description);
     return;
   }
   if (
@@ -1490,6 +1494,7 @@ function padInput(now: number) {
 }
 function frame(now: number) {
   upgradeOrbitalDecks(state);
+  upgradeOrbitalMechanics(state);
   recordFrame(now);
   const dt = Math.min(0.05, (now - (lastFrame || now)) / 1000);
   lastFrame = now;
@@ -1509,8 +1514,8 @@ function frame(now: number) {
   if (!state.training) document.body.classList.remove('space-ready');
   if (state.training) {
     const role = state.hider === 0 ? 'hider' : 'seeker';
-    state.training.chapter = academy.objective(role);
-    const chapter = state.training.mode === 'story' ? state.training.chapter : state.actors[0].station % 10;
+    const chapter = state.training.mode === 'story' ? academy.objective(role) : state.actors[0].station % 10;
+    state.training.chapter = chapter;
     const label = `${state.training.mode === 'story' ? 'Assignment ' + (chapter + 1) : 'Practice'}: ${CHAPTERS[chapter].title} · F1`;
     const goal = document.getElementById('space-learning-objective');
     if (goal) {

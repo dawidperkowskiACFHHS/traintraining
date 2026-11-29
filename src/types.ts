@@ -287,6 +287,7 @@ export interface State {
   };
   training?: {
     deckVersion?: number;
+    mechanicsVersion?: 1;
     workshop?: { round: number; alloy: number; wire: number; kits: number; searched: string[] };
     mode: 'free' | 'story';
     role: 'seeker' | 'hider';

@@ -1,5 +1,11 @@
 import { plannedRoute, routeForecast, type TravelPlan } from './route-planner';
-import { fieldInvestigation, investigationSites, questionAlternatives, searchHint } from './investigation';
+import {
+  fieldInvestigation,
+  investigationSites,
+  questionAlternatives,
+  searchHint,
+  teamCommandLabel,
+} from './investigation';
 import { fieldLeadsMarkup, routeDecisionMarkup, journeyLeadMarkup } from './investigation-ui';
 import { watchReveals, revealMoment } from './round-reveal';
 import { nearbyResident } from './residents';
@@ -8,7 +14,7 @@ import { fieldPanel, fieldAction, challengeMenu, breakdownMarkup, curseTask } fr
 import { fieldObjectImage } from './field-art';
 import { TRANSPORT, stationType, stationServices } from './transport';
 import { nextService } from './service-conditions';
-import { CHALLENGES } from './challenges';
+import { challengeSpec } from './challenges';
 import { serviceNote, serviceStop } from './service-conditions';
 import { PLAYBACK_SPEEDS } from './playback';
 import { watchCaptures, captureMoment } from './capture-presentation';
@@ -612,7 +618,7 @@ export function paint(s: State, u: UIState) {
   set(
     'objective',
     s.challenge && active
-      ? `<span class="goal-note"><b>${esc(CHALLENGES[s.challenge.id].title)}</b><br/>${s.challenge.id === 'three-questions' ? s.challenge.questions + ' / 3 questions used · ' + s.candidates.length + ' districts left' : s.challenge.id === 'shopping-escape' ? (s.challenge.usedExit ? 'Side route opened · reach the platform' : 'Open a window or back door · reach the platform') : 'Survive using cover and distractions'}</span><button class="accent-button" data-action="${s.challenge.id === 'three-questions' ? (s.challenge.questions >= 3 ? 'map' : 'questions') : 'field'}">${s.challenge.id === 'three-questions' ? (s.challenge.questions >= 3 ? 'Plan a route' : 'Ask a question') : 'Nearby objects'}</button>`
+      ? `<span class="goal-note"><b>${esc(challengeSpec(s.challenge.id, !!s.training).title)}</b><br/>${s.challenge.id === 'three-questions' ? s.challenge.questions + ' / 3 questions used · ' + s.candidates.length + ' districts left' : s.challenge.id === 'shopping-escape' ? (s.challenge.usedExit ? (s.training ? 'Hatch open · reach the shuttle dock' : 'Side route opened · reach the platform') : s.training ? 'Assemble a bypass kit · open the maintenance hatch' : 'Open a window or back door · reach the platform') : 'Survive using cover and distractions'}</span><button class="accent-button" data-action="${s.challenge.id === 'three-questions' ? (s.challenge.questions >= 3 ? 'map' : 'questions') : 'field'}">${s.challenge.id === 'three-questions' ? (s.challenge.questions >= 3 ? 'Plan a route' : 'Ask a question') : 'Nearby objects'}</button>`
       : objective,
   );
   set('hand-heading', `<strong>${s.hand.length}/${s.handLimit}</strong><kbd>R / LB</kbd>`);
@@ -875,7 +881,8 @@ function paintPanel(s: State, u: UIState) {
   if (u.panel === 'new' && u.setupOpen) html = modal('New journey', '', journeySetup(s, u));
   if (u.panel === 'new' && !u.setupOpen)
     html = `<div class="title-screen" role="dialog" aria-modal="true" aria-label="New game"><div class="title-art" aria-hidden="true"></div><button class="title-close icon-button" data-action="close" aria-label="Close panel">${icon('close', 22)}</button><div class="title-content"><div class="title-brand"><img class="title-emblem" src="/brand/last-stop-mark.svg" width="88" height="88" alt=""/><div class="title-mark">LAST<span>STOP</span></div></div><p class="title-tagline">Every stop has a secret.</p><div class="title-actions">${u.hasSave ? '<button class="title-button continue-button" data-action="resume" aria-label="Resume saved match">Continue journey</button>' : ''}<button class="title-button ${u.hasSave ? '' : 'primary'}" data-action="setup-journey">New journey ${icon('chevron', 20)}</button><button class="title-button" data-action="start-coach">Learn to play</button><button class="title-button academy-entry" data-action="academy">ORRbit Academy <span>Space training adventure</span></button></div><div class="title-utilities"><button data-action="challenges">Short challenges</button><button data-action="fullscreen">Fullscreen</button><button data-action="appearance">Your traveler</button><button data-action="settings">Settings</button></div><p class="title-footnote"><button class="text-button" data-action="credits">Credits · v${VERSION}</button></p></div></div>`;
-  if (u.panel === 'map')
+  if (u.panel === 'map') {
+    const station = stationDetail(s, u);
     html = modal(
       'Region map',
       'REGIONAL RAILWAY & FIELD MAP',
@@ -885,21 +892,22 @@ function paintPanel(s: State, u: UIState) {
             0,
             4,
           )
-            .map((l, i) => `<span><i style="background:${METRO_COLORS[i]}">${LINE_CODES[i]}</i>${l}</span>`)
+            .map((l, i) => `<span><i style="background:${METRO_COLORS[i]}">${LINE_CODES[i]}</i>${['Local', 'Local', 'Bullet', 'Bullet'][i]}</span>`)
             .join('')}${[...new Set(s.world.edges.filter((e) => e.line >= 4).map((e) => e.line))]
             .sort()
             .map(
               (i) =>
-                `<span><i style="background:${METRO_COLORS[i]}">${LINE_CODES[i]}</i>${LINE_NAMES[i]}</span>`,
+                `<span><i style="background:${METRO_COLORS[i]}">${LINE_CODES[i]}</i>${({4:'Walk',5:'Ferry',6:'Bus'} as Record<number,string>)[i] ?? LINE_NAMES[i]}</span>`,
             )
             .join(
               '',
-            )}<span class="map-symbol-key">◎ transfer · × excluded</span><button class="text-button" data-action="map-tab" data-value="services">Compare trains, buses & ferries</button></div></div><aside class="station-detail">${stationDetail(s, u)}</aside></div>`,
+            )}<span class="map-symbol-key">◎ transfer · × excluded</span><button class="text-button" data-action="map-tab" data-value="services">Compare trains, buses & ferries</button></div></div><aside class="station-detail">${station.main}</aside><div class="map-dock">${station.dock}</div></div>`,
       true,
     );
+  }
   if (u.panel === 'field')
     html = modal('Nearby objects', 'LOCAL INTERACTIONS', fieldPanel(s, esc, u.fieldTab), false);
-  if (u.panel === 'challenges') html = modal('Short challenges', '', challengeMenu(esc));
+  if (u.panel === 'challenges') html = modal('Short challenges', '', challengeMenu(esc, s));
   if (u.panel === 'questions')
     html = modal('Investigation', 'TEAM INVESTIGATION', investigationMarkup(s, u), true);
   if (u.panel === 'reaction') {
@@ -977,7 +985,7 @@ function paintPanel(s: State, u: UIState) {
     html = modal(
       mate ? `${NAMES[mate.id]} — Team commands` : 'Seeker radio',
       'TEAM RADIO',
-      `<div class="team-body">${s.hider === 0 ? '<p>You are hiding alone this turn. Use question origins, sightings, and Where Are You Again? to learn about the seekers.</p>' : `<p>${NAMES[mate!.id]} shares verified clues. Task: <b>${esc(s.teamCommand)}</b>.</p><div class="command-grid">${(fieldInvestigation(s) ? ['Follow me', 'Check the courtyard', 'Watch the back exit', 'Search the rooms', 'Handle this curse', 'Suggest a plan'] : ['Follow me', 'Search this area', 'Inspect this location', 'Meet at this station', 'Handle this curse', 'Suggest a plan']).map((c) => `<button data-action="command" data-value="${c}" aria-pressed="${s.teamCommand === c}"><b>${c}</b>${icon('chevron', 16)}</button>`).join('')}</div><p class="muted">Search tasks stay in this district. A checked room can be occupied again.</p>${!fieldInvestigation(s) ? `<div class="map-pick"><span>Meet at <b>${esc(s.world.stations[u.selectedStation].name)}</b></span><button class="outline-button" data-action="choose-meeting">Choose on map</button></div>` : ''}`}</div>`,
+      `<div class="team-body">${s.hider === 0 ? '<p>You are hiding alone this turn. Use question origins, sightings, and Where Are You Again? to learn about the seekers.</p>' : `<p>${NAMES[mate!.id]} shares verified clues. Task: <b>${esc(teamCommandLabel(s, s.teamCommand))}</b>.</p><div class="command-grid">${(fieldInvestigation(s) ? ['Follow me', 'Check the courtyard', 'Watch the back exit', 'Search the rooms', 'Handle this curse', 'Suggest a plan'] : ['Follow me', 'Search this area', 'Inspect this location', 'Meet at this station', 'Handle this curse', 'Suggest a plan']).map((c) => `<button data-action="command" data-value="${c}" aria-pressed="${s.teamCommand === c}"><b>${esc(teamCommandLabel(s, c))}</b>${icon('chevron', 16)}</button>`).join('')}</div><p class="muted">Search tasks stay in this district. A checked room can be occupied again.</p>${!fieldInvestigation(s) ? `<div class="map-pick"><span>Meet at <b>${esc(s.world.stations[u.selectedStation].name)}</b></span><button class="outline-button" data-action="choose-meeting">Choose on map</button></div>` : ''}`}</div>`,
     );
   }
   if (u.panel === 'settings') html = modal('Settings', '', settingsBody(s, u));
@@ -1033,7 +1041,7 @@ function paintPanel(s: State, u: UIState) {
             : 'Round results',
       s.winner !== null ? 'MATCH COMPLETE' : 'HIDING TURN RESULTS',
       (s.challenge
-        ? `<p class="challenge-outcome">${s.challenge.status === 'won' ? 'Challenge complete' : 'Challenge ended'} · ${esc(CHALLENGES[s.challenge.id].title)}</p>`
+        ? `<p class="challenge-outcome">${s.challenge.status === 'won' ? 'Challenge complete' : 'Challenge ended'} · ${esc(challengeSpec(s.challenge.id, !!s.training).title)}</p>`
         : '') + results(s),
       !s.coach?.completed,
       false,
@@ -1163,23 +1171,11 @@ function regionalMap(s: State, u: UIState, replay = false) {
 }
 function departureBoard(s: State, station: number, kind: string) {
   const edges = s.world.edges.filter((e) => e.a === station || e.b === station);
-  const kinds = [...new Set(edges.map((e) => e.kind))];
-  const selected = kinds.includes(kind as Edge['kind']) ? kind : kinds[0];
-  return `${visibleChoices(
-    'Service',
-    'departure-kind',
-    selected,
-    kinds.map((k): [string, string, string] => [k, TRANSPORT[k].name, serviceGlyph(k)]),
-    'service-choices',
-  )}<div class="departure-list">${edges
-    .filter((e) => e.kind === selected)
+  return `<table class="departure-list"><thead><tr><th scope="col">Destination / service</th><th scope="col">Leaves</th><th scope="col">Ride</th></tr></thead><tbody>${edges
     .map((e) => ({ e, leg: nextService(s.world, e, station, e.a === station ? e.b : e.a, s.time) }))
     .sort((a, b) => a.leg.depart - b.leg.depart)
-    .map(
-      ({ e, leg }) =>
-        `<article class="departure-row"><b>${icon(e.kind === 'bus' ? 'bus' : e.kind === 'express' ? 'bullet' : e.kind === 'walk' ? 'walk' : e.kind === 'ferry' ? 'ferry' : 'train', 17)} ${TRANSPORT[e.kind].name}</b><strong>${esc(s.world.stations[leg.to].name)}</strong><small>${e.kind === 'walk' ? 'Leave now' : `Next in ${Math.ceil(leg.depart - s.time)}s · every ${e.every}s`}<br/>Ride ${Math.ceil(leg.arrive - leg.depart)}s${serviceNote(leg) ? ' · ' + esc(serviceNote(leg)) : ''}</small></article>`,
-    )
-    .join('')}</div>`;
+    .map(({e,leg}) => `<tr class="departure-row"><td><strong>${icon(serviceGlyph(e.kind), 15)} ${esc(s.world.stations[leg.to].name)}</strong><small>${TRANSPORT[e.kind].name}${e.kind === 'walk' ? '' : ' · every ' + e.every + 's'}${serviceNote(leg) ? ' · ' + esc(serviceNote(leg)) : ''}</small></td><td>${e.kind === 'walk' ? 'Now' : Math.ceil(leg.depart - s.time) + 's'}</td><td>${Math.ceil(leg.arrive-leg.depart)}s</td></tr>`).join('')}</tbody></table>`;
+
 }
 function serviceGuide(s: State) {
   const stops = {
@@ -1203,7 +1199,10 @@ function serviceGuide(s: State) {
 
 function stationDetail(s: State, u: UIState) {
   if (u.mapPurpose)
-    return `<h3>Choose a station on the map</h3><p>${u.mapPurpose === 'meeting' ? 'Your choice sets the meeting place for your partner.' : 'Your choice opens that district’s notes.'}</p>`;
+    return {
+      side: '', dock: '',
+      main: `<h3>Choose a station on the map</h3><p>${u.mapPurpose === 'meeting' ? 'Your choice sets the meeting place for your partner.' : 'Your choice opens that district’s notes.'}</p>`,
+    };
   const st = s.world.stations[u.selectedStation],
     a = s.actors[0];
   const walk =
@@ -1249,27 +1248,7 @@ function stationDetail(s: State, u: UIState) {
         esc(s.world.stations[exclusion.origin].name) +
         '.</p>'
       : '';
-  const heading = `<h3>${esc(st.name)}</h3><p class="station-kind">${stationType(st)} · ${esc(st.zone)}</p><nav class="map-detail-tabs">${[
-    ['journey', 'Journey'],
-    ['plan', 'Plan'],
-    ['departures', 'Times'],
-    ['station', 'Station'],
-  ]
-    .map(
-      ([value, label]) =>
-        `<button data-action="map-tab" data-value="${value}" aria-pressed="${u.mapTab === value}">${label}</button>`,
-    )
-    .join('')}</nav>`;
-  if (u.mapTab === 'departures') return heading + departureBoard(s, st.id, u.departureKind);
-  if (u.mapTab === 'station')
-    return (
-      heading +
-      `<p>${KIND_NAMES[st.kind]} · ${esc(st.zone)}</p>${reason ?? ''}<p>${stationServices(s.world, st.id)
-        .map((kind) => TRANSPORT[kind].name)
-        .join(
-          ' · ',
-        )}</p><div class="landmark-note">${icon('flag', 19)}${esc(st.landmark)}</div><label class="annotation-label">Personal annotation<textarea id="annotation" placeholder="A hunch, a landmark, a reminder…" maxlength="240">${esc(s.notes[st.id] || '')}</textarea></label>`
-    );
+  const heading = `<h3>${esc(st.name)}</h3><p class="station-kind">${stationType(st)} · ${esc(st.zone)}</p>`;
   const firstService = visibleChoices(
     'First service',
     'route-first-kind',
@@ -1292,30 +1271,6 @@ function stationDetail(s: State, u: UIState) {
     ],
     'service-choices',
   );
-  if (u.mapTab === 'plan' && fieldInvestigation(s)) {
-    const decision = routeDecisionMarkup(
-      s,
-      st.id,
-      u.routeStrategy,
-      esc,
-      u.routeDelay,
-      false,
-      u.routeFirstKind,
-    );
-    return (
-      heading +
-      firstService +
-      (decision ||
-        `<p class="route-forecast">${arrival === undefined ? 'Choose another route.' : `Journey: ${Math.ceil(arrival - s.time)}s · live timetable`}</p>`) +
-      `<button data-action="travel" class="primary-button full" ${!legs.length || late || (s.phase === 'search' && s.hider === 0) || a.journey.length ? 'disabled' : ''}>Walk to platform & travel</button><button class="text-button" data-action="map-tab" data-value="options">Route options</button>`
-    );
-  }
-  if (u.mapTab === 'plan' || u.mapTab === 'options')
-    return (
-      heading +
-      controls +
-      `<div class="journey-total"><strong>${arrival === undefined ? 'No route with these choices' : `Arrive in ${Math.ceil(arrival - s.time)}s`}</strong><span>Timetable arrival ${scheduled === undefined ? 'unavailable' : Math.ceil(scheduled - s.time) + 's'}</span></div><p class="route-forecast">${forecast.buffer === null ? 'No interchange.' : `Connection ${forecast.buffer}s · interval up to ${forecast.missedCost}s.`}</p><p class="route-forecast">Estimated incident-free: ${forecast.incidentFree}%. ETA includes known delays.</p>`
-    );
   const possible = s.hider === 0 || s.candidates.includes(st.id);
   const groups: (typeof legs)[] = [];
   for (const leg of legs) {
@@ -1344,10 +1299,17 @@ function stationDetail(s: State, u: UIState) {
     })
     .join('');
 
-  return (
-    heading +
-    `<button class="candidate-status text-button" data-action="map-tab" data-value="station">${possible ? 'Still possible' : 'Excluded by a clue'}</button>${a.station === st.id ? '<p class="here-note">You are here.</p>' + routeDecisionMarkup(s, st.id, u.routeStrategy, esc) : `<div class="journey-preview"><div class="journey-total"><strong>${summary}</strong><span>Walk ${Math.ceil(walk)}s · wait ${Math.max(0, Math.ceil((legs[0]?.depart ?? s.time) - s.time - walk))}s</span></div><ol class="route-stops">${steps}</ol>${late ? '<p class="warning">Arrives after the hiding deadline.</p>' : ''}${routeDecisionMarkup(s, st.id, u.routeStrategy, esc, u.routeDelay, true, u.routeFirstKind)}<button data-action="travel" class="primary-button full" ${!legs.length || late || (s.phase === 'search' && s.hider === 0) || a.journey.length ? 'disabled' : ''}>Walk to platform & travel</button></div>`}`
-  );
+  const journey =
+    a.station === st.id
+      ? '<p class="here-note">You are here. Choose a destination on the map.</p>'
+      : `<div class="journey-preview"><div class="journey-total"><strong>${summary}</strong><span>Walk ${Math.ceil(walk)}s · wait ${Math.max(0, Math.ceil((legs[0]?.depart ?? s.time) - s.time - walk))}s</span></div><ol class="route-stops">${steps}</ol>${late ? '<p class="warning">Arrives after the hiding deadline.</p>' : ''}</div>`;
+  const side = `<section class="map-side-notes">${routeDecisionMarkup(s, st.id, u.routeStrategy, esc, u.routeDelay, false, u.routeFirstKind)}${legs.length ? `<p class="route-forecast">Timetable ${scheduled === undefined ? 'unavailable' : Math.ceil(scheduled-s.time)+'s'} · ${forecast.buffer === null ? 'no interchange' : 'connection '+forecast.buffer+'s'} · ${forecast.incidentFree}% incident-free estimate. ETA includes known delays.</p>` : ''}<label class="annotation-label">Your notes<textarea id="annotation" placeholder="A hunch, a landmark, a reminder…" maxlength="240">${esc(s.notes[st.id] || '')}</textarea></label></section>`;
+  return {
+    side: '',
+    main: heading + `<section class="map-place" aria-label="Station information and departures"><p class="candidate-status">${possible ? 'Still possible' : 'Excluded by a clue'}</p>${reason}<p class="landmark-note">${icon('flag',19)}${esc(st.landmark)}</p><h4>Next departures</h4>${departureBoard(s,st.id,'')}</section>` + side,
+    dock: `<section class="map-controls" aria-label="Travel preferences">${firstService}${controls}</section><section class="map-route" aria-label="Plan your journey"><h4>Your journey</h4>${journey}${a.station !== st.id ? `<button data-action="travel" aria-label="Walk to platform & travel" class="primary-button full" ${!legs.length || late || (s.phase === 'search' && s.hider === 0) || a.journey.length ? 'disabled' : ''}>Walk & travel</button>` : ''}</section>`,
+  };
+
 }
 const photos = new Map<string, string>();
 function notebook(s: State, u: UIState) {

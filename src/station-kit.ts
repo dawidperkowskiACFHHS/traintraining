@@ -23,6 +23,32 @@ export const STATION_ART = {
 } as const;
 export type StationArt = Record<keyof typeof STATION_ART, CanvasImageSource>;
 const S = 32;
+let loadedKit: { art: StationArt; atlas: CanvasImageSource } | undefined;
+
+export const isOrbitalDeck = (town: Town) => town.props.some((p) => p.kind === 'station-terminal');
+
+/** Evidence uses the same geometry and furnishings as play, including opened hatches. */
+export function stationPhotoCanvas(town: Town, station = 0) {
+  if (loadedKit) return stationDeckCanvas(town, loadedKit.art, loadedKit.atlas, station);
+  // A truthful deck schematic is available even before the sprite preload finishes.
+  const canvas = document.createElement('canvas');
+  canvas.width = town.width * S;
+  canvas.height = town.height * S;
+  const c = canvas.getContext('2d')!;
+  c.fillStyle = '#060d17';
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  for (let y = 0; y < town.height; y++)
+    for (let x = 0; x < town.width; x++) {
+      if (!orbitalEnvelope(x, y)) continue;
+      c.fillStyle = town.tiles[y * town.width + x] === 7 ? '#536c7e' : '#253645';
+      c.fillRect(x * S, y * S, S, S);
+    }
+  for (const p of town.props) {
+    c.fillStyle = '#91a7b4';
+    c.fillRect(p.x * S + 3, p.y * S + 3, (p.w ?? 1) * S - 6, (p.h ?? 1) * S - 6);
+  }
+  return canvas;
+}
 
 /** A single sealed deck; fixtures are explicit objects, never texture-filled collision areas. */
 export function stationDeckCanvas(
@@ -32,6 +58,7 @@ export function stationDeckCanvas(
   station = 0,
   searched: string[] = [],
 ) {
+  loadedKit = { art, atlas };
   const canvas = document.createElement('canvas');
   canvas.width = t.width * S;
   canvas.height = t.height * S;

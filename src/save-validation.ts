@@ -21,6 +21,7 @@ export function validateSave(value: unknown): asserts value is State {
   if (
     s.training &&
     ((s.training.deckVersion !== undefined && ![1, 2, 3].includes(s.training.deckVersion)) ||
+      (s.training.mechanicsVersion !== undefined && s.training.mechanicsVersion !== 1) ||
       !['free', 'story'].includes(s.training.mode) ||
       !['seeker', 'hider'].includes(s.training.role) ||
       !Number.isInteger(s.training.chapter) ||

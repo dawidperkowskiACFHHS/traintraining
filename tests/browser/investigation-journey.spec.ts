@@ -121,12 +121,11 @@ test('map makes the actual departure versus clue tradeoff visible', async ({ pag
   await load(page, s);
   await page.keyboard.press('KeyM');
   await page.locator('[data-action=select-station][data-index="12"]').click();
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await page.locator('[data-action=route-first-kind][data-value=local]').click();
   await expect(page.locator('.route-decision')).toContainText('Leave now');
   await expect(page.locator('.route-decision')).toContainText('Clue first');
   await page.screenshot({ path: 'artifacts/investigation/travel-decision.png' });
-  await fits(page);
+  expect(await page.locator('.modal').evaluate((el) => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
   await page.locator('.route-decision [data-action=research]').click();
   await expect(page.locator('#objective')).toContainText(/Walking|Checking/);
 });

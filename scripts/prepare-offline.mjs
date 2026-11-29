@@ -1,6 +1,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 async function files(dir) {
   const out = [];
@@ -13,7 +14,11 @@ async function files(dir) {
 }
 const paths = (await files('dist'))
   .map((p) => p.replaceAll('\\', '/').replace(/^dist\//, ''))
-  .filter((p) => !p.startsWith('cards/') && p !== 'sw.js');
+  .filter((p) => !p.startsWith('cards/') && p !== 'sw.js' && !p.endsWith('.gz'));
+// Sidecars serve the same bytes with fewer transferred bytes. Do not cache them twice offline.
+for (const p of paths.filter((p) => p.startsWith('assets/') && /\.(js|css)$/.test(p))) {
+  await writeFile('dist/' + p + '.gz', gzipSync(await readFile('dist/' + p), { level: 9 }));
+}
 const hash = createHash('sha256');
 for (const p of paths) hash.update(await readFile('dist/' + p));
 const cache = `last-stop-${version}-${hash.digest('hex').slice(0, 12)}`;

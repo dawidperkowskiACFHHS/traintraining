@@ -6,6 +6,7 @@ import { fieldObjectCanvas, fieldObjectState } from './field-art';
 import { townFeatures } from './fieldcraft';
 import { stationCanvas } from './station-art';
 import { roomBuilding } from './room-space';
+import { isOrbitalDeck, stationPhotoCanvas } from './station-kit';
 export const PALETTE = {
   ink: '#293e3a',
   grass: '#9cc575',
@@ -999,17 +1000,22 @@ export function avatarArt(appearance: Appearance) {
   return art;
 }
 export function photoData(st: Station, x: number, y: number, subject: string, revealed?: HTMLCanvasElement) {
-  const source = townCanvas(st, subject === 'position' ? insideBuilding(st.local, { x, y }) : null, true),
+  const orbital = isOrbitalDeck(st.local),
+    scale = orbital ? 2 : 1;
+  const source = orbital
+      ? stationPhotoCanvas(st.local, st.id)
+      : townCanvas(st, subject === 'position' ? insideBuilding(st.local, { x, y }) : null, true),
     out = document.createElement('canvas');
   out.width = 288;
   out.height = 176;
   const c = out.getContext('2d')!;
   c.imageSmoothingEnabled = false;
-  const sx = Math.max(0, Math.min(source.width - 240, x * 16 - 120)),
-    sy = Math.max(0, Math.min(source.height - 144, y * 16 - 72));
-  c.drawImage(source, sx, sy, 240, 144, 0, 0, 288, 176);
+  const sx = Math.max(0, Math.min(source.width / scale - 240, x * 16 - 120)),
+    sy = Math.max(0, Math.min(source.height / scale - 144, y * 16 - 72));
+  c.drawImage(source, sx * scale, sy * scale, 240 * scale, 144 * scale, 0, 0, 288, 176);
   if (revealed) {
-    const px = (x * 16 - sx) * 1.2, py = (y * 16 - sy) * (176 / 144);
+    const px = (x * 16 - sx) * 1.2,
+      py = (y * 16 - sy) * (176 / 144);
     c.strokeStyle = '#40374d';
     c.lineWidth = 2;
     c.beginPath();

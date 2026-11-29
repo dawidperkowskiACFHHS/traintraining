@@ -1,4 +1,4 @@
-import { test, expect, menuAction } from './fixtures';
+import { test, expect, menuAction, openMenu } from './fixtures';
 import { newGame, startRound, serialize } from '../../src/simulation';
 import { prepareSpaceTraining } from '../../src/space-training';
 
@@ -93,6 +93,10 @@ test('station windows share a legible theme across game and training decisions',
     expect(issues, action + ' contrast').toEqual([]);
     await page.keyboard.press('Escape');
   }
+  await openMenu(page);
+  expect(await contrastIssues(page), 'Field tools contrast').toEqual([]);
+  await page.screenshot({ path: 'artifacts/station-theme-menu.png', animations: 'disabled' });
+  await page.keyboard.press('Escape');
   await page.keyboard.press('F1');
   expect(await contrastIssues(page), 'Mission contrast').toEqual([]);
   await page.locator('[data-academy=practice]').click();

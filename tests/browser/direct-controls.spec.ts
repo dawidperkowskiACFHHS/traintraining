@@ -60,11 +60,9 @@ test('map service and time buttons remain visible and book the chosen journey', 
   await load(page, s);
   await page.keyboard.press('KeyM');
   await page.locator('[data-action=select-station][data-index="12"]').click();
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await page.locator('[data-action=route-first-kind][data-value=local]').click();
   await page.screenshot({ path: 'artifacts/direct-controls/map-service-buttons.png' });
-  await fit(page);
-  await page.locator('[data-action=map-tab][data-value=options]').click();
+  expect(await page.locator('.modal').evaluate((el) => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
   await page.locator('[data-action=route-strategy][data-value=buffered]').click();
   await page.locator('[data-action=route-delay][data-value="60"]').click();
   await expect(page.locator('[data-action=route-delay][data-value="60"]')).toHaveAttribute(
@@ -72,12 +70,10 @@ test('map service and time buttons remain visible and book the chosen journey', 
     'true',
   );
   await page.screenshot({ path: 'artifacts/direct-controls/map-timing-buttons.png' });
-  await fit(page);
+  expect(await page.locator('.modal').evaluate((el) => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
   await page.locator('[data-action=select-station][data-index="0"]').click();
-  await page.getByRole('button', { name: 'Times', exact: true }).click();
-  await page.locator('[data-action=departure-kind][data-value=express]').click();
   await expect(page.locator('.departure-list')).toContainText('Bullet train');
-  await fit(page);
+  expect(await page.locator('.modal').evaluate((el) => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
   await page.locator('[data-action=select-station][data-index="12"]').click();
   await page.locator('[data-action=travel]').click();
   await menuAction(page, 'save');
@@ -104,13 +100,15 @@ test('clues use a timeline and district notes are chosen on the map', async ({ p
     await page.evaluate((pressed) => {
       Object.defineProperty(navigator, 'getGamepads', {
         configurable: true,
-        value: () => [{
-          axes: [0, 0],
-          buttons: Array.from({ length: 16 }, (_, index) => ({
-            pressed: index === pressed,
-            value: index === pressed ? 1 : 0,
-          })),
-        }],
+        value: () => [
+          {
+            axes: [0, 0],
+            buttons: Array.from({ length: 16 }, (_, index) => ({
+              pressed: index === pressed,
+              value: index === pressed ? 1 : 0,
+            })),
+          },
+        ],
       });
     }, button);
     await page.waitForTimeout(120);

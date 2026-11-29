@@ -4,7 +4,9 @@ import { CHARACTER_POSES } from './art';
 import { actorPose, poseFrame } from './animation';
 import { STATION_ART, stationDeckCanvas, type StationArt } from './station-kit';
 import { trainingTerminal } from './orbital-deck';
-import { perceivesActor } from './fieldcraft';
+import { perceivesActor, hearsNoise } from './fieldcraft';
+import { lineOfSight } from './local';
+import { fieldInvestigation, investigationSites, searchHint, type InvestigationSite } from './investigation';
 import { inTransit } from './transit';
 import { ORRBI_SOURCE, orrbiCrewCanvas } from './orrbi';
 
@@ -26,6 +28,8 @@ export class SpaceScene extends Phaser.Scene {
   private marker?: Phaser.GameObjects.Graphics;
   private focus?: Phaser.GameObjects.Zone;
   private terminalLabel?: Phaser.GameObjects.Text;
+  private siteLabels: Phaser.GameObjects.Text[] = [];
+  private siteCache?: { state: State; key: string; sites: InvestigationSite[] };
   private last = '';
   constructor(
     private state: () => State,
@@ -44,6 +48,21 @@ export class SpaceScene extends Phaser.Scene {
     this.last = '';
     this.people = [];
     this.labels = [];
+    this.siteLabels = Array.from({ length: 3 }, () =>
+      this.add
+        .text(0, 0, '', {
+          fontFamily: 'Atkinson, sans-serif',
+          fontSize: '7px',
+          color: '#e2c98e',
+          backgroundColor: '#0a1421',
+          padding: { x: 3, y: 2 },
+        })
+        .setResolution(3)
+        .setOrigin(0.5, 1)
+        .setScale(0.5)
+        .setDepth(10002)
+        .setVisible(false),
+    );
     if (!this.textures.exists('space-orrbi')) {
       const canvas = orrbiCrewCanvas(this.textures.get('orrbi-source').getSourceImage() as HTMLImageElement);
       const texture = this.textures.addCanvas('space-orrbi', canvas)!;
@@ -163,6 +182,61 @@ export class SpaceScene extends Phaser.Scene {
     g.clear();
     g.lineStyle(1, 0xf0b31b, 0.9);
     g.strokeEllipse(a.x * 16, a.y * 16 + 1, 12, 4);
+    const showSites = fieldInvestigation(s) && s.phase === 'search' && s.hider !== 0 && !inTransit(a, s.time);
+    if (showSites) {
+      const key = `${a.station}:${Math.floor(s.time)}:${s.usedQuestions.length}:${s.candidates.join(',')}:${s.investigation!.visited.join(',')}`;
+      if (this.siteCache?.state !== s || this.siteCache.key !== key)
+        this.siteCache = { state: s, key, sites: investigationSites(s) };
+    }
+    const sites = showSites ? this.siteCache!.sites : [];
+    this.siteLabels.forEach((label, index) => {
+      const site = sites[index],
+        active = s.investigation?.active;
+      const checking = !!site && active?.actor === 0 && active.site === site.id;
+      const visible = !!site && ((site.available && site.useful) || checking);
+      label.setVisible(visible && Math.hypot(a.x - site!.x, a.y - site!.y) < 6);
+      if (!visible) return;
+      label
+        .setPosition(site.x * 16, site.y * 16 + 18)
+        .setText(checking ? 'CHECKING' : ['MANIFEST / Q', 'LIAISON / Q', 'ARRAY / Q'][index]);
+      g.lineStyle(1, 0xdfc58b, checking ? 1 : 0.6).strokeCircle(site.x * 16, site.y * 16, 7);
+      if (checking) {
+        g.fillStyle(0x0b1a27).fillRect(site.x * 16 - 8, site.y * 16 + 9, 16, 2);
+        g.fillStyle(0xdfc58b).fillRect(
+          site.x * 16 - 8,
+          site.y * 16 + 9,
+          16 * Math.min(1, active!.progress / site.seconds),
+          2,
+        );
+      }
+    });
+    const hint = searchHint(s);
+    if (hint)
+      g.lineStyle(1, 0xdfc58b, 0.85).strokeRect(
+        (hint.x - hint.radius / 2) * 16,
+        (hint.y - hint.radius / 2) * 16,
+        hint.radius * 16,
+        hint.radius * 16,
+      );
+    for (const noise of s.fieldcraft?.noises ?? []) {
+      if (noise.station !== a.station || (noise.source !== 0 && !hearsNoise(s, a, noise))) continue;
+      const age = Math.max(0, (s.time - noise.at) / 6);
+      if (age >= 1) continue;
+      g.lineStyle(1, noise.decoy ? 0xdfc58b : 0xb9d7e4, (1 - age) * 0.55).strokeCircle(
+        noise.x * 16,
+        noise.y * 16,
+        (s.settings.reducedMotion ? 1 : 0.6 + age * 2) * 16,
+      );
+    }
+    for (const point of s.fieldcraft?.trail ?? [])
+      if (
+        point.station === a.station &&
+        Math.hypot(point.x - a.x, point.y - a.y) < 8 &&
+        lineOfSight(t, a, point)
+      )
+        g.fillStyle(0xc7b88e, 0.65)
+          .fillEllipse(point.x * 16 - 2, point.y * 16, 2, 3)
+          .fillEllipse(point.x * 16 + 2, point.y * 16 + 2, 2, 3);
     // Terminal placement is a reachable deck tile beside the existing dock.
     const terminal = trainingTerminal(t);
     g.lineStyle(1, 0x139ce0, 0.8);

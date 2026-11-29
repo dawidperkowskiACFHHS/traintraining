@@ -176,7 +176,6 @@ test('map explains exclusions, highlights the chosen itinerary and keeps the des
   await expect(page.locator('.map-clue')).toContainText('places crossed off');
   await expect(page.locator('.last-excluded')).not.toHaveCount(0);
   await page.locator('.last-excluded').first().click();
-  await page.locator('[data-action=map-tab][data-value=station]').click();
   await expect(page.locator('.map-exclusion-reason')).toContainText('The hider replied');
   await page.locator('[data-action=select-station][data-index="1"]').click();
   await expect(page.locator('.selected-route')).not.toHaveCount(0);

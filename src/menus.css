@@ -38,7 +38,8 @@ details > summary::before {
   height: 0.75em;
   margin-inline-end: 0.5em;
   background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 6h10M6 1v10' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 6h10M6 1v10' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 details[open] > summary::before {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 6h10' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
@@ -837,6 +838,129 @@ details[open] > summary::before {
 }
 #overlay .station-detail .map-detail-tabs {
   margin: 10px 0;
+}
+
+/* One station, one decision surface: planning and local information stay together. */
+#overlay[data-panel='map'] .map-paper { display: grid; grid-template-rows: minmax(120px, 1fr) auto auto; }
+#overlay .station-overview table.departure-list { display: table; width: 100%; border-collapse: collapse; table-layout: auto; font-size: 0.73rem; }
+#overlay .station-overview .departure-list th { text-align: left; padding: 5px 3px; color: #485d54; font-size: 0.66rem; font-weight: 600; border-bottom: 1px solid #b6baae; }
+#overlay .station-overview .departure-row td { display: table-cell; padding: 6px 3px; vertical-align: top; border-bottom: 1px solid #d3cdbb; }
+#overlay .station-overview .departure-row td + td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#overlay .station-overview .departure-row strong { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 0.76rem; line-height: 1.2; }
+#overlay .station-overview .departure-row strong svg { flex: none; }
+#overlay .station-overview .departure-row small { display: block; font-size: 0.66rem; line-height: 1.2; margin: 3px 0 0; }
+#overlay .station-overview .visible-choices { padding: 0; }
+#overlay .station-overview .visible-choices legend { padding: 0; margin: 0 0 5px; }
+#overlay .station-overview .visible-choices button { min-height: 32px; padding: 6px 4px; }
+#overlay .station-overview .route-options { gap: 10px; }
+#overlay[data-panel='map'] .map-clue { grid-row: auto; }
+#overlay[data-panel='map'] .map-paper:has(.map-clue) { grid-template-rows: auto minmax(120px, 1fr) auto auto; }
+#overlay[data-panel='map'] .map-side-notes { padding-top: 8px; }
+#overlay[data-panel='map'] .map-side-notes .annotation-label { margin-top: 8px; }
+#overlay[data-panel='map'] .station-overview .route-options { gap: 0; margin: 4px 0; }
+#overlay[data-panel='map'] .station-overview .visible-choices { margin: 4px 0; }
+#overlay[data-panel='map'] .station-detail > h3 { font-size: 1.3rem; margin: 0 0 3px; }
+#overlay[data-panel='map'] .station-overview { margin-top: 8px; }
+#overlay[data-panel='map'] .station-overview .landmark-note { margin-bottom: 10px; }
+#overlay[data-panel='map'] .map-side-notes .route-decision h4 { font-size: 0.8rem; margin: 0 0 4px; }
+#overlay[data-panel='map'] .map-side-notes .route-decision p { margin: 0 0 4px; }
+#overlay[data-panel='map'] .map-side-notes .route-decision { padding: 7px 0; margin: 0; }
+#overlay[data-panel='map'] .map-side-notes textarea { height: 38px; min-height: 38px; padding: 5px 7px; resize: none; }
+#overlay[data-panel='map'] .map-legend { gap: 4px 8px; font-size: 0.65rem; padding-top: 5px; }
+#overlay[data-panel='map'] .map-side-notes .annotation-label { font-size: 0.72rem; }
+#overlay[data-panel='map'] .map-side-notes .route-forecast { margin: 4px 0; font-size: 0.66rem; line-height: 1.25; }
+#overlay[data-panel='map'] .station-overview .departure-row td { padding: 4px 2px; }
+#overlay[data-panel='map'] .modal {
+  width: min(1480px, 100%);
+  overflow: hidden;
+}
+#overlay[data-panel='map'] .map-body {
+  grid-template-columns: minmax(280px, 0.9fr) minmax(520px, 1.2fr);
+  height: 100%;
+  overflow: visible;
+  align-items: stretch;
+}
+#overlay[data-panel='map'] .station-detail {
+  padding: 12px 18px 18px;
+  overflow: visible;
+}
+.station-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 10px;
+}
+.map-side-notes {
+  padding-top: 14px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+#overlay .map-side-notes .route-decision {
+  margin-top: 0;
+}
+#overlay .map-side-notes .route-forecast {
+  font-size: 0.72rem;
+  margin: 6px 0;
+}
+#overlay .map-side-notes textarea {
+  min-height: 54px;
+  height: 54px;
+  font-size: 0.8rem;
+}
+#overlay .station-overview h4 {
+  font-size: 0.92rem;
+  margin: 0 0 10px;
+}
+#overlay .station-overview .route-options {
+  margin: 10px 0;
+}
+#overlay .station-overview .visible-choices {
+  margin: 8px 0;
+}
+#overlay .station-overview .route-stops {
+  margin: 10px 0;
+}
+#overlay .station-overview .departure-list {
+  max-height: none;
+  overflow: visible;
+}
+#overlay .station-overview .departure-row {
+  display: table-row;
+}
+#overlay .station-overview .landmark-note {
+  margin: 0 0 18px;
+  padding: 0;
+}
+#overlay .station-overview textarea {
+  min-height: 62px;
+  height: 62px;
+}
+@media (max-width: 1050px) {
+  #overlay[data-panel='map'] .map-body {
+    grid-template-columns: minmax(240px, 0.75fr) minmax(470px, 1.25fr);
+  }
+  #overlay[data-panel='map'] .station-detail {
+    padding: 10px 12px;
+  }
+  .station-overview {
+    gap: 14px;
+  }
+}
+@media (max-width: 760px) {
+  #overlay[data-panel='map'] .map-body {
+    grid-template-columns: 1fr;
+  }
+  #overlay[data-panel='map'] .map-paper {
+    height: 300px;
+  }
+  #overlay[data-panel='map'] .station-detail {
+    border-left: 0;
+  }
+}
+@media (max-width: 440px) {
+  .station-overview {
+    grid-template-columns: 1fr;
+  }
 }
 #overlay .station-detail .candidate-status {
   font-size: 0.7rem;

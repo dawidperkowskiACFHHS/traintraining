@@ -1,5 +1,21 @@
 # Verification and current limits
 
+## Unified region map
+
+The Journey, Plan, Times and Station tabs are replaced by one station overview. First-service, route and departure-time choices, the complete itinerary, booking action, all service types in the selected station's departure list, clue status, landmark, clue-first comparison, forecasts and editable notes are rendered together. Compact screens retain the same content and can scroll vertically; no map-choice dropdown or disclosure is required.
+
+Thirteen focused Edge browser scenarios pass, including actual selected-route booking, saved notes, complete departure counts, controller/history controls, investigation/recharge and round-ending regressions. Desktop and 880×700 captures under artifacts/unified-map/ were visually reviewed. The production type check/build, Windows packaging and packaged compressed-loading, offline/save/preferences checks pass. Existing saves and route rules are preserved.
+
+## Performance refinement
+
+Route searches now reuse per-town typed search buffers through a WeakMap, while reading current collision and door links for every search. No routes or hidden-state answers are cached. A same-host comparison of 2,000 routes over 40 districts measured median times of 189.3 ms before and 172.4 ms after across seven trials (about 9% lower); 80 sampled routes matched point for point. This is a route-search measurement, not an overall frame-rate claim.
+
+Travel canvases retain their backing dimensions and reset drawing state without resizing every frame. Shuttle captions retain their elements and update only changed text. The travel browser regression checks local train, bullet train, bus, ferry, walking and orbital scenes: no repeated width assignments, retained caption headings, and identical pixels after forcing a fresh canvas at the same paused simulation state. Visual captures are under artifacts/performance/.
+
+The Windows server waits for incoming sockets instead of adding a polling sleep, avoids repeatedly copying the request header while reading it, and serves precompressed script/style sidecars when gzip is accepted. Original files remain available, gzip;q=0 is respected, and offline caching stores each original resource once. The measured script/style payload falls from about 2.24 MB to 0.56 MB (75% fewer transferred bytes); decompressed script bytes match exactly. Compression does not reduce artwork quality. Packaging now rejects a missing entry file after copying.
+
+The rules run passed 217 checks across 22 files. Six investigation/travel/round-ending browser regressions also passed. Production type checking/build and packaged compression, offline reload, save/resume and preference checks passed during this refinement. Physical hardware performance and human playtesting remain separate checks.
+
 ## Visible investigation and travel controls
 
 The latest focused run passes 39 rules checks across investigation, route planning, capture presentation and release readiness. Ten Edge browser scenarios pass for the combined investigation view, all 22 question icons and three pictured places, unavailable-action explanations, timed walking/checking, actual radio restoration from zero to two, leave-versus-clue planning, direct service/timing buttons and saved booking, map-picked notes, clue and replay timelines, card categories/distractions, practice-to-full-journey flow and the score-safe timeout reveal. The clue timeline also responds to synthetic controller A and directional input.

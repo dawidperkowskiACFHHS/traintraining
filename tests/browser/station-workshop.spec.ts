@@ -26,19 +26,17 @@ test('salvage, assembly and a saved two-way maintenance shortcut work through E 
     state = (await page.evaluate(() =>
       JSON.parse(localStorage.getItem('last-stop-space-training-v1')!),
     )) as State;
-    await page.keyboard.press('Escape');
+    await expect(page.locator('.tool-drawer')).toBeHidden();
   };
   const loadAt = async (id: string) => {
     const f = state.world.stations[state.actors[0].station].local.features!.find((f) => f.id === id)!;
     Object.assign(state.actors[0], { x: f.x, y: f.y, inside: f.building ?? null, path: [] });
     state.time += 2;
-    await page
-      .locator('#save-file')
-      .setInputFiles({
-        name: 'workshop.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(serialize(state)),
-      });
+    await page.locator('#save-file').setInputFiles({
+      name: 'workshop.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(serialize(state)),
+    });
     await expect(page.locator('body')).toHaveClass(/space-ready/);
     await page.waitForTimeout(300);
   };

@@ -4,6 +4,7 @@ import { CARDS } from './cards';
 import { inTransit } from './transit';
 import { journeyProgress } from './service-conditions';
 import { orbitalDeck, ORBITAL_DECK_VERSION } from './orbital-deck';
+import { resetInvestigation } from './investigation';
 export const SPACE_SAVE_KEY = 'last-stop-space-training-v1';
 export function prepareSpaceTraining(
   s: State,
@@ -12,6 +13,7 @@ export function prepareSpaceTraining(
   chapter: number,
 ) {
   s.training = { mode, role, chapter, gate: '', rewards: [], deckVersion: ORBITAL_DECK_VERSION };
+  upgradeOrbitalMechanics(s);
   s.world.stations.forEach((station, i) => {
     const c = CHAPTERS[i % 10];
     station.name = `${c.station}${i >= 10 ? ' Annex' : ''}`;
@@ -31,6 +33,16 @@ export function prepareSpaceTraining(
   });
   s.residents = [];
   s.settings.autoQuestions = false;
+}
+/** Adopt shared investigation without replacing the match, workshop, evidence or curriculum. */
+export function upgradeOrbitalMechanics(s: State) {
+  if (!s.training || s.training.mechanicsVersion === 1) return false;
+  s.training.mechanicsVersion = 1;
+  s.rules.fieldInvestigation = true;
+  if (!s.investigation) resetInvestigation(s);
+  if (s.phase === 'search' && s.committed !== null && s.committed !== s.start)
+    s.candidates = s.candidates.filter((id) => id !== s.start);
+  return true;
 }
 /** Upgrade the local deck without resetting curriculum, cards, match time or global travel. */
 export function upgradeOrbitalDecks(s: State) {
@@ -57,7 +69,7 @@ export function upgradeOrbitalDecks(s: State) {
 }
 
 export function grantFieldTool(s: State) {
-  if (!s.training) return;
+  if (!s.training || s.challenge) return;
   const key = `${s.actors[0].station}:${s.training.chapter}:${s.round}`;
   if (s.training.rewards.includes(key) || s.hand.length >= s.handLimit) return;
   const index = s.deck.findIndex((id) => CARDS[id].type === 'tool');
@@ -76,9 +88,10 @@ export function renderSpaceJourney(s: State) {
   document.body.classList.toggle('on-vehicle', active);
   if (!active || !leg) return;
   const canvas = document.getElementById('journey-canvas') as HTMLCanvasElement;
-  canvas.width = 640;
-  canvas.height = 360;
+  if (canvas.width !== 640) canvas.width = 640;
+  if (canvas.height !== 360) canvas.height = 360;
   const c = canvas.getContext('2d')!;
+  c.reset();
   c.imageSmoothingEnabled = false;
   const r = (x: number, y: number, w: number, h: number, color: string) => {
     c.fillStyle = color;
@@ -126,9 +139,15 @@ export function renderSpaceJourney(s: State) {
   c.textAlign = 'left';
   c.fillText('ORBITAL SHUTTLE / CABIN 03', 20, 17);
   const caption = document.getElementById('journey-caption')!;
-  caption.innerHTML = `<span>SHUTTLE IN TRANSIT</span><h2></h2><p></p><div class="journey-progress"><i></i></div>`;
-  caption.querySelector('h2')!.textContent = s.world.stations[leg.to].name;
-  caption.querySelector('p')!.textContent =
-    `Arrival in ${Math.max(0, Math.ceil(leg.arrive - s.time))} seconds`;
+  if (!caption.querySelector('.shuttle-caption')) {
+    delete caption.dataset.route;
+    caption.innerHTML = `<span class="shuttle-caption">SHUTTLE IN TRANSIT</span><h2></h2><p></p><div class="journey-progress"><i></i></div>`;
+  }
+  const heading = caption.querySelector('h2')!,
+    detail = caption.querySelector('p')!;
+  const name = s.world.stations[leg.to].name;
+  const arrival = `Arrival in ${Math.max(0, Math.ceil(leg.arrive - s.time))} seconds`;
+  if (heading.textContent !== name) heading.textContent = name;
+  if (detail.textContent !== arrival) detail.textContent = arrival;
   caption.querySelector<HTMLElement>('i')!.style.width = `${progress * 100}%`;
 }

@@ -1049,7 +1049,14 @@ function thinkSeeker(s: State, a: Actor) {
         })
         .filter((p) => distance(a, p) < 1 || pathfind(t, a, p).length)
         .sort((x, y) => distance(s.actors[0], x) - distance(s.actors[0], y));
-      const point = s.teamCommand === 'Watch the back exit' ? (exits[0] ?? t.platform) : t.attraction;
+      const point =
+        s.teamCommand === 'Watch the back exit'
+          ? s.training
+            ? t.platform
+            : (exits[0] ?? t.platform)
+          : s.training
+            ? t.bridge
+            : t.attraction;
       if (distance(a, point) > 1) walkTo(s, a.id, point);
       a.goal = s.teamCommand === 'Watch the back exit' ? 'watching-exit' : 'checking-courtyard';
     }

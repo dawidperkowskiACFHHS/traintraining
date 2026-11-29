@@ -6,10 +6,21 @@ import { nextService } from './service-conditions';
 import { plannedRoute } from './route-planner';
 import { inTransit } from './transit';
 import { teamChasing, townFeatures } from './fieldcraft';
+import { fieldInvestigation } from './investigation-rules';
 
 export const RADIO_CAPACITY = 2;
-export function fieldInvestigation(s: State) {
-  return !!(s.rules.fieldInvestigation && s.investigation && !s.coach && !s.challenge && !s.training);
+export { fieldInvestigation } from './investigation-rules';
+export function teamCommandLabel(s: State, command: string) {
+  if (!s.training) return command;
+  return (
+    (
+      {
+        'Check the courtyard': 'Check the concourse',
+        'Watch the back exit': 'Watch the dock',
+        'Search the rooms': 'Search the compartments',
+      } as Record<string, string>
+    )[command] ?? command
+  );
 }
 export function resetInvestigation(s: State) {
   if (s.rules.fieldInvestigation) s.investigation = { radio: RADIO_CAPACITY, visited: [], hintStage: 0 };
@@ -36,21 +47,21 @@ export function investigationSites(
   const specs = [
     {
       id: 'board',
-      label: 'Station board',
+      label: s.training ? 'Dock manifest' : 'Station board',
       point: t.platform,
       seconds: 6,
       questions: ['line', 'photo-station', 'name'],
     },
     {
       id: 'witness',
-      label: 'Traveling witness',
+      label: s.training ? 'Shuttle liaison' : 'Traveling witness',
       point: t.bench,
       seconds: 8,
       questions: ['kind', 'landmark', 'zone'],
     },
     {
       id: 'viewpoint',
-      label: 'Landmark viewpoint',
+      label: s.training ? 'Observation array' : 'Landmark viewpoint',
       point: t.scenic,
       seconds: 10,
       questions: ['terminals', 'landmarks', 'corners', 'measure-hill', 'measure-lake'],
@@ -204,8 +215,8 @@ export function updateInvestigation(
     const x = Math.floor(p.x / radius) * radius + radius / 2;
     const y = Math.floor(p.y / radius) * radius + radius / 2;
     const label = building
-      ? `Near the ${building.kind} entrance`
-      : `${p.y < 22 ? 'Northern' : 'Southern'} ${p.x < 30 ? 'west' : 'east'} side`;
+      ? `Near the ${s.training ? (['Archive', 'Cargo', 'Crew Quarters', 'Operations', 'Workshop'][h.inside!] ?? 'compartment') : building.kind} entrance`
+      : `${p.y < (s.training ? t.bridge.y : 22) ? 'Northern' : 'Southern'} ${p.x < (s.training ? t.platform.x : 30) ? 'west' : 'east'} side`;
     const listeners = s.actors.filter(
       (a) => a.id !== s.hider && a.station === h.station && !inTransit(a, s.time),
     );

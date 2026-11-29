@@ -33,7 +33,7 @@ internal static class Launcher {
         if(restart.WaitOne(0))break;
         var now=DateTime.UtcNow;if((now-previous).TotalSeconds>30)LastPing=now;previous=now;
         if((now-LastPing).TotalSeconds>180)break;
-        if(server.Pending()){var client=server.AcceptTcpClient();Task.Run(()=>Handle(client));}else Thread.Sleep(30);
+        if(server.Server.Poll(30000,SelectMode.SelectRead)){var client=server.AcceptTcpClient();Task.Run(()=>Handle(client));}
       }
       server.Stop();
       restart.Dispose();
@@ -50,7 +50,7 @@ internal static class Launcher {
     using(client){try{
       client.ReceiveTimeout=3000;client.SendTimeout=5000;
       var stream=client.GetStream();var request=new StringBuilder();int value;
-      while(request.Length<16384&&(value=stream.ReadByte())>=0){request.Append((char)value);if(request.ToString().EndsWith("\r\n\r\n"))break;}
+      while(request.Length<16384&&(value=stream.ReadByte())>=0){request.Append((char)value);int n=request.Length;if(n>=4&&request[n-4]=='\r'&&request[n-3]=='\n'&&request[n-2]=='\r'&&request[n-1]=='\n')break;}
       string[] parts=request.ToString().Split(new[]{' ','\r','\n'},StringSplitOptions.RemoveEmptyEntries);
       if(parts.Length<2)return;
       bool head=parts[0]=="HEAD";if(parts[0]!="GET"&&!head){Send(stream,405,"text/plain",Encoding.UTF8.GetBytes("Read-only game server"),head);return;}
@@ -62,10 +62,28 @@ internal static class Launcher {
       if(!file.StartsWith(Root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||!File.Exists(file)){Send(stream,404,"text/plain",Encoding.UTF8.GetBytes("Not found"),head);return;}
       string mime="application/octet-stream";
       switch(Path.GetExtension(file).ToLowerInvariant()){case ".html":mime="text/html; charset=utf-8";break;case ".js":mime="text/javascript";break;case ".css":mime="text/css";break;case ".json":case ".webmanifest":mime="application/json";break;case ".svg":mime="image/svg+xml";break;case ".webp":mime="image/webp";break;case ".png":mime="image/png";break;case ".ico":mime="image/x-icon";break;case ".ttf":mime="font/ttf";break;case ".txt":mime="text/plain; charset=utf-8";break;}
-      Send(stream,200,mime,File.ReadAllBytes(file),head);
+      bool gzip=AcceptsGzip(request.ToString())&&File.Exists(file+".gz");
+      Send(stream,200,mime,File.ReadAllBytes(gzip?file+".gz":file),head,gzip);
     }catch{/* A closed browser request must not terminate the game server. */}}
   }
-  static void Send(Stream stream,int status,string mime,byte[] body,bool head){
+  static bool AcceptsGzip(string request){
+    foreach(string line in request.Split(new[]{"\r\n"},StringSplitOptions.None)){
+      if(!line.StartsWith("Accept-Encoding:",StringComparison.OrdinalIgnoreCase))continue;
+      foreach(string token in line.Substring(16).Split(',')){
+        string[] parts=token.Trim().Split(';');
+        if(!parts[0].Trim().Equals("gzip",StringComparison.OrdinalIgnoreCase))continue;
+        double quality=1;
+        for(int i=1;i<parts.Length;i++){
+          string parameter=parts[i].Trim();
+          if(parameter.StartsWith("q=",StringComparison.OrdinalIgnoreCase)&&!double.TryParse(parameter.Substring(2),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out quality))return false;
+        }
+        return quality>0;
+      }
+    }
+    return false;
+  }
+  static void Send(Stream stream,int status,string mime,byte[] body,bool head,bool gzip=false){
+    if(gzip){var encoding=Encoding.ASCII.GetBytes("HTTP/1.1 "+status+" OK\r\nContent-Type: "+mime+"\r\nContent-Length: "+body.Length+"\r\nContent-Encoding: gzip\r\nVary: Accept-Encoding\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");stream.Write(encoding,0,encoding.Length);if(!head)stream.Write(body,0,body.Length);return;}
     var header=Encoding.ASCII.GetBytes("HTTP/1.1 "+status+" "+(status==200?"OK":"Error")+"\r\nContent-Type: "+mime+"\r\nContent-Length: "+body.Length+"\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");stream.Write(header,0,header.Length);if(!head)stream.Write(body,0,body.Length);
   }
 }

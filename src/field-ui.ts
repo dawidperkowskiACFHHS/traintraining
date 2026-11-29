@@ -12,7 +12,7 @@ import {
   stationWorkshopHint,
   stationSupplySearched,
 } from './fieldcraft';
-import { CHALLENGES } from './challenges';
+import { CHALLENGES, challengeSpec, type ChallengeId } from './challenges';
 import { distance } from './random';
 import { lineOfSight, walkable } from './local';
 type Escape = (value: unknown) => string;
@@ -104,12 +104,12 @@ export function curseTask(s: State, card: number, esc: Escape) {
   const step = (e.activity?.step ?? 0) % choices.length;
   return `<section class="curse-task"><h3>Help with the errand</h3><p>Next: <b>${choices[step]}</b>. Each correct beat adds two seconds of progress. Stay at the marked location.</p><div class="button-row">${choices.map((label, i) => `<button class="outline-button" data-action="curse-beat" data-index="${card}" data-value="${i}" ${(e.activity?.nextAt ?? 0) > s.time ? 'disabled' : ''}>${esc(label)}</button>`).join('')}</div><progress value="${e.progress}" max="${card === 1 ? 15 : 20}"></progress></section>`;
 }
-export function challengeMenu(esc: Escape) {
+export function challengeMenu(esc: Escape, state?: State) {
   return `<div class="challenge-list">${Object.entries(CHALLENGES)
-    .map(
-      ([id, c]) =>
-        `<article><h3>${esc(c.title)}</h3><p>${esc(c.description)}</p><p class="fine">${c.role === 'hider' ? 'Hide' : 'Seek'} · ${c.seconds}s · fixed challenge seed</p><button class="primary-button" data-action="start-challenge" data-value="${id}">Play ${esc(c.title.toLowerCase())}</button></article>`,
-    )
+    .map(([id]) => {
+      const c = challengeSpec(id as ChallengeId, !!state?.training);
+      return `<article><h3>${esc(c.title)}</h3><p>${esc(c.description)}</p><p class="fine">${c.role === 'hider' ? 'Hide' : 'Seek'} · ${c.seconds}s · fixed challenge seed</p><button class="primary-button" data-action="start-challenge" data-value="${id}">Play ${esc(c.title.toLowerCase())}</button></article>`;
+    })
     .join('')}</div>`;
 }
 export function breakdownMarkup(s: State, esc: Escape) {

@@ -18,6 +18,7 @@ $launcherIcon = Join-Path $workspacePath 'release/windows/LastStop.ico'
 & $compilerPath /nologo /target:winexe /platform:x64 /optimize+ /reference:System.Windows.Forms.dll "/win32icon:$launcherIcon" "/out:$launcherOutput" $launcherSource
 if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed.' }
 Copy-Item -LiteralPath (Join-Path $workspacePath 'dist') -Destination (Join-Path $releasePath 'game') -Recurse -Force
+if (-not (Test-Path -LiteralPath (Join-Path $releasePath 'game/index.html'))) { throw 'Incomplete game copy. Finish the production build before packaging.' }
 foreach ($name in @('LICENSE','THIRD_PARTY_NOTICES.md')) { Copy-Item -LiteralPath (Join-Path $workspacePath $name) -Destination $releasePath -Force }
 Copy-Item -LiteralPath (Join-Path $workspacePath 'release/START-HERE.txt') -Destination $releasePath -Force
 Copy-Item -LiteralPath (Join-Path $workspacePath 'docs/PLAYTEST.md') -Destination $releasePath -Force

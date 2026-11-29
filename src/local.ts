@@ -367,6 +367,8 @@ export function walkingDistances(t: Town, from: Point) {
   }
   return costs;
 }
+// Reuse bounded search storage, never routes: doors and collision remain live on every call.
+const routeBuffers = new WeakMap<Town, { prev: Int32Array; queue: Int32Array }>();
 export function pathfind(t: Town, from: Point, to: Point): Point[] {
   const doors = doorEdges(t);
   const sx = Math.floor(from.x),
@@ -377,10 +379,18 @@ export function pathfind(t: Town, from: Point, to: Point): Point[] {
   const start = sy * t.width + sx,
     end = ty * t.width + tx;
   if (start === end) return [{ x: tx + 0.5, y: ty + 0.5 }];
-  const prev = new Int32Array(t.width * t.height).fill(-1),
-    queue = [start];
+  const size = t.width * t.height;
+  let buffers = routeBuffers.get(t);
+  if (!buffers || buffers.prev.length !== size) {
+    buffers = { prev: new Int32Array(size), queue: new Int32Array(size) };
+    routeBuffers.set(t, buffers);
+  }
+  const { prev, queue } = buffers;
+  prev.fill(-1);
+  queue[0] = start;
+  let tail = 1;
   prev[start] = start;
-  for (let k = 0; k < queue.length; k++) {
+  for (let k = 0; k < tail; k++) {
     const cur = queue[k];
     if (cur === end) break;
     const x = cur % t.width,
@@ -388,7 +398,7 @@ export function pathfind(t: Town, from: Point, to: Point): Point[] {
     for (const n of doors.get(cur) ?? []) {
       if (prev[n] !== -1 || blocked(t.tiles[n])) continue;
       prev[n] = cur;
-      queue.push(n);
+      queue[tail++] = n;
     }
     for (const [dx, dy] of directions) {
       const nx = x + dx,
@@ -396,7 +406,7 @@ export function pathfind(t: Town, from: Point, to: Point): Point[] {
         n = ny * t.width + nx;
       if (nx >= 0 && nx < t.width && ny >= 0 && ny < t.height && prev[n] === -1 && !blocked(t.tiles[n])) {
         prev[n] = cur;
-        queue.push(n);
+        queue[tail++] = n;
       }
     }
   }
