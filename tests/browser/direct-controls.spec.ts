@@ -100,6 +100,29 @@ test('clues use a timeline and district notes are chosen on the map', async ({ p
   await page.locator('#evidence-select').focus();
   await page.keyboard.press('Home');
   await expect(page.locator('.evidence h4')).toHaveText(s.evidence[0].question);
+  const setPadButton = async (button: number) => {
+    await page.evaluate((pressed) => {
+      Object.defineProperty(navigator, 'getGamepads', {
+        configurable: true,
+        value: () => [{
+          axes: [0, 0],
+          buttons: Array.from({ length: 16 }, (_, index) => ({
+            pressed: index === pressed,
+            value: index === pressed ? 1 : 0,
+          })),
+        }],
+      });
+    }, button);
+    await page.waitForTimeout(120);
+  };
+  await setPadButton(0);
+  await setPadButton(-1);
+  await setPadButton(15);
+  await setPadButton(-1);
+  await expect(page.locator('#evidence-select')).toHaveValue('1');
+  await expect(page.locator('.evidence h4')).toHaveText(s.evidence[1].question);
+  await setPadButton(0);
+  await setPadButton(-1);
   await page.screenshot({ path: 'artifacts/direct-controls/clue-timeline.png' });
   await fit(page);
   await page.locator('[data-action=notebook-tab][data-value=notes]').click();
