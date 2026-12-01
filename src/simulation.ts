@@ -19,7 +19,7 @@ import { inTransit, regionalPosition } from './transit';
 import balance from './content/balance.json' with { type: 'json' };
 import { DEFAULT_APPEARANCE, normalizeAppearance, type Appearance } from './appearance';
 import { takeNpcAdvice } from './npc-advice';
-import { nearbyResident, residentLine, updateResidents } from './residents';
+import { nearbyResident, residentAt, residentCount, residentLine, updateResidents } from './residents';
 import { validateSave } from './save-validation';
 import { answerChallenge } from './answer-challenge';
 import { serviceStop } from './service-conditions';
@@ -1747,6 +1747,34 @@ export function stopForLead(s: State): string | null {
   log(s, 'route', `Getting off together at ${s.world.stations[leg.to].name} for a field lead.`, 0);
   return null;
 }
+export function talkToResident(s: State, index: number) {
+  if (!Number.isInteger(index) || index < 0 || index >= residentCount(s)) return 'That person is not nearby.';
+  const a = s.actors[0],
+    t = s.world.stations[a.station].local,
+    resident = residentAt(s, index);
+  if (s.paused || !['headstart', 'search'].includes(s.phase) || inTransit(a, s.time))
+    return 'Resume local play before talking.';
+  if (!resident.visible || distance(a, resident) >= 2 || !lineOfSight(t, a, resident))
+    return 'Walk closer to talk.';
+  if (s.training) {
+    a.inspection = undefined;
+    a.path = [];
+    a.sprinting = false;
+  }
+  s.residentChat = { station: a.station, index, at: s.time };
+  const record = s.residents?.find((r) => r.station === a.station && r.index === index);
+  const dx = a.x - resident.x,
+    dy = a.y - resident.y;
+  if (record) {
+    record.talkUntil = s.time + 5;
+    if (s.training) record.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0;
+  }
+  if (s.training) a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 1) : dy > 0 ? 0 : 2;
+  const text = residentLine(s, index),
+    speech = log(s, 'speech', text);
+  Object.assign(speech, { actor: 0, speaker: index + 3, station: a.station, x: resident.x, y: resident.y });
+  return text;
+}
 export function interact(s: State) {
   const a = s.actors[0],
     t = s.world.stations[a.station].local;
@@ -1761,15 +1789,7 @@ export function interact(s: State) {
     if (e) return 'field';
   }
   const resident = nearbyResident(s);
-  if (resident) {
-    s.residentChat = { station: a.station, index: resident.index, at: s.time };
-    const record = s.residents?.find((r) => r.station === a.station && r.index === resident.index);
-    if (record) record.talkUntil = s.time + 5;
-    const text = residentLine(s, resident.index),
-      speech = log(s, 'speech', text);
-    Object.assign(speech, { speaker: resident.index + 3, station: a.station, x: resident.x, y: resident.y });
-    return text;
-  }
+  if (resident) return talkToResident(s, resident.index);
   if (nearbyFeatures(s).some((f) => f.kind !== 'crowd')) return 'field';
   if (distance(a, t.platform) < 5) return 'station';
   if (s.training) {

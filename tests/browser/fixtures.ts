@@ -18,8 +18,8 @@ export async function menuAction(page: Page, action: string) {
 }
 export async function openLocalModelSettings(page: Page) {
   if (!(await page.locator('.settings-body').isVisible())) {
-    if (await page.locator('.title-screen').isVisible())
-      await page.locator('.title-utilities [data-action=settings]').click();
+    if (await page.locator('.ac-launcher').isVisible())
+      await page.locator('[data-academy=game-settings]').click();
     else await menuAction(page, 'settings');
   }
   await page.locator('[data-action=settings-tab][data-value=ai]').click();

@@ -32,6 +32,7 @@ export interface Building {
   interior: Point;
 }
 export interface Town {
+  hull?: number[];
   doors?: DeckDoor[];
   features?: TownFeature[];
   cover?: Cover[];
@@ -245,6 +246,7 @@ export interface Reward {
   keep: number;
 }
 export interface Event {
+  feature?: string;
   speaker?: number;
   card?: number;
   time: number;
@@ -308,11 +310,21 @@ export interface State {
   };
   training?: {
     fieldPractice?: {
+      lesson?: boolean;
       role: 'seeker' | 'hider';
       station: number;
       round: number;
       assembled?: boolean;
       verified?: boolean;
+    };
+    lesson?: {
+      introduced: boolean;
+      demo: number;
+      demoSeen?: boolean;
+      evidence: boolean;
+      saved: boolean;
+      sent: boolean;
+      checked: boolean;
     };
     deckVersion?: number;
     mechanicsVersion?: 1;

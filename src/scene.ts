@@ -173,7 +173,9 @@ export class TownScene extends Phaser.Scene {
       .setAlpha(0.28)
       .setDepth(9999)
       .setVisible(false);
-    this.resident = [0, 1, 2].map((id) => this.add.image(0, 0, `resident-${id}-idle-2-0`).setOrigin(0.5, 0.92));
+    this.resident = [0, 1, 2].map((id) =>
+      this.add.image(0, 0, `resident-${id}-idle-2-0`).setOrigin(0.5, 0.92),
+    );
     this.markers = this.add.graphics().setDepth(10000);
     this.life = new TownLife(this);
     const g = this.add.graphics();
@@ -772,5 +774,9 @@ export class TownScene extends Phaser.Scene {
       })),
       { x: this.cameras.main.worldView.x, y: this.cameras.main.worldView.y, zoom: this.cameras.main.zoom },
     );
+    if (!document.body.classList.contains('town-ready')) {
+      document.body.classList.add('town-ready');
+      document.body.classList.remove('game-starting');
+    }
   }
 }

@@ -175,6 +175,69 @@
       "source": "Resources/Textures/Structures/Power/Generation/portable_generator.rsi/meta.json",
       "license": "CC-BY-SA-3.0",
       "credit": "Baystation12 contributors; adapted by PJB3005"
+    },
+    {
+      "file": "chair-office.png",
+      "source": "Resources/Textures/Structures/Furniture/chairs.rsi/office-dark.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation contributors",
+      "sha256": "eb8e42bdb42308d8bef658cd5b26790d99cf91d391ba068dfddc41c6705f01aa"
+    },
+    {
+      "file": "chair-shuttle.png",
+      "source": "Resources/Textures/Structures/Furniture/chairs.rsi/shuttle.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "tgstation contributors",
+      "sha256": "7e5d63e06d891fa842b49ba489835f105d22072e43660e3eecc8885738649503"
+    },
+    {
+      "file": "chair-meta.json",
+      "source": "Resources/Textures/Structures/Furniture/chairs.rsi/meta.json",
+      "license": "CC-BY-SA-3.0",
+      "credit": "Complete family notices retained in metadata",
+      "sha256": "b640b93d3376bef32ded69410482be45d9859d4ac03df9dcda2666c3390bc386"
+    },
+    {
+      "file": "cabinet-filing.png",
+      "source": "Resources/Textures/Structures/Storage/cabinets.rsi/filingcabinet.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "EmoGarbage404",
+      "sha256": "7ec3da7f9fbd7b32ebee53af39d126cf54ecf1b68153f21594678ab9b1194004"
+    },
+    {
+      "file": "cabinet-tall.png",
+      "source": "Resources/Textures/Structures/Storage/cabinets.rsi/tallcabinet.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "EmoGarbage404",
+      "sha256": "281f0ee91d0be01cd72fd2d31b61b2f240fda0189a84873518e3d8eb970d21cf"
+    },
+    {
+      "file": "cabinet-meta.json",
+      "source": "Resources/Textures/Structures/Storage/cabinets.rsi/meta.json",
+      "license": "CC-BY-SA-3.0",
+      "credit": "EmoGarbage404",
+      "sha256": "bf6df7056efdfef64ac8f7c7e46654f05857b4a3ac2e43f9c3de6f67abcc0a8e"
+    },
+    {
+      "file": "server.png",
+      "source": "Resources/Textures/Structures/Machines/server.rsi/server.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "CEV-Eris contributors",
+      "sha256": "daf331821befe7b349b5cab53c58aab9dfdb4042502ffa9542836ffe16819542"
+    },
+    {
+      "file": "server-on.png",
+      "source": "Resources/Textures/Structures/Machines/server.rsi/server-on.png",
+      "license": "CC-BY-SA-3.0",
+      "credit": "CEV-Eris contributors",
+      "sha256": "aa580401fd7cf4352d6d6d3a3bc091e767d7a7f99413c7df907361308bb7b4de"
+    },
+    {
+      "file": "server-meta.json",
+      "source": "Resources/Textures/Structures/Machines/server.rsi/meta.json",
+      "license": "CC-BY-SA-3.0",
+      "credit": "Complete family notices retained in metadata",
+      "sha256": "79311030c8b035d7226cc9025e6dba520c47ddf482d7ee8f28cfbd234e39785f"
     }
   ]
 }

@@ -12,7 +12,7 @@ test('custom traveler previews, saves, walks, appears on the map and survives re
   mkdirSync('artifacts', { recursive: true });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'New journey', exact: true }).click();
+  await page.locator('[data-academy=classic-new]').click();
   await page.locator('[name=seed]').fill('custom-traveler');
   await page.locator('[name=size][value="20"]').check();
   await page.locator('[name=mode][value=hider]').check();
@@ -77,7 +77,7 @@ test('custom traveler previews, saves, walks, appears on the map and survives re
   await page.screenshot({ path: 'artifacts/custom-traveler-map.png', animations: 'disabled' });
   await page.keyboard.press('Escape');
   await page.reload();
-  await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
+  await page.locator('[data-academy=classic-resume]').click();
   await expect(page.locator('#player-avatar img')).toHaveAttribute('src', portrait!);
   await page.keyboard.press('KeyV');
   for (const [key, value] of Object.entries(custom))
@@ -144,7 +144,7 @@ test('changing appearance from the startup menu preserves the existing saved mat
   expect((await page.evaluate((key) => localStorage.getItem(key), MATCH)) === before).toBe(true);
   await page.reload();
   expect((await page.evaluate((key) => localStorage.getItem(key), MATCH)) === before).toBe(true);
-  await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
+  await page.locator('[data-academy=classic-resume]').click();
   await menuAction(page, 'save');
   const resumed = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), MATCH);
   expect(resumed.world.seed).toBe(state.world.seed);

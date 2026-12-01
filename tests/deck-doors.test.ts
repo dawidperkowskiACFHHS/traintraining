@@ -23,11 +23,12 @@ describe('pressure doors and station routes', () => {
     startRound(s);
     s.actors.forEach((a) => (a.nextThink = 1e9));
     s.actors[1].station = 9;
-    Object.assign(s.actors[0], { x: 25.5, y: 9.5 });
+    const room = s.world.stations[0].local.buildings[0];
+    Object.assign(s.actors[0], room.door);
     expect(s.phase).toBe('headstart');
-    expect(walkTo(s, 0, { x: 22.5, y: 9.5 })).toBe(true);
+    expect(walkTo(s, 0, room.interior)).toBe(true);
     for (let i = 0; i < 60; i++) tick(s, 0.05);
-    expect(s.actors[0].x).toBeCloseTo(22.5);
+    expect(s.actors[0].x).toBeCloseTo(room.interior.x);
   });
   it('plans through an operable closed threshold while collision and sight remain sealed', () => {
     const t = orbitalDeck();
@@ -41,12 +42,12 @@ describe('pressure doors and station routes', () => {
     const s = game();
     const t = s.world.stations[0].local;
     const a = s.actors[0];
-    Object.assign(a, { x: 25.5, y: 9.5, inside: null });
-    expect(walkTo(s, 0, { x: 22.5, y: 9.5 })).toBe(true);
+    Object.assign(a, t.buildings[0].door, { inside: null });
+    expect(walkTo(s, 0, t.buildings[0].interior)).toBe(true);
     for (let i = 0; i < 80; i++) tick(s, 0.05);
-    expect(a.x).toBeCloseTo(22.5);
+    expect(a.x).toBeCloseTo(t.buildings[0].interior.x);
     const d = t.doors![0];
-    Object.assign(a, { x: 24.5, y: 9.5 });
+    Object.assign(a, { x: d.x + 0.5, y: d.y + 0.5 });
     d.locked = true;
     updateDeckDoors(s, 3, () => {});
     expect(d.openness).toBeGreaterThanOrEqual(0.92);

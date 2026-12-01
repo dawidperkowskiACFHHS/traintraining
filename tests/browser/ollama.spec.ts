@@ -19,7 +19,7 @@ test('Ollama is on by default with discovery, model selection, persistence and a
   await expect(page.locator('[data-ollama=enabled]')).toBeChecked();
   await expect(page.locator('.ollama-state')).toContainText('test-small:2b');
   await page.getByRole('button', { name: 'Close panel', exact: true }).click();
-  await page.getByRole('button', { name: 'New journey', exact: true }).click();
+  await page.locator('[data-academy=classic-new]').click();
   await page.locator('[name=seed]').fill('keep-my-game-options');
   await page.locator('[name=size][value="20"]').check();
   await page.locator('[name=mode][value=seeker]').check();
@@ -28,7 +28,7 @@ test('Ollama is on by default with discovery, model selection, persistence and a
   await page.locator('#ollama-model').selectOption('test-large:8b');
   await expect(page.locator('.ollama-state')).toContainText('test-large:8b');
   await page.getByRole('button', { name: 'Close panel', exact: true }).click();
-  await page.getByRole('button', { name: 'New journey', exact: true }).click();
+  await page.locator('[data-academy=classic-new]').click();
   await expect(page.locator('[name=seed]')).toHaveValue('keep-my-game-options');
   await expect(page.locator('[name=size][value="20"]')).toBeChecked();
   await expect(page.locator('[name=mode][value=seeker]')).toBeChecked();
@@ -48,7 +48,7 @@ test('Ollama is on by default with discovery, model selection, persistence and a
   await page.locator('[data-action=ollama-reconnect]').click();
   await expect(page.locator('.ollama-state')).toContainText('unavailable');
   await page.getByRole('button', { name: 'Close panel', exact: true }).click();
-  await page.getByRole('button', { name: 'New journey', exact: true }).click();
+  await page.locator('[data-academy=classic-new]').click();
   await expect(page.getByRole('button', { name: 'Start game', exact: true })).toBeEnabled();
 });
 test('a model decision becomes a validated NPC action and dialogue, without secret hider context', async ({

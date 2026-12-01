@@ -58,7 +58,7 @@ test('organic region, sprint inputs and physical hiding stay readable and functi
   expect((await save(page)).actors[0].hiding).toBe(true);
   await page.screenshot({ path: 'artifacts/hiding-in-bush.png', animations: 'disabled' });
   await page.reload();
-  await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
+  await page.locator('[data-academy=classic-resume]').click();
   await expect(page.locator('[data-action=hide]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('[data-action=hide]').click();
   expect((await save(page)).actors[0].hiding).toBe(false);

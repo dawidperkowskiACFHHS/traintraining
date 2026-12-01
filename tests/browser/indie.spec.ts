@@ -6,18 +6,22 @@ test('main menu flows into a fresh journey and customization returns to the menu
   mkdirSync('artifacts', { recursive: true });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await expect(page.locator('.title-screen')).toBeVisible();
-  await page.getByRole('button', { name: 'Your traveler', exact: true }).click();
+  await expect(page.locator('.shared-games')).toBeVisible();
+  await page.locator('[data-academy=classic-new]').click();
+  await page.getByRole('button', { name: 'Customize character', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Your traveler' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.title-screen')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'New journey', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.shared-games')).toBeVisible();
   await page.screenshot({ path: 'artifacts/indie-title.png' });
-  await page.getByRole('button', { name: 'New journey', exact: true }).click();
+  await page.locator('[data-academy=classic-new]').click();
   const first = await page.locator('[name=seed]').inputValue();
   await page.getByRole('button', { name: 'Start game', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('#time-tools')).toContainText('Head start');
   await menuAction(page, 'new-menu');
+  await page.locator('[data-academy=classic-new]').click();
   expect(await page.locator('[name=seed]').inputValue()).not.toBe(first);
 });
 

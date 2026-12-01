@@ -6,7 +6,7 @@ test('the distilled interface keeps quick start and grouped settings compact whi
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'New journey', exact: true }).click();
+  await page.locator('[data-academy=classic-new]').click();
   await expect(page.locator('[name=seed]')).toBeVisible();
   await expect(page.locator('#new-form select')).toHaveCount(0);
   await expect(page.locator('[name=pace]:checked')).toBeVisible();

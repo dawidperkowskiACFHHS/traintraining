@@ -4,7 +4,12 @@ import { writeFile } from 'node:fs/promises';
 // Run the local preview first; the source renderer is shared with the playable game.
 const origin = process.argv[2] ?? 'http://127.0.0.1:5187';
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw new Error('Use the local preview origin.');
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await chromium.launch({
+  ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH
+    ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
+    : { channel: 'msedge' }),
+  headless: true,
+});
 try {
   const page = await browser.newPage();
   await page.goto(origin);

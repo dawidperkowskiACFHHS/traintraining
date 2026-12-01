@@ -27,7 +27,7 @@ test('a human walks, boards a real timetable service, commits, saves and resumes
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
-  await page.getByRole('button', { name: 'New journey', exact: true }).click();
+  await page.locator('[data-academy=classic-new]').click();
   await page.locator('[name=seed]').fill('browser-timetable');
   await page.locator('[name=size][value="20"]').check();
   await page.getByRole('button', { name: 'Start game' }).click();
@@ -66,7 +66,7 @@ test('a human walks, boards a real timetable service, commits, saves and resumes
   mkdirSync('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/hider-town.png', fullPage: true, animations: 'disabled' });
   await page.reload();
-  await page.getByRole('button', { name: 'Resume saved match' }).click();
+  await page.locator('[data-academy=classic-resume]').click();
   await expect(page.locator('#location h1')).toHaveText(saved.world.stations[target].name);
   await page.keyboard.press('Space');
   await page.screenshot({ path: 'artifacts/resumed-town.png', fullPage: true, animations: 'disabled' });

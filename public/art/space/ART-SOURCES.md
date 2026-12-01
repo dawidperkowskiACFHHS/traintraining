@@ -28,4 +28,16 @@ The station repair pass uses the bundled, pinned Space Station 14 plant, compute
 
 ## Star atlas environment
 
+Academy's authored adventure uses a separate coordinated environment library in `src/academy-station-kit.ts`: native frames from the pinned SS14 subset, with a common steel/wood/sage palette and low ORRBI-width control/seat adaptations. Office and shuttle chairs, filing/tall cabinets and servers extend the existing subset. Complete per-file credits and licenses remain in `station-kit/sources.json`, family metadata and `ATTRIBUTION.html`. Adapted environment artwork uses CC-BY-SA 3.0. Original crew, Pip and their identity references are retained unchanged.
+
+`planets/verdant.png`, `glacier.png` and `moon.png` are deterministic local PixelPlanets exports (Deep-Fold, MIT), with original selected shaders, full license, pinned revision, settings and hashes in that folder. `scripts/import-academy-art.mjs` imports pinned source files; `scripts/export-academy-planets.mjs` exports 96px PNGs with upper-left light and coordinated palettes. The same destination binding supplies observation glass, route previews and shuttle flight. All assets are cached for offline play. The existing exploration-mode atlas below remains intact.
+
 atlas-backdrop.png is an original generated pixel-art environment created for this project: a quiet indigo central field, sparse stars, teal/violet nebula around the perimeter, a cropped planet at lower left and a small moon at upper right. No franchise imagery, copied artwork, text or interface controls were used. Station glyphs, service arcs, labels and crew markers are authored separately in src/orbital-network.ts and remain interactive.
+
+## Shuttle art
+
+`src/shuttle-art.ts` authors the original docked craft and cutaway cabin directly on the pixel canvas. Swept wings, engines, hull, glazing, cabin furniture and console are code-native project artwork. Passenger and pilot drawings reuse the shipped ORRBI crew and station-role pixels. No new external art, runtime downloads or third-party licenses were introduced.
+
+## Carried parts and interactions
+
+`src/field-pouch.ts` draws original alloy-plate, wire-spool and bypass-case icons on a 24px pixel canvas. `src/station-interaction-effects.ts` draws the player's utility pouch, switch pods, lever movement, reaching arm, bench-tool taps and search sweep using the station palette. These are code-native project assets; the crew action frames reuse the existing ORRBI atlases. No additional external art or license is required.

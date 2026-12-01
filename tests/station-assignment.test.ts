@@ -17,6 +17,8 @@ function session() {
   startRound(s);
   s.actors.forEach((a) => (a.nextThink = 1e9));
   beginStationAssignment(s);
+  // Preserve verification coverage for an assignment saved before orientation was introduced.
+  s.training!.fieldPractice!.lesson = false;
   return s;
 }
 function use(s: ReturnType<typeof session>, id: string) {
@@ -37,8 +39,9 @@ describe('station field practice', () => {
     }
   });
   it('permits real movement without using the scored turn head start', () => {
-    const s = session(),
-      before = s.actors[0].y;
+    const s = session();
+    Object.assign(s.actors[0], s.world.stations[0].local.bridge);
+    const before = s.actors[0].y;
     tick(s, 1, { x: 0, y: -1 });
     expect(s.actors[0].y).toBeLessThan(before);
     tick(s, 150);
@@ -96,7 +99,8 @@ describe('station field practice', () => {
       town = s.world.stations[0].local;
     s.training!.deckVersion = 5;
     Object.assign(town.doors![0], { locked: true, powered: false, openness: 0.4, holdUntil: 20 });
-    Object.assign(s.actors[0], { x: 35.5, y: 24.5, inside: 4 });
+    const work = town.features!.find((f) => f.id === 'space-workbench')!;
+    Object.assign(s.actors[0], { x: work.x, y: work.y, inside: 4 });
     s.effects.push({
       card: 0,
       slot: 'movement',
@@ -104,9 +108,9 @@ describe('station field practice', () => {
       progress: 0,
       charges: 0,
       cleared: false,
-      target: { station: 0, x: 35.5, y: 24.5 },
+      target: { station: 0, x: work.x, y: work.y },
     });
-    s.teamPoint = { x: 35.5, y: 24.5 };
+    s.teamPoint = { x: work.x, y: work.y };
     const cards = [...s.hand],
       time = s.time;
     expect(upgradeOrbitalDecks(s)).toBe(true);

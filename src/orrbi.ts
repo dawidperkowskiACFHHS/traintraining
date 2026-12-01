@@ -22,9 +22,10 @@ function drawCrewFrame(
   const step = moving ? (frame === 1 ? -1 : frame === 2 ? 1 : 0) : 0;
   const sprint = pose === 'run';
   const sideView = dir === 1 || dir === 3;
-  const crouch = ['hide', 'crouch', 'peek'].includes(pose) ? 3 : 0;
+  const searching = pose === 'inspect' || pose === 'rummage';
+  const crouch = ['hide', 'crouch', 'peek'].includes(pose) ? 3 : searching ? 1 + (frame % 2) : 0;
   const bob = 0; // The planted foot owns the baseline; routine walking never bounces the shell.
-  const lean = sprint && sideView ? (dir === 1 ? 1 : -1) : 0;
+  const lean = sprint && sideView ? (dir === 1 ? 1 : -1) : searching && sideView ? (dir === 1 ? 2 : -2) : 0;
   const body = ['#0785ed', '#00a6b4', '#f24e65', '#f4bf16', '#a345e8', '#00a5ed'][member];
   const shade = ['#075bc2', '#007883', '#bd254c', '#c18a06', '#6b23bc', '#0077be'][member];
   const outline = '#082658';
@@ -109,8 +110,20 @@ function drawCrewFrame(
   }
   c.restore();
   const gesture = ['inspect', 'rummage', 'interact', 'squeeze'].includes(pose);
-  if (sideView) oval((dir === 1 ? 14 : 18) - step * 2, (gesture ? 21 : 26) + bob, 2, 2.5, body);
-  else if (gesture || pose === 'caught') {
+  if (sideView) {
+    const reach = searching ? [1, 4, 2][frame] : gesture ? [0, 3, 5][frame] : 0;
+    const handX = (dir === 1 ? 21 + reach : 11 - reach) - step * 2;
+    const handY = searching ? 24 + (frame % 2) : gesture ? 22 - frame : 26;
+    if (gesture) {
+      c.strokeStyle = outline;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(dir === 1 ? 20 : 12, 24);
+      c.lineTo(handX, handY);
+      c.stroke();
+    }
+    oval(handX, handY + bob, 2, 2.5, body);
+  } else if (gesture || pose === 'caught') {
     oval(5 + (gesture ? frame * 2 : 0), (pose === 'caught' ? 15 : 23) + bob - frame, 2.4, 2.6, body);
     if (pose === 'caught') oval(27, 15, 2.4, 2.6, body);
   }

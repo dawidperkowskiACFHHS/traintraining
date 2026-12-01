@@ -12,19 +12,28 @@ import {
   DECK_ROOMS,
   deckRoomIndex,
 } from './orbital-presentation';
-import { trainingTerminal, orbitalEnvelope } from './orbital-deck';
-import { perceivesActor, hearsNoise, nearbyFeatures, HIDING_PLACES, isHidingPlace } from './fieldcraft';
+import { trainingTerminal, deckHullContains } from './orbital-deck';
+import { perceivesActor, hearsNoise, HIDING_PLACES, isHidingPlace } from './fieldcraft';
 import { lineOfSight } from './local';
 import { fieldInvestigation, investigationSites, searchHint, type InvestigationSite } from './investigation';
 import { inTransit } from './transit';
 import { ORRBI_SOURCE, orrbiCrewCanvas, setOrrbiAccessory } from './orrbi';
 import { doorOperable, deckDoorStatus, doorContains } from './deck-doors';
-import { nearbyResident, residentAt } from './residents';
+import { residentAt } from './residents';
 import { ORRBI_ROLES } from './orrbi-roles';
 import { stationRole, stationRoleIndex } from './station-residents';
-import { STATION_CREW_SOURCE } from './station-crew-art';
+import { STATION_CREW_SOURCE, authoredStationCrewAtlas, stationCrewImage } from './station-crew-art';
+import { shuttleExteriorCanvas } from './shuttle-art';
 import { canTag } from './stealth';
 import { SpeechBubbles } from './speech-bubbles';
+import { StationInteractionEffects } from './station-interaction-effects';
+import {
+  focusedStationTarget,
+  selectStationTarget,
+  stationTargetAtPoint,
+  stationTargetBounds,
+  type StationTarget,
+} from './station-interactions';
 
 /** The art layer uses native 32px sprites over unchanged movement coordinates. */
 export function spaceDeckCanvas(
@@ -56,9 +65,12 @@ export class SpaceScene extends Phaser.Scene {
   private doorStatus?: Phaser.GameObjects.Text;
   private speech?: SpeechBubbles;
   private lastSpeechEvent = 0;
+  private dockedShuttle?: Phaser.GameObjects.Image;
+  private interactions?: StationInteractionEffects;
   constructor(
     private state: () => State,
     private walk: (x: number, y: number) => void,
+    private useTarget?: (target: StationTarget) => void,
   ) {
     super('space-deck');
   }
@@ -73,8 +85,12 @@ export class SpaceScene extends Phaser.Scene {
     const speechRoot = document.getElementById('speech-layer')!;
     speechRoot.replaceChildren();
     this.speech = new SpeechBubbles(speechRoot);
+    this.interactions = new StationInteractionEffects(this);
     this.lastSpeechEvent = this.state().events.length;
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.speech?.clear());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.speech?.clear();
+      this.interactions?.clear();
+    });
     this.fixtureTextures.forEach((key) => this.textures.remove(key));
     this.fixtureTextures = [];
     this.fixtures = [];
@@ -107,6 +123,24 @@ export class SpaceScene extends Phaser.Scene {
       const texture = this.textures.addCanvas('space-orrbi', canvas)!;
       this.textures.addSpriteSheet('space-orrbi', texture, { frameWidth: 32, frameHeight: 36 });
     }
+    // A failed or stale asset request must never leave residents as missing-texture squares.
+    if (
+      !this.textures.exists('space-station-orrbi') ||
+      this.textures.get('space-station-orrbi').frameTotal < ORRBI_ROLES.length * 144 + 1
+    ) {
+      if (this.textures.exists('space-station-orrbi')) this.textures.remove('space-station-orrbi');
+      const texture = this.textures.addCanvas(
+        'space-station-orrbi',
+        authoredStationCrewAtlas(this.textures.get('orrbi-source').getSourceImage() as HTMLImageElement),
+      )!;
+      this.textures.addSpriteSheet('space-station-orrbi', texture, { frameWidth: 32, frameHeight: 36 });
+    }
+    stationCrewImage(
+      this.textures.get('space-station-orrbi').getSourceImage() as HTMLImageElement | HTMLCanvasElement,
+    );
+    if (!this.textures.exists('docked-shuttle'))
+      this.textures.addCanvas('docked-shuttle', shuttleExteriorCanvas());
+    this.dockedShuttle = this.add.image(0, 0, 'docked-shuttle').setScale(0.25).setDepth(0);
     for (let id = 0; id < 3 + ORRBI_ROLES.length; id++) {
       this.people.push(
         this.add
@@ -160,8 +194,16 @@ export class SpaceScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (p.leftButtonDown()) {
         const at = this.cameras.main.getWorldPoint(p.x, p.y);
-        this.walk(at.x / 16, at.y / 16);
+        const target = stationTargetAtPoint(this.state(), { x: at.x / 16, y: at.y / 16 }, true);
+        if (target && this.useTarget) this.useTarget(target);
+        else this.walk(at.x / 16, at.y / 16);
       }
+    });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      const at = this.cameras.main.getWorldPoint(p.x, p.y),
+        target = stationTargetAtPoint(this.state(), { x: at.x / 16, y: at.y / 16 });
+      this.game.canvas.style.cursor = target ? 'pointer' : 'default';
+      if (target) selectStationTarget(this.state(), target.key);
     });
   }
   update() {
@@ -176,6 +218,7 @@ export class SpaceScene extends Phaser.Scene {
     if (key !== this.last || this.currentTown !== t) {
       if (this.currentTown !== t) {
         this.speech?.clear();
+        this.interactions?.clear();
         this.lastSpeechEvent = s.events.length;
       }
       this.last = key;
@@ -207,7 +250,7 @@ export class SpaceScene extends Phaser.Scene {
           .map((feature) => `${station.id}:${feature.id}`),
       ];
       const deck = measureWork('Deck art', () =>
-        stationDeckCanvas(t, art, image, station.id, searched, false, station.roof),
+        stationDeckCanvas(t, art, image, station.id, searched, false, station.roof, false),
       );
       // Walls and fixtures share the actors' foot baseline. Foreground walls can fade.
       const walls = document.createElement('canvas');
@@ -217,7 +260,7 @@ export class SpaceScene extends Phaser.Scene {
         dc = deck.getContext('2d')!;
       for (let y = 0; y < t.height; y++)
         for (let x = 0; x < t.width; x++) {
-          if (t.tiles[y * t.width + x] !== 7 || !orbitalEnvelope(x, y)) continue;
+          if (t.tiles[y * t.width + x] !== 7 || !deckHullContains(t, x, y)) continue;
           wc.drawImage(deck, x * 32, y * 32, 32, 32, x * 32, y * 32, 32, 32);
           dc.fillStyle = DECK_ROOMS[deckRoomIndex(t, { x: x + 0.5, y: y + 0.5 })]?.floor ?? '#404551';
           dc.fillRect(x * 32, y * 32, 32, 32);
@@ -226,7 +269,7 @@ export class SpaceScene extends Phaser.Scene {
       const wallTexture = this.textures.addCanvas('space-walls', walls)!;
       for (let y = 0; y < t.height; y++)
         for (let x = 0; x < t.width; x++) {
-          if (t.tiles[y * t.width + x] !== 7 || !orbitalEnvelope(x, y)) continue;
+          if (t.tiles[y * t.width + x] !== 7 || !deckHullContains(t, x, y)) continue;
           const name = `${x}:${y}`;
           wallTexture.add(name, 0, x * 32, y * 32, 32, 32);
           const wall = this.add
@@ -250,10 +293,14 @@ export class SpaceScene extends Phaser.Scene {
       });
       this.textures.addCanvas('space-current', deck);
       this.terrain = this.add.image(0, 0, 'space-current').setOrigin(0).setScale(0.5).setDepth(-1);
-      this.cameras.main.setBounds(0, 0, t.width * 16, t.height * 16);
+      this.dockedShuttle?.setPosition(t.platform.x * 16, (t.height - 0.5) * 16);
+      this.cameras.main.setBounds(0, 0, t.width * 16, (t.height + 8) * 16);
       this.cameras.main.centerOn(a.x * 16, a.y * 16);
     }
-    document.body.classList.add('space-ready');
+    if (!document.body.classList.contains('space-ready')) {
+      document.body.classList.add('space-ready');
+      document.body.classList.remove('game-starting');
+    }
     (t.doors ?? []).forEach((door, index) => {
       const dg = this.doorGraphics[index];
       if (!dg) return;
@@ -306,7 +353,14 @@ export class SpaceScene extends Phaser.Scene {
       [0, 1],
       [-1, 0],
     ][a.dir];
-    this.focus.setPosition(a.x * 16 + facing[0] * lead, a.y * 16 + facing[1] * lead);
+    const dockLead = Math.max(
+      0,
+      Math.min(this.scale.height < 800 ? 48 : 32, this.scale.height / (2 * this.cameras.main.zoom) - 38),
+    );
+    this.focus.setPosition(
+      a.x * 16 + facing[0] * lead,
+      a.y * 16 + facing[1] * lead + (a.inside === null && a.y > 28 ? dockLead : 0),
+    );
     this.cameras.main.setLerp(s.settings.reducedMotion ? 1 : 0.15, s.settings.reducedMotion ? 1 : 0.15);
     this.people.forEach((sprite, id) => {
       if (id < 3) {
@@ -326,7 +380,8 @@ export class SpaceScene extends Phaser.Scene {
           s.time,
           `${actor.station}:${s.round}`,
         ));
-        const pose = actorPose(s, actor, motion.moving),
+        const action = id === 0 && !motion.moving ? this.interactions?.pose(s) : undefined;
+        const pose = action?.pose ?? actorPose(s, actor, motion.moving),
           frame =
             pose === 'idle' || pose === 'wait'
               ? s.settings.reducedMotion
@@ -339,7 +394,7 @@ export class SpaceScene extends Phaser.Scene {
                 : poseFrame(pose, s.time, s.settings.reducedMotion),
           poseIndex = CHARACTER_POSES.indexOf(pose);
         sprite
-          .setFrame(id * 144 + poseIndex * 12 + actor.dir * 3 + frame)
+          .setFrame(id * 144 + poseIndex * 12 + (action?.dir ?? actor.dir) * 3 + (action?.frame ?? frame))
           .setPosition(Math.round(actor.x * 16), Math.round(actor.y * 16))
           .setDepth(actor.y * 16)
           .setAlpha(actor.hiding ? (actor.hidingPlace ? 0.4 : 0.7) : 1);
@@ -394,12 +449,16 @@ export class SpaceScene extends Phaser.Scene {
                 ? orrbiStrideFrame(motion, s.settings.reducedMotion)
                 : poseFrame(pose, s.time, s.settings.reducedMotion)),
           )
-          .setPosition(resident.x * 16, resident.y * 16)
+          .setPosition(resident.x * 16, resident.y * 16 + (this.speech?.nod(id, s) ?? 0))
           .setDepth(resident.y * 16);
       }
     });
     if (s.events.length < this.lastSpeechEvent) this.lastSpeechEvent = s.events.length;
-    for (const event of s.events.slice(this.lastSpeechEvent)) this.speech?.observe(event, s);
+    for (const event of s.events.slice(this.lastSpeechEvent)) {
+      this.speech?.observe(event, s);
+      this.interactions?.observe(event, s);
+    }
+    this.interactions?.update(s);
     this.lastSpeechEvent = s.events.length;
     const speechCamera = this.cameras.main;
     this.speech?.update(
@@ -427,13 +486,14 @@ export class SpaceScene extends Phaser.Scene {
         a.y * 16 - 20,
       );
     }
-    const target = nearbyFeatures(s).find((f) => f.kind !== 'crowd');
-    const anchor = canTag(s) ? s.actors[s.hider] : (nearbyResident(s) ?? target);
+    const focused = focusedStationTarget(s);
+    const target = focused?.kind === 'feature' ? focused.feature : undefined;
+    const anchor = canTag(s) ? s.actors[s.hider] : focused;
     document.body.dataset.objectAnchor = String(!!anchor);
     if (anchor) {
       const bounds =
-        anchor === target
-          ? deckFeatureBounds(t, target!)
+        focused && !canTag(s)
+          ? stationTargetBounds(s, focused)
           : { x: anchor.x - 0.5, y: anchor.y - 1, w: 1, h: 1 };
       const x = (bounds.x + bounds.w / 2) * 16,
         y = (bounds.y + bounds.h) * 16;
@@ -464,9 +524,70 @@ export class SpaceScene extends Phaser.Scene {
             ? toRight
             : playerX - promptWidth / 2 - 36;
       }
+      const obstacles = [
+        ...document.querySelectorAll<HTMLElement>(
+          '#space-dock,#space-minimap,#effects,.masthead,#movement-tools,.rail-nav,.tray-toggle,.speech-bubble',
+        ),
+      ]
+        .filter(
+          (el) =>
+            !el.hidden &&
+            getComputedStyle(el).visibility !== 'hidden' &&
+            getComputedStyle(el).display !== 'none',
+        )
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width && r.height);
+      const clampX = (v: number) =>
+        Math.max(
+          promptWidth / 2 + 12,
+          Math.min(document.documentElement.clientWidth - promptWidth / 2 - 12, v),
+        );
+      const clampY = (v: number) => Math.max(minY, Math.min(maxY, v));
+      const xs = [
+        promptX,
+        screenX,
+        ...obstacles.flatMap((r) => [r.right + promptWidth / 2 + 12, r.left - promptWidth / 2 - 12]),
+      ].map(clampX);
+      const ys = [
+        promptY,
+        below,
+        above,
+        ...obstacles.flatMap((r) => [r.bottom + 12, r.top - promptHeight - 12]),
+      ].map(clampY);
+      const overlaps = (
+        x: number,
+        y: number,
+        r: { left: number; right: number; top: number; bottom: number },
+      ) =>
+        x - promptWidth / 2 < r.right + 6 &&
+        x + promptWidth / 2 > r.left - 6 &&
+        y < r.bottom + 6 &&
+        y + promptHeight > r.top - 6;
+      const playerBox = { left: playerX - 26, right: playerX + 26, top: playerY - 72, bottom: playerY + 12 };
+      const objectBox = {
+        left: screenX - bounds.w * 8 * camera.zoom,
+        right: screenX + bounds.w * 8 * camera.zoom,
+        top: screenY - bounds.h * 16 * camera.zoom,
+        bottom: screenY,
+      };
+      let best = Infinity;
+      for (const cx of xs)
+        for (const cy of ys) {
+          const score =
+            obstacles.filter((r) => overlaps(cx, cy, r)).length * 10000 +
+            Number(overlaps(cx, cy, playerBox)) * 8000 +
+            Number(overlaps(cx, cy, objectBox)) * 6000 +
+            Math.abs(cx - screenX) +
+            Math.abs(cy - below);
+          if (score < best) {
+            best = score;
+            promptX = cx;
+            promptY = cy;
+          }
+        }
       prompt?.style.setProperty('--object-x', `${promptX}px`);
       prompt?.style.setProperty('--object-y', `${promptY}px`);
-      if (anchor === target)
+      if (focused?.kind === 'feature' && !canTag(s))
         g.lineStyle(0.7, 0xffdb8c, 0.8).strokeRoundedRect(
           bounds.x * 16,
           bounds.y * 16,
@@ -474,6 +595,11 @@ export class SpaceScene extends Phaser.Scene {
           bounds.h * 16,
           2,
         );
+      if (focused?.kind === 'resident' && !canTag(s)) {
+        g.lineStyle(0.8, 0xffdb8c, 0.9)
+          .lineBetween(focused.x * 16 - 6, focused.y * 16 + 2, focused.x * 16 - 3, focused.y * 16 + 2)
+          .lineBetween(focused.x * 16 + 3, focused.y * 16 + 2, focused.x * 16 + 6, focused.y * 16 + 2);
+      }
       if (target && a.inspection?.feature === target.id && isHidingPlace(target.kind)) {
         g.fillStyle(0x0b1a27).fillRect(x - 9, y + 10, 18, 3);
         g.fillStyle(0x73ddd6).fillRect(
@@ -548,11 +674,7 @@ export class SpaceScene extends Phaser.Scene {
     g.lineStyle(1, 0x139ce0, 0.8);
     g.strokeRect(terminal.x * 16 - 8, terminal.y * 16 - 24, 16, 16);
     this.terminalLabel
-      ?.setText(
-        Math.hypot(a.x - terminal.x, a.y - terminal.y) < 3 && !nearbyResident(s)
-          ? 'E / TRAINING'
-          : 'TRAINING',
-      )
+      ?.setText('TRAINING')
       .setPosition(terminal.x * 16, terminal.y * 16 - 32)
       .setVisible(a.inside === null);
     if (a.path.length) {

@@ -1,7 +1,20 @@
 import type { Town, Building } from './types';
+import { varyStationLayout } from './station-layout';
+import { hash } from './random';
 
-export const ORBITAL_DECK_VERSION = 6;
-export const trainingTerminal = (town: Town) => ({ x: town.platform.x + 3, y: town.platform.y });
+export const ORBITAL_DECK_VERSION = 7;
+export const trainingTerminal = (town: Town) => {
+  const terminal = town.props.find((p) => p.kind === 'station-terminal');
+  return terminal
+    ? { x: terminal.x + 0.5, y: terminal.y + 1.5 }
+    : { x: town.platform.x + 3, y: town.platform.y };
+};
+export const deckHullContains = (t: Town, x: number, y: number) =>
+  x >= 0 &&
+  y >= 0 &&
+  x < t.width &&
+  y < t.height &&
+  (t.hull ? !!t.hull[y * t.width + x] : orbitalEnvelope(x, y));
 
 /** A closed, chamfered pressure hull. Coordinates are movement cells. */
 export function orbitalEnvelope(x: number, y: number) {
@@ -9,7 +22,7 @@ export function orbitalEnvelope(x: number, y: number) {
   const cut = Math.max(0, 4 - (y - 3), 4 - (32 - y));
   return x >= 11 + cut && x <= 43 - cut;
 }
-export function orbitalDeck(station = 0): Town {
+export function orbitalDeck(station = 0, seed = ''): Town {
   const width = 56,
     height = 36,
     tiles = Array<number>(width * height).fill(7);
@@ -169,7 +182,7 @@ export function orbitalDeck(station = 0): Town {
     props.push({ kind: 'station-crate', x: Math.floor(c.x), y: Math.floor(c.y), w: 1, h: 1 });
   }
   // Later stations introduce cross-compartment routes and different dock approaches.
-  const variant = station % 4;
+  const variant = seed ? hash(`${seed}:connections:${station}`) % 4 : station % 4;
   const doors: NonNullable<Town['doors']> = buildings.map((b, i) => ({
     id: `compartment-${i}`,
     x: i < 3 ? 24 : 30,
@@ -223,6 +236,20 @@ export function orbitalDeck(station = 0): Town {
     rect(28, 16, 2, 1, 7);
   }
   const platform = { x: variant === 1 ? 22.5 : variant >= 2 ? 33.5 : 27.5, y: 29.5 };
+  if (variant !== 0) {
+    const x = Math.floor(platform.x) - 1;
+    rect(x, 28, 3, 1, 4);
+    doors.push({
+      id: 'dock-approach',
+      x,
+      y: 28,
+      axis: 'x',
+      length: 3,
+      kind: 'door',
+      openness: 0,
+      holdUntil: 0,
+    });
+  }
   // The assignment terminal always stays beside the live boarding pad.
   const terminal = props.find((p) => p.kind === 'station-terminal')!;
   rect(terminal.x, terminal.y, 1, 1, 0);
@@ -239,93 +266,128 @@ export function orbitalDeck(station = 0): Town {
     openness: 0,
     holdUntil: 0,
   });
-  return {
-    width,
-    height,
-    tiles,
-    buildings,
-    props,
-    doors,
-    cover,
-    platform,
-    spots: [
+  return varyStationLayout(
+    {
+      width,
+      height,
+      tiles,
+      hull: tiles.map((_, i) => (orbitalEnvelope(i % width, Math.floor(i / width)) ? 1 : 0)),
+      buildings,
+      props,
+      doors,
+      cover,
       platform,
-      { x: 27.5, y: 5.5 },
-      { x: 27.5, y: 18.5 },
-      ...buildings.map((b) => b.interior),
-      ...cover.map((c) => c.hide),
-    ],
-    attraction: { x: 22.5, y: 9.5 },
-    bridge: { x: 27.5, y: 18.5 },
-    bench: { x: 24.5, y: 29.5 },
-    scenic: { x: 27.5, y: 5.5 },
-    features: [
-      {
-        id: 'space-fabricator',
-        kind: 'equipment',
-        label: 'Fabricator noise cycle',
-        x: 33.5,
-        y: 21.5,
-        building: 4,
-      },
-      {
-        id: 'space-repair',
-        kind: 'equipment',
-        label: 'Shuttle relay repair stand',
-        x: 38.5,
-        y: 25.5,
-        building: 4,
-      },
-      {
-        id: 'space-galley',
-        kind: 'equipment',
-        label: 'Galley refreshment dispenser',
-        x: 15.5,
-        y: 25.5,
-        building: 2,
-      },
-      { id: 'space-ops-lights', kind: 'lights', label: 'Operations lighting', x: 40.5, y: 7.5, building: 3 },
-      { id: 'space-locker', kind: 'wardrobe', label: 'Cargo locker', x: 21.5, y: 15.5, building: 1 },
-      { id: 'space-berth', kind: 'changing', label: 'Crew privacy berth', x: 12.5, y: 25.5, building: 2 },
-      {
-        id: 'space-counter',
-        kind: 'counter',
-        label: 'Operations console cover',
-        x: 35.5,
-        y: 10.5,
-        building: 3,
-      },
-      { id: 'space-lights', kind: 'lights', label: 'Compartment lighting', x: 22.5, y: 8.5, building: 0 },
-      { id: 'space-alloy', kind: 'salvage', label: 'Cargo alloy bin', x: 14.5, y: 16.5, building: 1 },
-      { id: 'space-wire', kind: 'salvage', label: 'Archive wire drawer', x: 22.5, y: 7.5, building: 0 },
-      {
-        id: 'space-workbench',
-        kind: 'workbench',
-        label: 'Workshop assembly bench',
-        x: 34.5,
-        y: 22.5,
-        building: 4,
-      },
-      {
-        id: 'space-hatch-cargo',
-        kind: 'gate',
-        label: 'Maintenance hatch',
-        x: 16.5,
-        y: 20.5,
-        building: 1,
-        passage: { x: 16.5, y: 21.5 },
-        outside: { x: 16.5, y: 22.5 },
-      },
-      {
-        id: 'space-hatch-crew',
-        kind: 'gate',
-        label: 'Maintenance hatch',
-        x: 16.5,
-        y: 22.5,
-        building: 2,
-        passage: { x: 16.5, y: 22.5 },
-        outside: { x: 16.5, y: 20.5 },
-      },
-    ],
-  };
+      spots: [
+        { ...platform },
+        { x: 27.5, y: 5.5 },
+        { x: 27.5, y: 18.5 },
+        ...buildings.map((b) => b.interior),
+        ...cover.map((c) => c.hide),
+      ],
+      attraction: { x: 22.5, y: 9.5 },
+      bridge: { x: 27.5, y: 18.5 },
+      bench: { x: 24.5, y: 29.5 },
+      scenic: { x: 27.5, y: 5.5 },
+      features: [
+        {
+          id: 'space-training-suite',
+          kind: 'equipment',
+          label: 'ORRbit orientation computer',
+          x: 28.5,
+          y: 15.5,
+        },
+        {
+          id: 'space-training-library',
+          kind: 'equipment',
+          label: 'Knowledge Library · practice brief A-104',
+          x: 21.5,
+          y: 7.5,
+          building: 0,
+        },
+        {
+          id: 'space-training-iccm',
+          kind: 'equipment',
+          label: 'ICCM practice computer · referral handoff',
+          x: 39.5,
+          y: 14.5,
+          building: 3,
+        },
+        {
+          id: 'space-fabricator',
+          kind: 'equipment',
+          label: 'Fabricator noise cycle',
+          x: 33.5,
+          y: 21.5,
+          building: 4,
+        },
+        {
+          id: 'space-repair',
+          kind: 'equipment',
+          label: 'Shuttle relay repair stand',
+          x: 38.5,
+          y: 25.5,
+          building: 4,
+        },
+        {
+          id: 'space-galley',
+          kind: 'equipment',
+          label: 'Galley refreshment dispenser',
+          x: 15.5,
+          y: 25.5,
+          building: 2,
+        },
+        {
+          id: 'space-ops-lights',
+          kind: 'lights',
+          label: 'Operations wall switch',
+          x: 31.5,
+          y: 10.5,
+          building: 3,
+        },
+        { id: 'space-locker', kind: 'wardrobe', label: 'Cargo locker', x: 21.5, y: 15.5, building: 1 },
+        { id: 'space-berth', kind: 'changing', label: 'Crew privacy berth', x: 12.5, y: 25.5, building: 2 },
+        {
+          id: 'space-counter',
+          kind: 'counter',
+          label: 'Operations console cover',
+          x: 35.5,
+          y: 10.5,
+          building: 3,
+        },
+        { id: 'space-lights', kind: 'lights', label: 'Archive wall switch', x: 23.5, y: 8.5, building: 0 },
+        { id: 'space-alloy', kind: 'salvage', label: 'Cargo alloy bin', x: 14.5, y: 16.5, building: 1 },
+        { id: 'space-wire', kind: 'salvage', label: 'Archive wire drawer', x: 22.5, y: 7.5, building: 0 },
+        {
+          id: 'space-workbench',
+          kind: 'workbench',
+          label: 'Workshop assembly bench',
+          x: 34.5,
+          y: 22.5,
+          building: 4,
+        },
+        {
+          id: 'space-hatch-cargo',
+          kind: 'gate',
+          label: 'Maintenance hatch',
+          x: 16.5,
+          y: 20.5,
+          building: 1,
+          passage: { x: 16.5, y: 21.5 },
+          outside: { x: 16.5, y: 22.5 },
+        },
+        {
+          id: 'space-hatch-crew',
+          kind: 'gate',
+          label: 'Maintenance hatch',
+          x: 16.5,
+          y: 22.5,
+          building: 2,
+          passage: { x: 16.5, y: 22.5 },
+          outside: { x: 16.5, y: 20.5 },
+        },
+      ],
+    },
+    station,
+    seed,
+  );
 }

@@ -58,6 +58,8 @@ export function stationWorkshopHint(s: State, feature: TownFeature) {
   const bag = stationWorkshop(s);
   if (!bag) return '';
   if (feature.kind === 'equipment') {
+    if (feature.id.startsWith('space-training-'))
+      return 'Use the highlighted computer to open its training exercise.';
     if (feature.id === 'space-galley')
       return 'Take a refreshment to recover sprint stamina. Available every 30 seconds.';
     if (feature.id === 'space-repair')
@@ -490,6 +492,13 @@ export function leaveHidingPlace(s: State, actor: Actor) {
   actor.hiding = false;
 }
 export function useFeature(s: State, featureId: string, id = 0): string | null {
+  const first = s.events.length;
+  const error = applyFeature(s, featureId, id);
+  if (!error && s.training)
+    for (const event of s.events.slice(first)) if (event.actor === id) event.feature = featureId;
+  return error;
+}
+function applyFeature(s: State, featureId: string, id = 0): string | null {
   const a = s.actors[id],
     t = s.world.stations[a.station].local;
   if (s.paused || !['headstart', 'search'].includes(s.phase) || inTransit(a, s.time))
@@ -501,8 +510,15 @@ export function useFeature(s: State, featureId: string, id = 0): string | null {
   const wasOpen = feature.open;
   if (a.hidingPlace && !isHidingPlace(feature.kind))
     return 'Leave your hiding place before changing the room or using an exit.';
+  if (s.training && id === 0 && a.inspection && a.inspection.feature !== feature.id) a.inspection = undefined;
   if (isHidingPlace(feature.kind)) {
     if (id !== s.hider) {
+      if (s.training && id === 0 && a.inspection?.feature === feature.id) {
+        a.inspection = undefined;
+        a.goal = 'idle';
+        fieldEvent(s, 'inspection-cancel', 'Search stopped.', id);
+        return null;
+      }
       a.path = [];
       a.sprinting = false;
       a.inspection = { feature: feature.id, progress: 0 };
@@ -845,7 +861,7 @@ export function updateFieldcraft(s: State, dt: number) {
             if (seeker.pursuit?.station === a.station && seeker.pursuit.feature === feature.id)
               clearPursuit(seeker);
         }
-        fieldEvent(
+        const checked = fieldEvent(
           s,
           found ? 'inspection-found' : 'inspection-clear',
           found
@@ -853,6 +869,7 @@ export function updateFieldcraft(s: State, dt: number) {
             : `${feature.label} checked: empty.`,
           a.id,
         );
+        if (s.training) Object.assign(checked, { feature: feature.id });
         a.inspection = undefined;
       }
     }

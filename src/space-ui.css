@@ -58,18 +58,23 @@
 .space-mode:not(.space-ready) #world canvas {
   visibility: hidden;
 }
-.space-mode:not(.space-ready)::after {
-  content: 'Preparing your deck…';
+.space-mode:not(.space-ready)::after,
+body.game-starting:not(.space-mode)::after {
+  content: 'Loading ORRbit Academy…';
   position: fixed;
   inset: 0;
   z-index: 80;
   display: grid;
   place-items: center;
-  background: #0c1725;
-  color: #f0cf8a;
+  background: #181820 url('/brand/shared-mark.svg') center calc(50% - 88px) / 96px 96px no-repeat;
+  color: #f8f8f8;
+  image-rendering: pixelated;
   font:
-    700 24px Atkinson,
+    500 24px Cartridge,
     sans-serif;
+}
+body.game-starting:not(.space-mode)::after {
+  content: 'Loading Last Stop…';
 }
 .space-mode :is(button, input, select, textarea),
 .academy .ac-console :is(button, input, select, textarea) {
@@ -765,11 +770,7 @@
 .space-mode #game-notice {
   bottom: 195px;
 }
-.space-mode #toast .toast {
-  top: auto;
-  bottom: 205px;
-  max-width: min(430px, 70vw);
-}
+
 .space-mode .hand-section .tray-status {
   bottom: 94px;
 }
@@ -1109,10 +1110,6 @@
 .space-mode[data-object-anchor='true'] #context-prompt {
   z-index: 24;
 }
-.space-mode #player-condition {
-  bottom: 145px;
-  max-width: 210px;
-}
 
 .space-mode #journey-caption {
   color: #edf2ee;
@@ -1139,10 +1136,6 @@
   background: #dfc58b;
   color: #132434;
 }
-.space-mode.on-vehicle #toast {
-  top: 30%;
-  bottom: auto;
-}
 
 .space-mode #journey-caption {
   border-image: none;
@@ -1152,15 +1145,6 @@
   background: #0c1725;
 }
 
-.space-mode #player-condition {
-  position: fixed;
-  right: 20px;
-  bottom: 130px;
-  width: 205px;
-  padding: 8px 11px;
-  font-size: calc(12px * var(--text-scale));
-  z-index: 12;
-}
 .space-mode #player-condition label {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -1215,13 +1199,6 @@
   left: auto;
   right: 24px;
   width: min(540px, calc(100vw - 48px));
-}
-.space-mode.on-vehicle #toast .toast {
-  position: fixed;
-  top: 140px;
-  bottom: auto;
-  left: 50%;
-  transform: translateX(-50%);
 }
 
 .space-mode .card-index-entry:is(:hover, :focus-visible) {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newGame, startRound, serialize, deserialize, interact } from '../src/simulation';
+import { newGame, startRound, serialize, deserialize, interact, talkToResident } from '../src/simulation';
 import { prepareSpaceTraining } from '../src/space-training';
 import { ORRBI_ROLES } from '../src/orrbi-roles';
 import { stationRole, stationResidentActivities } from '../src/station-residents';
@@ -10,8 +10,8 @@ import {
   residentView,
   nearbyResident,
 } from '../src/residents';
-import { insideBuilding, reachableTiles, walkable } from '../src/local';
-import { updateDeckDoors } from '../src/deck-doors';
+import { insideBuilding, reachableTiles, walkable, lineOfSight } from '../src/local';
+import { updateDeckDoors, doorContains } from '../src/deck-doors';
 
 function game() {
   const s = newGame('station-occupations', 20, 'hider');
@@ -76,9 +76,24 @@ describe('working station residents', () => {
   it('names a nearby job in conversation and saves the eighth resident and speech correctly', () => {
     const s = game(),
       person = s.residents![7];
-    Object.assign(s.actors[0], { x: person.x + 0.8, y: person.y });
+    const t = s.world.stations[0].local;
+    const stance = [
+      [0.8, 0],
+      [-0.8, 0],
+      [0, 0.8],
+      [0, -0.8],
+    ]
+      .map(([x, y]) => ({ x: person.x + x, y: person.y + y }))
+      .find(
+        (p) =>
+          walkable(t, p.x, p.y) &&
+          lineOfSight(t, person, p) &&
+          insideBuilding(t, p) === insideBuilding(t, person),
+      )!;
+    expect(stance).toBeDefined();
+    Object.assign(s.actors[0], stance);
     s.actors[0].inside = insideBuilding(s.world.stations[0].local, s.actors[0]);
-    expect(interact(s)).toContain('Dockworker:');
+    expect(talkToResident(s, 7)).toContain('Dockworker:');
     expect(s.events.at(-1)?.speaker).toBe(10);
     const loaded = deserialize(serialize(s));
     expect(loaded.residentChat?.index).toBe(7);
@@ -122,14 +137,16 @@ describe('working station residents', () => {
       person = s.residents![4],
       door = t.doors![0];
     s.residents!.forEach((p) => (p.until = 1e9));
-    Object.assign(person, { x: 25.5, y: 9.5, path: [{ x: 24.5, y: 9.5 }] });
+    const outside = t.buildings[0].door,
+      target = { x: door.x + 0.5, y: door.y + 0.5 };
+    Object.assign(person, outside, { path: [target] });
     door.locked = true;
     for (let i = 0; i < 40; i++) {
       s.time += 0.05;
       updateDeckDoors(s, 0.05, () => {});
       updateResidents(s, 0.05);
     }
-    expect(person.x).toBeGreaterThanOrEqual(25);
+    expect(doorContains(door, person)).toBe(false);
     expect(door.openness).toBe(0);
     door.locked = false;
     for (let i = 0; i < 80; i++) {
@@ -137,7 +154,7 @@ describe('working station residents', () => {
       updateDeckDoors(s, 0.05, () => {});
       updateResidents(s, 0.05);
     }
-    expect(person.x).toBeCloseTo(24.5);
+    expect(person.x).toBeCloseTo(target.x);
     expect(person.path).toHaveLength(0);
   });
 });

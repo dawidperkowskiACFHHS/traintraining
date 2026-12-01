@@ -1,5 +1,86 @@
 # Verification and current limits
 
+## Academy pixel adventure · November 30, 2026
+
+The complete flight-control hub was captured and inspected before extending the shared kit to Records, Practice and Dispatch. The source grid, original ORRBI/Pip atlases, authored learning sequence, strict layout-version-2 positions, curriculum, assessment state and Classic handlers remain intact. Reusable room modules describe connections, furniture approaches and reserved residents. The map now excludes exterior cells using the actual hull, shows physical clearance, and shares the route geometry. Footsteps follow displacement; remote reading rests, nearby console use reaches, and the saved flight clock controls boarding, seated travel and arrival.
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 41 files, 360 tests passed; includes every gate/return route, unchanged authored geometry, real serialized seeded-layout restoration and foot-contact cadence |
+| `npm run build` | Passed with Phaser 4.2.1; 157 files in the production offline cache |
+| Relevant browser scenarios | 20 distinct scenarios passed across the combined run and focused follow-up; full nine-encounter independent completion, fresh retry, keyboard-only completion, simulated controller focus, storage failure, invalid imports, Classic save isolation, travel and task resume |
+| Compact follow-up | 5/5 passed after tightening frame spacing; 880×700 at 140% keeps the complete correction and final action visible; 480×800 at 140% keeps the HUD and settings usable |
+| Offline production | Local startup/lesson, planetary landmark loading, seated flight, paused journal save/resume and arrival tested with the browser network disconnected |
+| Art provenance | 16 pinned source/export checksums verified; original selected family metadata, source revisions, CC-BY-SA/CC0/MIT texts and attribution retained; Credits links to the offline art page |
+| Palette | Final hub mean CIE76 ΔE 7.16, passing the installed helper's ≤12 threshold; dominant clusters remain steel/deck/navy. Rare gold/wood/plant accents are not individually represented by its 16 dominant clusters |
+| Visible review | Hub, all three work bays, map, seated flight, six-fixture/ORRBI contact sheet, greyscale doors/crew, compact case file and two existing seeded exploration hulls inspected |
+
+The initial combined browser run passed 19 scenarios and lost one Edge process before it could create a test context (Windows enclave-loading error). That scenario passed in the focused 5/5 follow-up. No product assertion remained failing. The production build retains the existing warning about the large Phaser engine chunk.
+
+Evidence: [baseline hub](../artifacts/academy/before/hub.png), [finished hub](../artifacts/academy/hub.png), [Records](../artifacts/academy/records.png), [Practice](../artifacts/academy/practice.png), [Dispatch](../artifacts/academy/dispatch.png), [geometry map](../artifacts/academy/map.png), [seated flight](../artifacts/academy/flight.png), [140% correction](../artifacts/academy/retained-correction-880-140.png), [narrow HUD](../artifacts/academy/narrow-hud-140.png), [material sheet](../artifacts/academy/materials.png), [seeded hull A](../artifacts/academy/exploration-verdant.png), [seeded hull B](../artifacts/academy/exploration-glacier.png), [palette report](../artifacts/academy/final-palette.json), [asset checks](../artifacts/academy/asset-verification.json). These local artifacts are excluded from version control by the existing ignore rules.
+
+No functional blocker was observed in these checks. Physical controller hardware, uncoached room recognition, comfort and educational transfer still require the existing human facilitator playtest. The entire repository-wide browser suite and Windows installer packaging were not run for this presentation pass.
+
+## Startup and menu performance · November 30, 2026
+
+The bootstrap opens a self-contained main menu without Phaser, world generation, a renderer or local-model discovery. The unchanged backdrop is a 35,683-byte baked PNG exported from its original renderer. Game code is imported after a play/setup/settings choice, with immediate Opening feedback and a reload recovery path. Only the selected scene starts when play begins. Returning to the menu saves the active match and suspends actual renderer drawing; closing the menu releases its hidden DOM. Town and Academy readiness gates protect first play, while desktop keepalive, offline installation and update handling remain available before opening a game. Learning-track changes synchronize into resumed Academy sessions.
+
+Three fresh browser contexts per build, disabled HTTP cache, service workers blocked and 4× CPU throttling give these production medians. CPU profiling was enabled in both runs; these are controlled comparisons rather than hardware guarantees.
+
+| Measurement                                 |          Before |        After |
+| ------------------------------------------- | --------------: | -----------: |
+| Main menu usable                            |        14.678 s |      1.330 s |
+| Page open to first playable Academy station |        24.721 s |     10.523 s |
+| Initial page JavaScript, decoded            | 2,268,310 bytes | 51,099 bytes |
+| Initial stylesheet                          |          214 KB |      8.49 KB |
+| Menu JavaScript heap                        |           11 MB |         2 MB |
+
+The first play choice takes about 9 seconds in both throttled runs; the overall gain comes from avoiding unused startup work rather than transferring the full delay behind the button. Offline precaching still runs in the background in normal production. Raw runs, resource lists and sampled CPU functions are in `artifacts/performance/startup-before-play.json` and `startup-after-play.json`; reproduce with `scripts/profile-startup.mjs` against a production preview.
+
+Twenty-one distinct targeted browser scenarios pass across focused runs, covering both game entries/continue slots, the complete classic tutorial and Academy orientation, role/track persistence, keyboard focus, loading/retry behavior, absence of a runtime before selection, actual renderer sleep/wake, stable menu styles after runtime CSS loads, and desktop/compact/140%-text layouts. The production build/type check passes with 135 offline files. A separate production smoke check verifies desktop heartbeat before play, all 135 cached files, offline menu reload, offline Academy launch and desktop/phone returns, with no JavaScript errors; its report is `artifacts/performance/startup-verification.json`. The full browser suite, physical controller hardware and a newly packaged Windows release were not exercised in this pass.
+
+## Main menu simplification · November 30, 2026
+
+The shared menu keeps direct start/setup, continue, exploration and introduction commands. Repeated button subtitles, secondary row boxes, the field-role disclosure and the generic first-screen disclaimer were removed. Role and all four learning tracks now appear as visible native radio choices in Training options; Short exercises and content notes live there too. Shared Settings retains controls. No dropdowns or accordions remain in either menu view. The GBA-era frame, saturated pixel backdrop, shared loading and icons are retained.
+
+Thirteen targeted browser scenarios pass, covering role/track selection and focus, saved-role separation, both saves and game entry paths, shared settings/credits returns, palette/opacity and saved/fresh/options layouts at 1440×1000, 960×600, 880×700 with 140% text and 375×812. The fresh phone capture now includes both games and all shared utilities. Native arrow-key track navigation is checked through actual input and persisted training launch. The production build/type check passes. Rendered evidence is in `artifacts/shared-menu/` and `artifacts/menu-review/`. Human task-completion speed and enjoyment were not measured; the full browser suite and Windows repackaging were outside this menu refinement.
+
+## Shared loading, handheld menu and identity · November 30, 2026
+
+Both games now use one main menu, with direct start/continue choices, shared Settings/Credits/Fullscreen and focus-preserving returns from setup and settings. The previous Last Stop title screen was removed. Separate classic and Academy saves are retained when switching games. Menu import errors remain visible in the shared window. Classic setup still supports character customization and the same native role, format, difficulty and seed controls.
+
+The shared backdrop is a static, cached pixel composition of Earth, town buildings, trees, railway, train, crescent, orbital station and shuttle. Native town and vehicle renderers supply the familiar assets. The final composite uses 17 colors: charcoal/plum sky, rust horizon, restrained teal water/solar panels, forest greens, orange/yellow accents, neutral greys and white. Pastels, beige and cream are excluded. The compact handheld-style window has 92% opacity, opaque command rows, white text and orange keyboard focus. Tiny HHS and ORR stencils remain in the scenery. A real ACF wordmark is sampled to 116×18 pixels for a roof-mounted sign, with its source and adaptation recorded in `public/brand/ART-SOURCES.md`. Artwork is in `src/shared-menu-art.ts`; the game makes no network logo requests and uses no gameplay randomness for the title.
+
+Ten targeted browser scenarios pass across focused runs: seven shared-menu cases plus shared loading, branding/text layout and browser/install icon checks. They cover both saved games, direct classic start, shared settings/credits, return focus, desktop and compact/enlarged layouts at 960×600, 880×700/140% and 375×812. Pixel checks confirm at most 17 background colors and no pale tinted colors; menu checks cover opacity, white primary text and orange focus. The boot test holds the game module, verifies both names and the shared emblem, checks reduced motion, then releases loading into the menu. Generated icons pass declared dimensions, opacity and maskable safe-area checks. The production build/type check passes and prepares 132 offline files. The Windows launcher compiles with the new shared title and combined rail/orbit icon. Screenshots in `artifacts/shared-menu/` and `artifacts/brand/` include color/greyscale menu views, loading and the icon size sheet. The full browser suite and a newly packaged Windows release were not run for this visual pass.
+
+## Academy orientation and station variety · November 30, 2026
+
+The rules checks pass **285 tests in 37 files**, run as 248 tests in 36 files plus the 37-test full-match rules file. The final focused run also passes all 14 layout, orientation, resident and direct-interaction checks. The large deterministic world/match tests retain bounded iteration counts and now allow 60 seconds on this machine. The production build/type check passes and prepares 125 offline files.
+
+New rules checks generate 40 reproducible station plans, checking every walkable cell and every interaction approach for connectivity, wall-mounted switch locations, hull differences and seed changes. Lesson checks cover the meaningful practice brief, Save versus Send, required status/recipient verification, replay without erasing completion and save/reload midway through training. Existing workshop shortcuts, cards, doors, travel and classic rules remain covered.
+
+All **18 targeted browser scenarios** pass. Ten menu/orientation scenarios include the full physical dock → Archive → Operations → dock lesson and continuation after reload, classic-mode entry, desktop/compact/phone layouts, saved assignments, 140% text, role/track keyboard focus and internally scrolling menus. Five physical-interaction scenarios cover collection, focus cycling, cancellable search, wall switching, conversation, kit assembly, pause and reduced motion. Three retained-curriculum scenarios cover source questions and practice, enlarged/reduced-motion/unsupported-query recovery, and independent assessments/progress navigation. The retained classic save is accessible after returning through the Academy launcher.
+
+Visual inspection covers the main menu, instructor demonstration, independent ICCM practice, item transfer, opened-locker searching, wall controls and six seeded furnished hulls in color and greyscale. Evidence is in `artifacts/academy-learning/`, `artifacts/interactions/` and `artifacts/menu-review/`. Crew sprite sheets were regenerated from the shared renderer. The fictional ICCM exercise uses the existing dated content pack; it does not connect to a work system. Human learning transfer, physical controller hardware, the full browser suite and a newly packaged Windows executable remain unverified in this pass.
+
+## Physical station interactions · November 30, 2026
+
+The interaction pass passes **283 rules tests in 36 files**. New checks cover focus cycling and visible object hit areas, removing used supplies, exact saved event sources, rejected repeated pickups, malformed event metadata, search cancellation/completion and conversation facing/range. Existing inventory costs, shared hatch paths, hidden-information boundaries and classic rules remain covered.
+
+Browser checks exercise direct world clicking, E/A use, F/Shift+F and held RB cycling, native keyboard focus, actual Bag counts and recipe actions, saved parts without replaying pickup feedback, cancellable searches, switch state, anchored conversations and 880×700/140% text. The complete station assignment, saved two-way maintenance shortcut, role conversations and earlier shuttle/HUD checks also pass. Captures in `artifacts/interactions/` cover pickup, assembly, inspection, room darkness, speech and both Bag sizes. Reduced motion retains results with no pickup flight or pouch pulse; pausing freezes the new world effects. Physical-controller feel and human discoverability still need playtesting.
+
+## Shuttle, HUD placement and distilled windows
+
+The repair passes **278 rules tests in 35 files** (`npm test -- --testTimeout=30000`) and **13 distinct targeted Edge browser scenarios** across the broad and focused runs. The production build/type check passes. New rules checks ensure the cabin contains only passengers on the actual current flight, keeps a solo hider's opponents private and uses real booked times for boarding, seating and docking. Existing travel, save, workshop and curriculum rules retain their passing coverage.
+
+Browser checks cover non-overlapping location/clock/menu, left minimap, right curses, stamina, objective, equipment, object prompt, transient notice and hand-toggle bounds at 1440×900, 1280×800 and 880×700, including 140% text. Stamina and objective use natural layout rather than competing bottom offsets. Object prompts avoid the player, the usable fixture and occupied HUD regions. Notices use the separate top-center lane.
+
+The focused popup sweep covers Investigation, Notebook, Partner, Settings, Card guide, Help, Challenges, Nearby objects, Local deck, Training, protected rewards and card readers. Six question categories retain all 22 complete accessible questions; the selected full wording, truthful effect and actual cost remain visible. Advanced choices no longer render every question at once. Other passing scenarios cover restriction expiry, live pressure-door crossing, saved-role separation, physical deck checks and radio refill, direct asking cost, and enlarged partner controls.
+
+Travel checks exercise actual boarding, seated passengers, the solo cabin at 880×700/140% with reduced motion, optional in-flight controls, resuming/fast-forwarding, shared arrival and disembarkation. The pilot and passengers use the same ORRBI pixels as the station. A failed station-role PNG request uses an authored atlas fallback instead of missing-texture squares. The docked hull, cockpit, wings, engines, passenger seating, compact HUD and both normal/enlarged decision windows were visually inspected. Evidence is in `artifacts/shuttle-repair/`, including `boarding.png`, `seated.png`, `solo-compact.png`, `docked.png`, `hud-880.png`, `investigation-1280.png`, `investigation-advanced-880.png` and `training-880.png`.
+
+The initial browser flight check attempted to fast-forward a paused imported flight; after the button was made explicit (Resume & fast-forward), the real arrival check passes. The full browser suite, a newly packaged Windows distribution, physical controllers and human enjoyment/learning outcomes were not tested in this pass.
+
 ## ORRBI station occupations · November 29, 2026
 
 The occupation update passes all **275 rules tests in 34 files** with `npm test -- --testTimeout=30000`. Seven added checks cover eight distinct jobs and reachable routines across all four deck layouts; actual movement and pressure-door clearance; closer equipment keeping its interaction; the eighth resident's conversation, speech event and save; expansion of older three-resident records while retaining memory; unchanged classic-town population; and security observations respecting hidden-information boundaries.
@@ -160,3 +241,49 @@ Twenty-one distinct Edge browser scenarios passed across the broad run and final
 ## World and interaction repair pass
 
 The November 27 repair pass passed 121 rules tests and the production build/type check. Eighteen browser scenarios were exercised against the fixed production build at 1280×800 and the existing desktop viewports: 17 passed together; the autonomous seeker-party scenario timed out in the combined run and passed its isolated traced retry. The earlier hand/controller and exploration browser checks also passed. Screenshots in `artifacts/world-variety/` cover the atlas, four interiors and physical furniture collision. Tests verify all generated front doors/interiors and arcade side doors across three 20-station seeds, deterministic/different seeded landscapes, reward inspection/taking, known-position privacy, actual doorway entry/exit and furniture blocking. This is not exhaustive clipping coverage or evidence of human enjoyment; a larger mall and tactical interior balance remain future work.
+
+## Academy adventure first playable · November 30, 2026
+
+The primary Academy path now uses the isolated adventure described in [ACADEMY_ADVENTURE.md](ACADEMY_ADVENTURE.md). Classic and previous Academy save keys retain their original meaning. Prior match-oriented Academy checks below document the retained historical implementation; they do not establish new prepared-referral evidence.
+
+Verified during this release:
+
+- Planning validator: 9 encounters, 6 templates, 24 descriptors, 4 scenarios, and 7 objectives; references, exact evidence sets, prerequisites, and protected records passed.
+- Complete unit run: 331 tests across 38 files passed. The subsequent focused adventure suite passed 47 tests, including action boundaries, strict imports, revision evidence, assistance entry routes, fresh retry, repeated practice, deterministic variants, geometry, doors, and Pip paths.
+- Production type check, Vite build, and offline packaging passed. Phaser remains 4.2.1. The existing engine-size advisory remains a non-failing build warning.
+- Ten adventure browser acceptance cases passed, including an actual nine-encounter walking path, keyboard-only completion, supported B-207 then independent C-318, mid-verification reload, exact legacy save bytes, blocked storage/export, invalid imports, enlarged-text tasks, nudge timing/focus, simulated controller focus, and native/greyscale/shuttle captures. A dedicated Classic-first → adventure preferences → blur/reload case confirms the old runtime cannot consume adventure settings or rewrite its save. One Edge launch failed before creating a context (LoadEnclaveImageW error 577); that case passed on retry and separately.
+- A real production service-worker test cached the release, disconnected networking, reloaded the title, launched Academy, and read all four local referral lesson steps and the text fallback.
+- Current shared-menu/startup checks passed for independent actual saves, Classic backup recovery, switching games, restart confirmation, shared settings, preferences, failed-runtime recovery, keyboard/controller navigation, and 880×700/140% layout. The current stable-box and 17-color palette assertion also passed after the concurrent backdrop fix settled. The menu redesign and its artwork were preserved.
+
+Visual inspection used 1440×1000 and 880×700 at 140% text. Captures are under `artifacts/academy-adventure-final`, `artifacts/academy-adventure-keyboard`, and `artifacts/academy-adventure-integration`. The journal uses named Mission evidence, Resources, and Record files sections; source metadata uses columns. These changes avoid scrolling or hidden final actions. A keyboard-only run exposed a synchronous door-authority bug after P02; route requests now synchronize earned gates before pathfinding, with a dedicated regression.
+
+Pip/crew/console/door/dock contact-sheet palette measurement returned mean CIE76 delta-E 7.03 against the declared roles (threshold 12). Full-view clustering averaged 12.46 because sparse crew blue, cream, and fur were merged into dominant scenery clusters; those exact source colors remain present and were reviewed in the representative sheet and greyscale view. No 3D texel-density test applies to these native pixel sprites.
+
+Reproduce with:
+
+```powershell
+node docs/academy-missions/verify-pack.mjs
+npx vitest run
+npm run build
+# Start a local dev server, then point GAME_TEST_URL to it:
+npx playwright test tests/browser/academy-adventure.spec.ts --retries=1
+# Start a production preview and set PILOT_PRODUCTION_URL:
+npx playwright test tests/browser/academy-adventure-offline.spec.ts --retries=1
+```
+
+Workflow/inventory-owner approval, a physical controller hardware pass, observed D-429 learning transfer, and the five-person adventure-value thresholds remain unmeasured. Use the [facilitator script](academy-missions/FACILITATOR.md). The build is fictional prototype practice, not current operational certification.
+
+## Handheld presentation refinement · November 30, 2026
+
+The [flight-control presentation](ACADEMY_PRESENTATION.md) replaces the adventure's generic window shell with bottom portrait dialogue, task terminals, a sectioned journal, bounded settings and a small replacement-save confirmation. Local canvas art supplies matching furnishings, pressure doors, shuttle and revised Pip poses. The staffed hub retains the authored mission approaches and uses only short ambient crew routines. The shuttle journey is rendered in Phaser from the existing saved eight-second clock; no travel illustration popup remains. The visible Skip intro button remains removed.
+
+- Planning-content validator passed unchanged: nine encounters, six challenge templates, 24 authoring variants, four protected fictional scenarios and seven objectives.
+- Full unit suite passed **341 tests in 39 files**. The focused adventure suite passed **49 tests**, including valid saved-clock resumption in all five journey legs in both directions and relocation only from newly added hub furnishings.
+- Type checking, production build and service-worker packaging passed with **Phaser 4.2.1**. The existing engine-chunk size advisory remains.
+- **42 browser acceptance cases completed** across Academy, production offline content, intro, shared menu and startup. One Edge process failed before creating a context (`LoadEnclaveImageW`, error 577); its retry passed. The run includes actual nine-encounter walking and keyboard-only completion, supported B then independent C, current evidence after reload, controller focus, nudge suppression/focus, Classic save-byte isolation, storage failure, invalid import, offline lesson playback, normal/compact layouts, intro dismissal and runtime failure recovery.
+- New presentation cases cover clicking Pip, neutral petting, a small safe restart window, physical shuttle travel in both directions, a mid-flight reload, reduced-motion arrival, and retained task controls after a mistaken confirmation. The compact correction check asserts the complete Confirm command remains inside the visible task workspace. Boarding is visibly unavailable before destination clearance.
+- After the presentation review, five focused current-layout/offline checks passed without retries, followed by two direct-Pip/nudge checks without retries. Pip starts a fresh conversation instead of carrying an old world notice. The two review findings—initial boarding affordance and decorative side stripes—were recaptured and scored resolved.
+- Visual checks cover 1440×1000, 880×700 at 140% text, and a 390×844 narrow fallback; narrow task/Pip captures have no horizontal document overflow. Supported mission acceptance remains the desktop keyboard/pointer/controller path, including 880×700 at 140%; the narrow check does not establish a phone hardware or touch-controller pass.
+- A six-asset contact sheet and greyscale version were inspected. Its declared-palette measurement returned mean CIE76 delta-E **11.07** (threshold 12). Sparse teal/fur/accent roles are merged by dominant-colour clustering (worst role distance 33.08); their actual authored pixels and value separation were checked directly. No 3D texel-density measurement applies.
+
+Current presentation captures and palette results are in `artifacts/academy-redesign/final` and `artifacts/academy-redesign/palette-report.json` (local ignored QA artifacts). Human enjoyment, first-try task comprehension, door-unlock comprehension, physical controller hardware and educational transfer remain playtest questions; the changes do not establish these outcomes automatically.

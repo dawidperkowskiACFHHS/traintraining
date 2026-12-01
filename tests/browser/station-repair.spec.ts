@@ -37,7 +37,7 @@ test('station field practice walks real routes, resumes saved work and verifies 
   await useTask('space-wire', '2 / 5');
   await menuAction(page, 'save');
   await page.reload();
-  await page.locator('.title-screen [data-action=academy]').click();
+  await expect(page.locator('.ac-game-title')).toBeVisible();
   await page.locator('[data-academy=resume]').click();
   await expect(page.locator('#objective')).toContainText('2 / 5');
   await speedUp();
@@ -126,13 +126,13 @@ test('crew pixels use the shipped atlas and field practice stays readable with e
   });
   expect(pixels).toEqual({ shown: [255, 0, 255, 255], hardEdges: true, width: 384, height: 2592 });
   await page.setViewportSize({ width: 880, height: 700 });
-  await page.locator('.title-screen [data-action=academy]').click();
+  await expect(page.locator('.ac-game-title')).toBeVisible();
   await page.locator('[data-academy=story]').click();
   await page.keyboard.press('F1');
   await page.locator('[data-academy=settings]').click();
   await page.locator('[name=academy-scale]').selectOption('1.4');
   await page.locator('[data-academy=briefing]').click();
-  await expect(page.locator('.ac-field-assignment')).toContainText('Open a maintenance route');
+  await expect(page.locator('.ac-field-assignment')).toContainText('A referral that never arrived');
   await expect(page.locator('[data-academy=field-practice]')).toBeInViewport();
   await page.screenshot({ path: 'artifacts/station-practice-enlarged.png' });
   const fit = await page

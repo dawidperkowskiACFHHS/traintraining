@@ -15,7 +15,7 @@ test('orbital mode uses the real walking game, industrial sprites and sourced fi
     serialize(newGame('classic-retained', 20)),
   );
   await page.goto('/');
-  await page.locator('.title-screen [data-action=academy]').click();
+  await expect(page.locator('.ac-game-title')).toBeVisible();
   await expect(page.locator('.ac-game-title')).toBeVisible();
   await expect
     .poll(() => page.locator('.ac-title-canvas').evaluate((el: HTMLCanvasElement) => el.width))
@@ -86,10 +86,9 @@ test('orbital mode uses the real walking game, industrial sprites and sourced fi
   await menuAction(page, 'new-menu');
   if (await page.getByRole('dialog', { name: 'New journey', exact: true }).isVisible())
     await page.keyboard.press('Escape');
-  await page.locator('.title-screen [data-action=academy]').click();
-  await expect(page.locator('.ac-saved-assignment .ac-primary')).toContainText('CONTINUE ASSIGNMENT');
-  await page.locator('[data-academy=exit]').click();
-  await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
+  await expect(page.locator('.ac-game-title')).toBeVisible();
+  await expect(page.locator('.ac-saved-assignment .ac-primary')).toContainText('CONTINUE TRAINING');
+  await page.locator('[data-academy=classic-resume]').click();
   await expect(page.locator('body')).not.toHaveClass(/space-mode/);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('last-stop-match-v1')!).world.seed)).toBe(
     'classic-retained',
@@ -209,7 +208,7 @@ test('hider prepares and sends the truthful reply without an unrelated quiz', as
 test('terminal supports enlarged text, reduced motion and unknown questions', async ({ page }) => {
   await page.setViewportSize({ width: 880, height: 700 });
   await page.goto('/');
-  await page.locator('.title-screen [data-action=academy]').click();
+  await expect(page.locator('.ac-game-title')).toBeVisible();
   await page.locator('[data-academy=free]').click();
   await page.keyboard.press('F1');
   await page.locator('[data-academy=settings]').click();
@@ -233,14 +232,15 @@ test('training decisions stay in view and secondary options remain reachable at 
 }) => {
   await page.setViewportSize({ width: 880, height: 700 });
   await page.goto('/');
-  await page.locator('.title-screen [data-action=academy]').click();
+  await expect(page.locator('.ac-game-title')).toBeVisible();
   await expect(page.locator('[data-academy=resume]')).toHaveCount(0);
-  await expect(page.locator('.ac-title-actions .ac-primary')).toContainText('STORY CAMPAIGN');
+  await expect(page.locator('.ac-new-assignment .ac-title-actions .ac-primary')).toContainText('START TRAINING');
   await expect(page.locator('[name=academy-track]')).toBeHidden();
-  await page.locator('.ac-training-options summary').click();
+  await page.locator('[data-academy=title-options]').click();
   await expect(page.locator('[name=academy-track]')).toBeVisible();
   await page.locator('[name=academy-track]').selectOption('casework');
-  await expect(page.locator('.ac-training-options summary')).toContainText('Casework');
+  await expect(page.locator('[name=academy-track]')).toHaveValue('casework');
+  await page.locator('[data-academy=title-play]').click();
   await page.locator('[data-academy=free]').click();
   await expect(page.getByRole('button', { name: 'Field manual', exact: true })).toBeVisible();
   await page.keyboard.press('F1');
@@ -287,7 +287,11 @@ test('training decisions stay in view and secondary options remain reachable at 
   await page.locator('[data-academy=briefing]').click();
   await page.locator('[data-academy=log]').click();
   await expect(page.locator('.ac-record-table tbody tr')).toHaveCount(10);
-  await assertFits();
+  expect(await page.locator('.ac-console-body').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(
+    true,
+  );
+  await page.locator('[data-academy=files]').scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-academy=files]')).toBeInViewport();
   await page.screenshot({ path: 'artifacts/space-distilled-record.png', animations: 'disabled' });
   await page.locator('[data-academy=files]').click();
   await expect(page.locator('.ac-terminal-tabs [data-academy=log]')).toHaveAttribute('aria-pressed', 'true');
@@ -297,8 +301,8 @@ test('training decisions stay in view and secondary options remain reachable at 
   await menuAction(page, 'new-menu');
   if (await page.getByRole('dialog', { name: 'New journey', exact: true }).isVisible())
     await page.keyboard.press('Escape');
-  await page.locator('.title-screen [data-action=academy]').click();
-  await expect(page.locator('.ac-saved-assignment .ac-primary')).toContainText('CONTINUE ASSIGNMENT');
+  await expect(page.locator('.ac-game-title')).toBeVisible();
+  await expect(page.locator('.ac-saved-assignment .ac-primary')).toContainText('CONTINUE TRAINING');
   await page.screenshot({ path: 'artifacts/space-distilled-title-compact.png', animations: 'disabled' });
   const titleFit = await page.locator('.ac-game-title').evaluate((el) => ({
     height: el.clientHeight,

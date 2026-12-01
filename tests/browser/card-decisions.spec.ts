@@ -99,7 +99,7 @@ test('popup errors appear in the popup and title-screen errors stay visible', as
   };
   await page.goto('/');
   await page.locator('#save-file').setInputFiles(invalid);
-  await expect(page.locator('.title-content .modal-feedback')).toContainText('damaged');
+  await expect(page.locator('.ac-menu-notice')).toContainText('damaged');
   const s = newGame('inline-popup-error', 20, 'hider');
   s.hand = [3, 20, 21];
   await load(page, s);

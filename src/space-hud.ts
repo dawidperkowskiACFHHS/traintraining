@@ -4,6 +4,7 @@ import { orrbiPortrait } from './orrbi';
 import { deckMapSvg } from './deck-map';
 import { deckRoomName } from './orbital-presentation';
 import { stationAssignmentActive } from './station-assignment';
+import { pouchCounters } from './field-pouch';
 import {
   stationWorkshop,
   isHidingPlace,
@@ -57,11 +58,12 @@ export function spacePauseMarkup(s: State, esc: Escape, icon: Icon, names: strin
         ]
       : []),
     ['toggle-notebook', 'Notebook', 'N'],
+    ['orbital-workshop', 'Bag', 'I'],
     ['academy', 'Training', 'F1'],
   ];
   const more = [
     ['cards', 'Card guide', 'C'],
-    ['field', 'Nearby objects & distractions', 'E'],
+    ['field', 'Distractions & nearby objects', ''],
     ['challenges', 'Short challenges', ''],
     ['tutorial', 'How to play', '?'],
     ['fullscreen', 'Fullscreen', ''],
@@ -72,7 +74,7 @@ export function spacePauseMarkup(s: State, esc: Escape, icon: Icon, names: strin
         ((s.settings.stationZoom ?? 4) === 2 ? 'Wide' : s.settings.stationZoom === 6 ? 'Close' : 'Normal'),
       '',
     ],
-    ['new-menu', 'Journey menu', ''],
+    ['new-menu', 'Main menu', ''],
   ];
   return `<section class="tool-drawer pocket-menu" role="dialog" aria-modal="true" aria-label="Field tools"><header><img src="${orrbiPortrait()}" width="32" height="36" alt=""/><h2>Take a breather</h2><button data-action="close" class="icon-button" aria-label="Close panel">${icon('close', 18)}</button></header><button class="pocket-continue" data-action="${preparing ? 'skip-headstart' : 'resume-investigation'}">${preparing ? 'Begin search' : 'Back to the deck'}<kbd>${preparing ? '' : 'Esc'}</kbd></button><nav class="pocket-menu-nav" aria-label="Field tools">${field.map(([a, l, k]) => item(a, l, k)).join('')}</nav><div class="pocket-menu-options">${item('save', 'Save match')}${item('settings', 'Settings')}</div><details class="pocket-more" data-disclosure="pocket-more"><summary>More options</summary><div>${more.map(([a, l, k]) => item(a, l, k)).join('')}</div></details><p class="pocket-score">${names.map((name, i) => `${esc(name)} <b>${s.totals[i]}</b>`).join(' · ')}<span>Turn ${(s.round % 3) + 1} / 3</span></p></section>`;
 }
@@ -105,7 +107,7 @@ export function spaceToolsMarkup(s: State, esc: Escape, icon: Icon) {
         ],
         ['team', 'team', 'Partner', 'Coordinate the search with your teammate'],
       ];
-  return `<div class="deck-tools pocket-loadout" role="group" aria-label="Field equipment">${tools.map(([action, glyph, label, detail], i) => `<button data-action="${action}" aria-label="${label}" ${hider && i === 0 && decoy ? 'disabled' : ''} aria-describedby="pocket-tip-${i}"><kbd>${i + 1}</kbd>${icon(glyph, 18)}<b>${label}</b>${!hider && i === 0 ? `<em>${s.investigation?.radio ?? 0} calls</em>` : ''}<span class="pocket-tip" id="pocket-tip-${i}" role="tooltip">${esc(detail)}</span></button>`).join('')}<button data-action="orbital-workshop" aria-label="Bypass kit" title="Alloy ${parts.alloy} · Wire ${parts.wire} · Use 1 of each at the Workshop [3]"><kbd>3</kbd>${icon('flag', 17)}<b>Bypass kit</b><em>${parts.kits}</em><span class="pocket-tip" role="tooltip">${parts.alloy} alloy · ${parts.wire} wire · Assemble at the Workshop</span></button></div>`;
+  return `<div class="deck-tools pocket-loadout" role="group" aria-label="Field equipment">${tools.map(([action, glyph, label, detail], i) => `<button data-action="${action}" aria-label="${label}" ${hider && i === 0 && decoy ? 'disabled' : ''} aria-describedby="pocket-tip-${i}"><kbd>${i + 1}</kbd>${icon(glyph, 18)}<b>${label === 'Clue scan' ? 'Scan' : label === 'Partner' ? 'Team' : label}</b>${!hider && i === 0 ? `<em>${s.investigation?.radio ?? 0} calls</em>` : ''}<span class="pocket-tip" id="pocket-tip-${i}" role="tooltip">${esc(detail)}</span></button>`).join('')}<button data-action="orbital-workshop" aria-label="Field pouch" aria-describedby="pocket-bag-tip" title="Bag · I or 3. Alloy ${parts.alloy} · Wire ${parts.wire} · Kits ${parts.kits}"><kbd>3</kbd>${icon('bag', 17)}<b>Bag</b>${pouchCounters(s)}<span class="pocket-tip" id="pocket-bag-tip" role="tooltip">${parts.alloy} alloy · ${parts.wire} wire · ${parts.kits} bypass kits · I / 3 opens Bag</span></button></div>`;
 }
 
 export function spaceEvidenceMarkup(s: State, esc: Escape, icon: Icon) {

@@ -1,7 +1,7 @@
 import type { Town } from './types';
 import { walkable } from './local';
-import { trainingTerminal, orbitalEnvelope } from './orbital-deck';
-import { DECK_ROOMS, deckRoomIndex } from './orbital-presentation';
+import { trainingTerminal, deckHullContains } from './orbital-deck';
+import { DECK_ROOMS, deckRoomIndex, deckFeatureBounds } from './orbital-presentation';
 
 // Original source pixels are retained: 32px art over a 16-unit movement cell.
 export const STATION_ART = {
@@ -40,7 +40,7 @@ export function stationPhotoCanvas(town: Town, station = 0, sector = 0) {
   c.fillRect(0, 0, canvas.width, canvas.height);
   for (let y = 0; y < town.height; y++)
     for (let x = 0; x < town.width; x++) {
-      if (!orbitalEnvelope(x, y)) continue;
+      if (!deckHullContains(town, x, y)) continue;
       c.fillStyle = town.tiles[y * town.width + x] === 7 ? '#536c7e' : '#253645';
       c.fillRect(x * S, y * S, S, S);
     }
@@ -60,6 +60,7 @@ export function stationDeckCanvas(
   searched: string[] = [],
   includeFixtures = true,
   sector = 0,
+  lighting = true,
 ) {
   loadedKit = { art, atlas };
   searched = [
@@ -111,7 +112,7 @@ export function stationDeckCanvas(
   // Space exists only outside the pressure hull; all rooms share one interior floor.
   for (let y = 0; y < t.height; y++)
     for (let x = 0; x < t.width; x++) {
-      if (!orbitalEnvelope(x, y) || solid(x, y)) continue;
+      if (!deckHullContains(t, x, y) || solid(x, y)) continue;
       const room = DECK_ROOMS[deckRoomIndex(t, { x: x + 0.5, y: y + 0.5 })];
       // Broad quiet plates: hardware and characters carry the fine detail.
       r(x * S, y * S, S, S, room?.floor ?? '#343e4a');
@@ -148,7 +149,7 @@ export function stationDeckCanvas(
   // One material, one continuous edge profile. Exterior hull is heavier than partitions.
   for (let y = 0; y < t.height; y++)
     for (let x = 0; x < t.width; x++) {
-      if (!orbitalEnvelope(x, y) || !solid(x, y)) continue;
+      if (!deckHullContains(t, x, y) || !solid(x, y)) continue;
       const px = x * S,
         py = y * S;
       const outer = [
@@ -156,7 +157,7 @@ export function stationDeckCanvas(
         [1, 0],
         [0, 1],
         [-1, 0],
-      ].some(([dx, dy]) => !orbitalEnvelope(x + dx, y + dy));
+      ].some(([dx, dy]) => !deckHullContains(t, x + dx, y + dy));
       r(px, py, S, S, outer ? '#586b7b' : '#455463');
       r(px, py + 1, S, 4, '#8497a3');
       r(px, py + 6, S, 19, '#3c4b5b');
@@ -176,8 +177,8 @@ export function stationDeckCanvas(
         [-1, 0],
       ];
       for (const [dx, dy] of edges) {
-        if (solid(x + dx, y + dy) && orbitalEnvelope(x + dx, y + dy)) continue;
-        const exterior = !orbitalEnvelope(x + dx, y + dy);
+        if (solid(x + dx, y + dy) && deckHullContains(t, x + dx, y + dy)) continue;
+        const exterior = !deckHullContains(t, x + dx, y + dy);
         const tone = exterior ? '#7a929f' : '#1c2d3c';
         if (dx) {
           r(px + (dx < 0 ? 0 : 28), py, 2, S, tone);
@@ -200,7 +201,7 @@ export function stationDeckCanvas(
   // Recessed wall lamps, cable trunks and vents carry the station's service infrastructure.
   for (let y = 5; y < t.height - 5; y++)
     for (let x = 10; x < t.width - 9; x++) {
-      if (!orbitalEnvelope(x, y) || !solid(x, y)) continue;
+      if (!deckHullContains(t, x, y) || !solid(x, y)) continue;
       if (walkable(t, x, y + 1)) {
         r(x * S + 3, y * S + 20, 26, 2, '#233e52');
         if (x % 5 === 0) {
@@ -225,13 +226,13 @@ export function stationDeckCanvas(
       r(x * S + 8, 3 * S + 9, 1, 11, '#42677e');
     }
   // A closed docking collar attaches to the exterior hull below the boarding lounge.
-  r((center - 2.5) * S, (hullBottom + 0.6) * S, 5 * S, 1.6 * S, '#294153');
-  r((center - 2.5) * S + 4, (hullBottom + 0.6) * S + 3, 5 * S - 8, 5, '#869dac');
-  for (let k = 0; k < 6; k++) {
-    r((center - 2.5) * S + 8 + k * 24, (hullBottom + 0.6) * S + 10, 12, 30, '#405d72');
-    r((center - 2.5) * S + 10 + k * 24, (hullBottom + 0.6) * S + 11, 2, 27, '#7992a4');
+  r((center - 0.625) * S, (hullBottom + 0.6) * S, 1.25 * S, 1.6 * S, '#294153');
+  r((center - 0.625) * S + 3, (hullBottom + 0.6) * S + 3, 1.25 * S - 6, 5, '#869dac');
+  for (let k = 0; k < 2; k++) {
+    r((center - 0.625) * S + 6 + k * 16, (hullBottom + 0.6) * S + 10, 10, 30, '#405d72');
+    r((center - 0.625) * S + 8 + k * 16, (hullBottom + 0.6) * S + 11, 2, 27, '#7992a4');
   }
-  r((center - 2.5) * S + 4, (hullBottom + 2) * S, 5 * S - 8, 4, '#a5905d');
+  r((center - 0.625) * S + 3, (hullBottom + 2) * S, 1.25 * S - 6, 4, '#a5905d');
   if (includeFixtures)
     for (const p of t.props)
       if (p.kind.startsWith('station-')) drawStationFixture(c, p, art, station, searched);
@@ -254,7 +255,7 @@ export function stationDeckCanvas(
     c.fillStyle = light;
     c.fillRect((b.x + 1) * S, (b.y + 1) * S, (b.w - 1) * S, (b.h - 1) * S);
     text(room.name.toUpperCase(), (b.x + b.w / 2) * S, (b.y + 2.2) * S, room.accent);
-    if (b.lightsOff) r((b.x + 1) * S, (b.y + 1) * S, (b.w - 2) * S, (b.h - 2) * S, '#07111c88');
+    if (lighting && b.lightsOff) r((b.x + 1) * S, (b.y + 1) * S, (b.w - 1) * S, (b.h - 1) * S, '#07111c88');
   });
   // A quiet route stripe and a marked boarding pad connect the two real destinations.
   for (let y = 7; y < t.platform.y; y++)
@@ -288,6 +289,17 @@ export function stationDeckCanvas(
     }
   text('OBSERVATION', center * S, (t.scenic.y - 1.2) * S, '#afc5d3');
   text('DECK ' + String(station + 1).padStart(2, '0'), center * S, (t.bridge.y - 0.5) * S, '#b9bac0', 9);
+  for (const f of t.features ?? []) {
+    if (!f.id.startsWith('space-training-')) continue;
+    const b = deckFeatureBounds(t, f);
+    const label =
+      f.id === 'space-training-suite'
+        ? 'LEARN ORRBIT'
+        : f.id === 'space-training-library'
+          ? 'LIBRARY · A-104'
+          : 'ICCM · PRACTICE';
+    text(label, (b.x + b.w / 2) * S, b.y * S - 7, '#e6ca83', 7);
+  }
   if (includeFixtures)
     for (const door of t.doors ?? []) {
       const length = door.length * S;

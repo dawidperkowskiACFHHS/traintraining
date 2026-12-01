@@ -4,23 +4,36 @@ import { prepareSpaceTraining } from '../../src/space-training';
 
 test('training options preserve the new role, track and keyboard position', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.title-screen [data-action=academy]').click();
-  const hider = page.locator('[data-academy=role][data-value=hider]');
-  await hider.focus();
-  await page.keyboard.press('Enter');
-  await expect(hider).toBeFocused();
-  await expect(hider).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.ac-game-title')).toBeVisible();
+  await expect(page.locator('.shared-game-menu select, .shared-game-menu details')).toHaveCount(0);
+  await expect(page.locator('.shared-game-menu [name=academy-role]')).toHaveCount(0);
   await page.locator('[data-academy=title-options]').click();
   await expect(page.getByRole('heading', { name: 'Training options' })).toBeFocused();
-  const track = page.getByRole('combobox', { name: 'Learning track', exact: true });
-  await track.selectOption('hsprs');
+  const hider = page.getByRole('radio', { name: 'Hider', exact: false });
+  await hider.check();
+  await expect(hider).toBeFocused();
+  await expect(hider).toBeChecked();
+  const track = page.getByRole('radio', { name: 'Home Study & PRS', exact: true });
+  await track.check();
   await expect(track).toBeFocused();
+  await expect(track).toBeChecked();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('radio', { name: 'Sponsorship & Vetting', exact: true })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Sponsorship & Vetting', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(track).toBeChecked();
+  await expect(track).toBeFocused();
+  await expect(page.locator('.shared-game-menu select, .shared-game-menu details')).toHaveCount(0);
+  await expect(page.locator('[data-academy=challenges]')).toBeVisible();
   await expect(page.locator('.ac-training-note')).toContainText('Policy-owner review pending');
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-academy=title-options]')).toBeFocused();
-  await expect(hider).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-academy=title-options]').click();
+  await expect(hider).toBeChecked();
+  await expect(track).toBeChecked();
+  await page.keyboard.press('Escape');
   await page.locator('[data-academy=story]').click();
-  await expect(page.locator('body')).toHaveClass(/space-ready/);
+  await expect(page.locator('body')).toHaveClass(/space-ready/, { timeout: 15000 });
   await expect(page.locator('body')).toHaveAttribute('data-role', 'hider');
   await expect
     .poll(() =>
@@ -56,7 +69,7 @@ for (const viewport of [
       { raw: serialize(s), settings: s.settings },
     );
     await page.goto('/');
-    await page.locator('.title-screen [data-action=academy]').click();
+    await expect(page.locator('.ac-game-title')).toBeVisible();
     for (const view of ['saved', 'options', 'fresh']) {
       if (view === 'options') await page.locator('[data-academy=title-options]').click();
       if (view === 'fresh') {
@@ -68,12 +81,21 @@ for (const viewport of [
         for (const el of [root, ...root.querySelectorAll<HTMLElement>('button, select, p, h1, h2, dt, dd')]) {
           const r = el.getBoundingClientRect();
           if (!r.width || !r.height) continue;
-          if (r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight)
+          if ((el === root && (r.top < 0 || r.bottom > innerHeight)) || r.left < 0 || r.right > innerWidth)
             failures.push(`${el.tagName}: ${el.textContent?.trim()}`);
-          if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+          if (el.scrollWidth > el.clientWidth + 1 || (el !== root && el.scrollHeight > el.clientHeight + 1))
             failures.push(`Overflow: ${el.tagName} ${el.textContent?.trim()}`);
         }
         return failures;
+      });
+      for (const control of await page
+        .locator('.ac-game-menu button:visible, .ac-game-menu input:visible')
+        .all()) {
+        await control.scrollIntoViewIfNeeded();
+        await expect(control).toBeInViewport();
+      }
+      await page.locator('.ac-game-menu').evaluate((el) => {
+        el.scrollTop = 0;
       });
       await page.mouse.move(viewport.width - 4, 4);
       await expect

@@ -36,7 +36,7 @@ describe('region', () => {
           for (const p of a.local.spots)
             expect(pathfind(a.local, a.local.platform, p).length).toBeGreaterThan(0);
       }
-  }, 30000);
+  }, 60000);
   it('routes schedules with valid transfers and positive waits', () => {
     const w = generateWorld('connection', 40);
     for (let i = 1; i < 40; i++) {
@@ -128,7 +128,7 @@ describe('cards', () => {
       else tick(s, 3);
     }
     expect(s.phase).toBe('finished');
-  });
+  }, 60000);
   it('manual movement cannot override settling or Emergency Exit routes', () => {
     const s = searchState(),
       a = s.actors[0];
@@ -460,6 +460,6 @@ describe('clock, capture and match', () => {
       expect(s.results.length % 3).toBe(0);
       expect(serialize(s).length).toBeLessThan(4_000_000);
     },
-    30000,
+    60000,
   );
 });

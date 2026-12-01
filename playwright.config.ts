@@ -6,7 +6,12 @@ export default defineConfig({
     baseURL: process.env.GAME_TEST_URL ?? process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:5187',
     viewport: { width: 1440, height: 1000 },
     channel: 'msedge',
-    launchOptions: { args: ['--disable-gpu-sandbox'] },
+    launchOptions: {
+      ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH
+        ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
+        : {}),
+      args: ['--disable-gpu-sandbox'],
+    },
   },
   reporter: 'list',
   workers: 1,

@@ -190,11 +190,7 @@ body.space-mode #objective .accent-button {
   font-size: calc(12px * var(--text-scale));
   padding: 5px 8px;
 }
-body.space-mode #space-minimap {
-  top: 66px;
-  right: 14px;
-  bottom: auto;
-}
+
 .pocket-minimap {
   display: grid;
   gap: 4px;
@@ -253,12 +249,10 @@ body.space-mode #space-dock:has(#objective:not(:empty)) #space-evidence {
 body.space-mode #space-dock #objective {
   position: static;
   margin: 0;
-  max-width: min(340px, 55vw);
+  max-width: 100%;
   transform: none;
 }
-body.space-mode #player-condition {
-  bottom: calc(var(--objective-height, 0px) + 76px);
-}
+
 body.space-mode #space-dock #objective .goal-note {
   line-height: 1.4;
   font-size: calc(13px * var(--text-scale));
@@ -428,18 +422,7 @@ body.space-mode #movement-tools button {
     12px Cartridge,
     sans-serif;
 }
-body.space-mode #player-condition {
-  bottom: 107px;
-  width: 160px;
-  padding: 6px 9px;
-  font-size: 11px;
-}
-body.space-mode .hud-effects {
-  top: 76px;
-  left: 14px;
-  right: auto;
-  max-width: 220px;
-}
+
 body.space-mode .hud-effects .effect {
   padding: 6px 8px;
   font-size: 12px;
@@ -857,10 +840,7 @@ body.space-mode :focus-visible {
   body.space-mode .pocket-loadout b {
     font-size: 12px;
   }
-  body.space-mode #space-minimap {
-    right: 72px;
-    bottom: 10px;
-  }
+
   .pocket-deck-button span {
     display: none;
   }
@@ -980,11 +960,6 @@ body.space-mode .atlas-services > div {
   }
 }
 @media (max-width: 700px) {
-  body.space-mode #space-minimap {
-    right: 9px;
-    top: 60px;
-    bottom: auto;
-  }
   .pocket-minimap {
     width: 112px;
   }
@@ -1026,4 +1001,243 @@ body.space-mode.capture-active #space-dock,
 .training-open #space-dock {
   visibility: hidden;
   pointer-events: none;
+}
+
+/* Location owns the left rail; conditions own the right, as in ordinary play. */
+body.space-mode #space-minimap {
+  position: fixed;
+  top: calc(var(--location-bottom, 80px) + 12px);
+  left: 14px;
+  right: auto;
+  bottom: auto;
+}
+body.space-mode .hud-effects {
+  top: calc(var(--hud-header-bottom, 60px) + 12px);
+  right: 14px;
+  left: auto;
+  width: min(230px, 29vw);
+  max-width: none;
+}
+body.space-mode .journey-clock {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: flex-end;
+}
+body.space-mode #time-tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+body.space-mode #space-dock {
+  display: flex !important;
+  max-width: min(460px, calc(50vw - 170px));
+}
+body.space-mode #space-dock #player-condition {
+  position: static;
+  inset: auto;
+  width: min(220px, 100%);
+  max-width: 100%;
+  padding: 8px 10px;
+  font-size: calc(12px * var(--text-scale));
+  background: var(--pocket-paper) !important;
+  color: var(--pocket-ink) !important;
+}
+body.space-mode #space-dock #objective {
+  max-width: 100%;
+}
+body.space-mode .pocket-loadout {
+  max-width: 100%;
+}
+body.space-mode .pocket-loadout button {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-content: center;
+  flex: 1 1 0;
+  gap: 4px;
+}
+body.space-mode .pocket-loadout button > kbd {
+  display: none;
+}
+body.space-mode .pocket-loadout button > svg {
+  grid-column: 1;
+  grid-row: 1;
+}
+body.space-mode .pocket-loadout button > b {
+  grid-column: 2;
+  grid-row: 1;
+}
+body.space-mode .pocket-loadout button > em {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+body.space-mode .pocket-loadout b {
+  min-width: 0;
+  white-space: normal;
+}
+body.space-mode #space-dock #player-condition label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 8px;
+}
+body.space-mode #space-dock #player-condition label > span {
+  grid-column: 1;
+  grid-row: 1;
+  font:
+    600 calc(12px * var(--text-scale)) / 1.3 Atkinson,
+    sans-serif;
+}
+body.space-mode #space-dock #player-condition label > strong {
+  grid-column: 2;
+  grid-row: 1;
+  font:
+    600 calc(12px * var(--text-scale)) / 1.3 Atkinson,
+    sans-serif;
+}
+body.space-mode #space-dock #player-condition label > meter {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+}
+body.space-mode .pocket-loadout .pocket-tip {
+  max-width: min(250px, 44vw);
+}
+
+/* Brief feedback has one clear lane between the two HUD rails. */
+body.space-mode #toast .toast {
+  position: fixed;
+  top: calc(var(--hud-header-bottom, 80px) + 12px);
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(360px, calc(100vw - 36px));
+}
+
+/* One action at the object; nearby targets cycle directly without a menu. */
+body.space-mode .station-action {
+  display: grid;
+  width: min(300px, calc(100vw - 24px));
+  overflow: hidden;
+  border: 1px solid #d7b66b;
+  border-radius: 4px;
+  background: #24283d;
+  color: #f1edcf;
+  box-shadow: 0 4px 0 #0c182933;
+}
+body.space-mode .station-use {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 55px;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+}
+body.space-mode .station-use > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+body.space-mode .station-use strong {
+  font:
+    700 calc(15px * var(--text-scale)) / 1.25 Atkinson,
+    sans-serif;
+}
+body.space-mode .station-use small {
+  font:
+    400 calc(12px * var(--text-scale)) / 1.3 Atkinson,
+    sans-serif;
+  color: #c2c8c6;
+}
+body.space-mode .station-action kbd {
+  padding: 2px 5px;
+  border: 1px solid #8d968f;
+  border-radius: 2px;
+  font:
+    700 12px/1.4 Atkinson,
+    sans-serif;
+}
+body.space-mode .station-next-target {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  min-height: 32px;
+  background: #1b2334;
+  border: 0;
+  border-top: 1px solid #596072;
+  color: #c7cfcb;
+  font:
+    400 calc(12px * var(--text-scale)) / 1.3 Atkinson,
+    sans-serif;
+}
+body.space-mode .station-next-target > span {
+  margin-left: auto;
+  color: #a9b5ac;
+}
+body.space-mode .station-action button:is(:hover, :focus-visible) {
+  background: #3a4053;
+}
+body.space-mode .station-action button:focus-visible {
+  outline: 2px solid #f4dfa1;
+  outline-offset: -3px;
+}
+body.space-mode .station-searching {
+  padding: 5px 12px;
+  color: #a7dbcf;
+  font:
+    400 calc(12px * var(--text-scale)) / 1.3 Atkinson,
+    sans-serif;
+}
+body.space-mode .pouch-counts {
+  display: flex;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-content: space-between;
+  gap: 2px;
+}
+body.space-mode .pouch-counts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font:
+    600 12px/1.3 Atkinson,
+    sans-serif;
+}
+body.space-mode .pouch-counts img {
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+body.space-mode .pouch-counts em {
+  font: inherit;
+  color: inherit;
+}
+body.space-mode #pouch-receipt:not([hidden]) {
+  padding: 7px 10px;
+  border-left: 3px solid #d7b66b;
+  background: #24283df2;
+  color: #f1edcf;
+  font:
+    600 calc(13px * var(--text-scale)) / 1.35 Atkinson,
+    sans-serif;
+}
+body.space-mode .pocket-loadout .pouch-received {
+  animation: pouch-stow 650ms ease-out;
+}
+body.space-mode .pocket-menu-nav > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+@keyframes pouch-stow {
+  30% {
+    background: #4a493b;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.space-mode .pocket-loadout .pouch-received {
+    animation: none;
+  }
+}
+body.space-mode.reduced-motion .pocket-loadout .pouch-received {
+  animation: none;
 }

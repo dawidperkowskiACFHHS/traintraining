@@ -3,22 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-    <meta name="theme-color" content="#0b1c2b" />
-    <meta name="application-name" content="Last Stop" />
+    <meta name="theme-color" content="#181820" />
+    <meta name="application-name" content="Horizon Discovery" />
     <meta
       name="description"
-      content="Every stop has a secret. A single-player travel hide-and-seek adventure."
+      content="Horizon Discovery: space training in ORRbit Academy and railway hide-and-seek in Last Stop."
     />
-    <meta name="apple-mobile-web-app-title" content="Last Stop" />
+    <meta name="apple-mobile-web-app-title" content="Horizon Discovery" />
     <link rel="icon" href="/brand/last-stop.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png" />
-    <link rel="icon" type="image/svg+xml" href="/brand/last-stop-small.svg" />
+    <link rel="icon" type="image/svg+xml" href="/brand/shared-small.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/icon-180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>Last Stop</title>
+    <link rel="preload" as="image" href="/art/shared-menu.png" />
+    <link rel="preload" as="font" type="font/ttf" href="/fonts/PixelifySans.ttf" crossorigin />
+    <link rel="preload" as="font" type="font/ttf" href="/fonts/AtkinsonHyperlegibleNext.ttf" crossorigin />
+    <title>Horizon Discovery</title>
     <style>
+      @font-face {
+        font-family: BootPixel;
+        src: url('/fonts/PixelifySans.ttf') format('truetype');
+        font-display: swap;
+      }
       html {
-        background: #0b1c2b;
+        background: #181820;
       }
       .boot-screen {
         position: fixed;
@@ -26,24 +34,44 @@
         display: grid;
         place-content: center;
         justify-items: center;
-        gap: 16px;
-        color: #eff5f5;
+        gap: 22px;
+        padding: 24px;
+        background: #181820;
+        color: #f8f8f8;
+        text-align: center;
         font:
-          16px/1.4 'Segoe UI',
-          sans-serif;
+          18px/1.4 BootPixel,
+          monospace;
       }
       .boot-screen p {
         margin: 0;
+      }
+      .boot-screen img {
+        image-rendering: pixelated;
+      }
+      .boot-title {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .boot-screen .boot-status {
+        color: #b0b0b8;
+        font-size: 15px;
       }
     </style>
   </head>
   <body>
     <div id="app">
       <div class="boot-screen" role="status">
-        <img src="/brand/last-stop-mark.svg" width="96" height="96" alt="" />
-        <p>Loading Last Stop…</p>
+        <img src="/brand/shared-mark.svg" width="192" height="192" alt="" />
+        <p class="boot-title">Horizon Discovery</p>
+        <p class="boot-status">Loading menu…</p>
+        <noscript>Enable JavaScript to play Horizon Discovery.</noscript>
       </div>
     </div>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/bootstrap.ts"></script>
   </body>
 </html>

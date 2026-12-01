@@ -55,10 +55,21 @@ test('orbital questions show their full wording, map effect and optional advance
   await expect(page.locator('.visible-question:visible')).toHaveCount(3);
   await expect(page.locator('.field-lead-options')).not.toHaveAttribute('open');
   await page.getByText('Browse all question types', { exact: true }).click();
-  await expect(page.locator('.visible-question:visible')).toHaveCount(22);
+  const questions = new Set<string>();
+  for (const category of ['Matching', 'Measuring', 'Radar', 'Thermometer', 'Tentacles', 'Photo']) {
+    await page
+      .locator(`.all-radio-questions [data-action=question-family][data-value="${category}"]`)
+      .click();
+    for (const id of await page
+      .locator('.family-questions [data-action=inspect-question]')
+      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-value')!)))
+      questions.add(id);
+  }
+  expect(questions.size).toBe(22);
   const words = await page.locator('.visible-question').allTextContents();
   expect(words.join(' ')).not.toMatch(/district|coastline|Lake Lumen|Mount Button|Oldwood|\bkm\b|roof/i);
-  await page.locator('[data-action=inspect-question][data-value=radar-12]').click();
+  await page.locator('.all-radio-questions [data-action=question-family][data-value=Radar]').click();
+  await page.locator('.family-questions [data-action=inspect-question][data-value=radar-12]').click();
   await expect(page.locator('.selected-radio-question')).toContainText('12 navigation units');
   await expect(page.locator('.question-effect')).toContainText('inside or outside a circle');
   await page.getByText('Browse all question types', { exact: true }).click();
@@ -86,9 +97,11 @@ test('new-session role choices leave the saved assignment role intact', async ({
     serialize(session()),
   );
   await page.goto('/');
-  await page.locator('.title-screen [data-action=academy]').click();
+  await expect(page.locator('.ac-game-title')).toBeVisible();
   await expect(page.locator('.ac-saved-assignment')).toContainText('Saved Seeker');
-  await page.locator('[data-academy=role][data-value=hider]').click();
+  await page.locator('[data-academy=title-options]').click();
+  await page.getByRole('radio', { name: 'Hider', exact: false }).check();
+  await page.keyboard.press('Escape');
   await expect(page.locator('.ac-saved-assignment')).toContainText('Saved Seeker');
   await page.screenshot({ path: 'artifacts/academy-quality/title.png' });
   await page.locator('[data-academy=resume]').click();

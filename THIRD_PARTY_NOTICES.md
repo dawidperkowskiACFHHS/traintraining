@@ -43,7 +43,16 @@ The wall, crate, furnishing, shelving and plant sprites use CC-BY-SA 3.0. Platin
 
 The folder includes full license texts, `ATTRIBUTION.html`, the source revision and per-file source paths in `sources.json`. The in-game Credits links to this attribution page, and the complete kit is cached for offline play.
 
+## Academy environment expansion and planetary landmarks
+
+Academy reuses the pinned Space Station 14 environment revision identified above. Additional office/shuttle chairs retain the tgstation family notices, filing/tall cabinets credit EmoGarbage404, and the server family retains the CEV-Eris notices. Each selected state is CC-BY-SA 3.0; the complete original family metadata, PNGs, SHA-256 hashes and paths are in `public/art/space/station-kit/sources.json`. Runtime adaptations use a shared steel/wood/plant palette, individual 32px frames and shell-width seating. Adapted environment artwork remains CC-BY-SA 3.0. This does not relicense the ORRBI or Pip character artwork.
+
+The Verdant, Glacier and lunar PNG exports derive from **PixelPlanets**, Copyright (c) 2020 Deep-Fold, MIT: https://github.com/Deep-Fold/PixelPlanets at revision `8ec6ee305527946ae415f4e7875587c974add273`. `public/art/space/planets/LICENSE.txt` preserves the full license; `sources.json` records original shader paths and hashes, and `exports.json` records deterministic settings and output hashes. `scripts/export-academy-planets.mjs` mechanically adapts the selected canvas shaders to GLSL ES 3 for development export. Original selected shader sources ship alongside the offline PNGs. No planet generator or external asset request runs during gameplay.
 
 ## Supplied ORRBI character artwork
 
 The ORRBI character atlas and portrait in public/art/space/orrbi were supplied by the project owner in ORRBI-animation-pack.zip. The game reuses those original files and derives smaller animation frames and six shell-color variants at runtime. The character artwork is excluded from the root code license; no third-party redistribution license is asserted for it.
+
+## ACF wordmark scenery adaptation
+
+The Administration for Children and Families wordmark in `public/brand/acf-source.svg` is a public-domain U.S. federal government work by HHS/ACF, sourced through the Wikimedia Commons file record linked in `public/brand/ART-SOURCES.md`. The title scenery uses a small white pixel adaptation. The original vector, source links and transformation details are retained with the asset.

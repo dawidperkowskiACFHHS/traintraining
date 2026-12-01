@@ -19,7 +19,8 @@ test('playable introduction teaches both roles with real travel, cover, cards, c
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Learn to play', exact: true }).click();
+  await page.locator('[data-academy=classic-learn]').click();
+  await expect(page.locator('body')).toHaveClass(/town-ready/, { timeout: 15000 });
   await expect(page.getByRole('complementary', { name: 'Live notebook' })).toBeHidden();
   await page.keyboard.down('KeyD');
   await page.waitForTimeout(850);
@@ -116,7 +117,7 @@ test('clues preserve origin and journey anchors; corrupted primary saves recover
     }
   });
   await page.reload();
-  await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
+  await page.locator('[data-academy=classic-resume]').click();
   await expect(page.locator('.toast')).toContainText('Recovered the previous backup');
   expect((await save(page)).world.seed).toBe(s.world.seed);
 });

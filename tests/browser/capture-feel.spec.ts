@@ -33,7 +33,7 @@ test('tagging shows the contact, caught reaction and skippable celebration befor
     () => JSON.parse(localStorage.getItem('last-stop-match-v1')!).results.length,
   );
   await page.reload();
-  await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
+  await page.locator('[data-academy=classic-resume]').click();
   await expect(page.locator('.capture-banner')).toHaveCount(0);
   await page.locator('.modal [data-action=save]').click();
   expect(

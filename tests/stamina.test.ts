@@ -7,6 +7,7 @@ const game = () => {
   const s = newGame('crew-stamina', 20, 'hider');
   prepareSpaceTraining(s, 'free', 'hider', 0);
   startRound(s);
+  Object.assign(s.actors[0], s.world.stations[0].local.bridge);
   s.actors.forEach((a) => (a.nextThink = 1e9));
   return s;
 };

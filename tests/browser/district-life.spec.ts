@@ -128,7 +128,7 @@ test('teammate suggests, player approves, and automatic questioning is an explic
   await expect(automatic).not.toBeChecked();
   await automatic.check();
   await page.reload();
-  await page.getByRole('button', { name: 'Resume saved match' }).click();
+  await page.locator('[data-academy=classic-resume]').click();
   await menuAction(page, 'settings');
   await page.locator('[data-action=settings-tab][data-value=controls]').click();
   await expect(

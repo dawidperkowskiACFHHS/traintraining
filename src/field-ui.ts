@@ -18,6 +18,9 @@ import { lineOfSight, walkable } from './local';
 type Escape = (value: unknown) => string;
 
 export function fieldAction(s: State, f: TownFeature) {
+  if (f.id === 'space-training-suite') return 'Learn about ORRbit';
+  if (f.id === 'space-training-library') return 'Read practice brief';
+  if (f.id === 'space-training-iccm') return 'Practice ICCM';
   const a = s.actors[0],
     t = s.world.stations[a.station].local;
   const b = f.building === undefined ? null : t.buildings[f.building];
@@ -35,7 +38,13 @@ export function fieldAction(s: State, f: TownFeature) {
           : 'Start cycle';
   if (f.id.startsWith('space-hatch') && !f.open) return 'Bypass';
   if (isHidingPlace(f.kind))
-    return s.hider === 0 ? (a.hidingPlace === f.id ? 'Leave' : 'Hide in') : 'Inspect';
+    return s.hider === 0
+      ? a.hidingPlace === f.id
+        ? 'Leave'
+        : 'Hide in'
+      : s.training && a.inspection?.feature === f.id
+        ? 'Cancel search'
+        : 'Inspect';
   if (f.kind === 'lights') return b?.lightsOff ? 'Switch on' : 'Switch off';
   if (f.kind === 'blinds') return b?.blindsClosed ? 'Open' : 'Close';
   if (f.kind === 'crowd') return 'Blend into';

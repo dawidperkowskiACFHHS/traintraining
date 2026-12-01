@@ -5,11 +5,11 @@ import { inTransit } from './transit';
 import { journeyProgress } from './service-conditions';
 import { orbitalDeck, ORBITAL_DECK_VERSION } from './orbital-deck';
 import { resetInvestigation } from './investigation';
-import { orrbiStill, orrbiReady } from './orrbi';
+import { orrbiReady } from './orrbi';
+import { drawShuttleJourney } from './shuttle-art';
+import { shuttleManifest, shuttleStage } from './shuttle';
 import { walkable, insideBuilding } from './local';
 import { buildOrbitalServices } from './orbital-services';
-let cabinCrew: HTMLCanvasElement[] = [];
-let cabinAccessory = -1;
 export const SPACE_SAVE_KEY = 'last-stop-space-training-v1';
 export function prepareSpaceTraining(
   s: State,
@@ -25,7 +25,7 @@ export function prepareSpaceTraining(
     station.name = `${c.station}${i >= 10 ? ' Annex' : ''}`;
     station.zone = i < 10 ? 'CORE RING' : 'OUTER RING';
     station.landmark = `${c.station} communications array`;
-    station.local = orbitalDeck(i);
+    station.local = orbitalDeck(i, s.world.seed);
   });
   const spawn = s.world.stations[s.start].local.platform;
   s.actors.forEach((actor, id) => {
@@ -57,7 +57,7 @@ export function upgradeOrbitalDecks(s: State) {
   const previousDecks = s.world.stations.map((station) => station.local);
   s.world.stations.forEach((st) => {
     const previous = st.local;
-    st.local = orbitalDeck(st.id);
+    st.local = orbitalDeck(st.id, s.world.seed);
     for (const f of st.local.features ?? []) {
       const old = previous.features?.find((item) => item.id === f.id);
       if (old?.open) {
@@ -177,95 +177,33 @@ export function renderSpaceJourney(s: State) {
   view.hidden = !active;
   document.body.classList.toggle('on-vehicle', active);
   if (!active || !leg) return;
-  if ((!cabinCrew.length || cabinAccessory !== (s.settings.orrbiAccessory ?? 0)) && orrbiReady()) {
-    cabinCrew = [0, 1, 2].map((id) => orrbiStill(id));
-    cabinAccessory = s.settings.orrbiAccessory ?? 0;
-  }
+  if (!orrbiReady()) return;
   const canvas = document.getElementById('journey-canvas') as HTMLCanvasElement;
   if (canvas.width !== 640) canvas.width = 640;
   if (canvas.height !== 360) canvas.height = 360;
-  const c = canvas.getContext('2d')!;
-  c.reset();
-  c.imageSmoothingEnabled = false;
-  const r = (x: number, y: number, w: number, h: number, color: string) => {
-    c.fillStyle = color;
-    c.fillRect(Math.round(x), Math.round(y), w, h);
-  };
-  r(0, 0, 640, 360, '#080c14');
-  r(0, 30, 640, 158, '#030712');
-  const shift = s.settings.reducedMotion ? 0 : s.time * 18;
-  for (let i = 0; i < 80; i++)
-    r(
-      (((i * 79 - shift) % 650) + 650) % 650,
-      40 + ((i * 43) % 138),
-      i % 7 === 0 ? 3 : 1,
-      1,
-      i % 7 === 0 ? '#768d9f' : '#263b52',
-    );
-  const progress = journeyProgress(leg, s.time);
-  r(430 - progress * 100, 75, 68, 68, '#162c44');
-  r(437 - progress * 100, 80, 50, 50, '#28445b');
-  r(442 - progress * 100, 84, 18, 13, '#36516a');
-  r(0, 0, 640, 28, '#202f40');
-  r(0, 24, 640, 7, '#40546b');
-  r(0, 188, 640, 172, '#182535');
-  for (const x of [0, 156, 312, 468, 624]) {
-    r(x, 28, 14, 160, '#405267');
-    r(x + 3, 34, 5, 151, '#192736');
-  }
-  r(0, 184, 640, 6, '#ad8519');
-  const party = s.actors.filter(
-    (a) =>
-      a.id === 0 ||
-      (a.id !== s.hider &&
-        s.hider !== 0 &&
-        a.journey.some((l) => l.from === leg.from && l.to === leg.to && l.depart === leg.depart)),
+  drawShuttleJourney(canvas.getContext('2d')!, s);
+  const stage = shuttleStage(s),
+    party = shuttleManifest(s),
+    progress = journeyProgress(leg, s.time);
+  const boarding = stage === 'boarding',
+    arriving = stage === 'arriving';
+  view.dataset.stage = stage;
+  view.dataset.passengers = party.map((a) => a.id).join(',');
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute(
+    'aria-label',
+    'Shuttle cabin: ' +
+      party.map((a) => (a.id === 0 ? 'You' : a.id === 1 ? 'Mira' : 'Kit')).join(' and ') +
+      (boarding
+        ? ' boarding and walking to seats'
+        : arriving
+          ? ' returning to the airlock'
+          : ' seated with safety restraints'),
   );
-  const boarding = s.time - leg.depart < 1.2;
-  const arriving = leg.arrive - s.time < 1.2;
-  view.dataset.stage = boarding ? 'boarding' : arriving ? 'arriving' : 'riding';
-  for (const x of [84, 222, 360]) {
-    r(x, 238, 40, 36, '#2b3f50');
-    r(x + 2, 240, 36, 18, '#627d8e');
-    r(x + 3, 242, 34, 14, '#405d70');
-    r(x + 1, 270, 38, 7, '#152736');
-    r(x + 4, 277, 3, 13, '#0a111c');
-    r(x + 33, 277, 3, 13, '#0a111c');
-  }
-  r(488, 226, 126, 122, '#617c8c');
-  r(494, 232, 114, 110, '#122b3d');
-  const open = s.settings.reducedMotion
-    ? 0
-    : boarding
-      ? 1 - (s.time - leg.depart) / 1.2
-      : arriving
-        ? 1 - (leg.arrive - s.time) / 1.2
-        : 0;
-  r(496, 234, 54 * (1 - open), 106, '#344f64');
-  r(552 + 54 * open, 234, 54 * (1 - open), 106, '#344f64');
-  r(543, 244, 2, 18, '#dfc58b');
-  r(560, 244, 2, 18, '#dfc58b');
-  party.forEach((a, i) => {
-    const x = 88 + i * 138;
-    c.fillStyle = '#050b1477';
-    c.beginPath();
-    c.ellipse(x + 16, 276, 13, 2.5, 0, 0, Math.PI * 2);
-    c.fill();
-    const slide = !s.settings.reducedMotion && boarding ? (1 - (s.time - leg.depart) / 1.2) * 20 : 0;
-    if (cabinCrew[a.id]) c.drawImage(cabinCrew[a.id], x + slide, 237, 32, 36);
-    c.font = 'bold 11px Atkinson, sans-serif';
-    c.textAlign = 'center';
-    c.fillStyle = '#e6eceb';
-    c.fillText(a.id === 0 ? 'YOU' : a.id === 1 ? 'MIRA' : 'KIT', x + 16, 306);
-  });
-  c.font = 'bold 11px monospace';
-  c.fillStyle = '#e4b42b';
-  c.textAlign = 'left';
-  c.fillText('ORBITAL SHUTTLE / CABIN 03', 20, 17);
   const caption = document.getElementById('journey-caption')!;
-  if (!caption.querySelector('.shuttle-caption')) {
+  if (!caption.querySelector('.shuttle-route')) {
     delete caption.dataset.route;
-    caption.innerHTML = `<span class="shuttle-caption">SHUTTLE IN TRANSIT</span><h2></h2><p></p><div class="journey-progress"><i></i></div><div class="shuttle-tools"><button data-action="map">Route planner M</button><button data-action="notebook">Notebook N</button><button data-action="cards">Card guide C</button><button data-action="shuttle-forward">Fast-forward to arrival</button></div><div id="shuttle-activity"></div>`;
+    caption.innerHTML = `<div class="shuttle-route"><h2></h2><p></p><p class="shuttle-manifest"></p></div><div class="journey-progress"><i></i></div><div class="shuttle-tools"><button data-action="shuttle-forward">Fast-forward to arrival</button><details class="shuttle-more"><summary>During the flight</summary><div><button data-action="map">Star atlas · M</button><button data-action="notebook">Notebook · N</button><button data-action="cards">Card guide · C</button></div></details></div><div id="shuttle-activity"></div>`;
   }
   const heading = caption.querySelector('h2')!,
     detail = caption.querySelector('p')!;
@@ -274,6 +212,17 @@ export function renderSpaceJourney(s: State) {
   const arrival = `${boarding ? 'Boarding · ' : arriving ? 'Docking · ' : ''}${Math.max(0, Math.ceil(leg.arrive - s.time))}s to arrival${transfer ? ' · Transfer for ' + s.world.stations[transfer.to].name : ' · Final leg'}${party.length > 1 ? ' · Crew aboard' : ''}`;
   if (heading.textContent !== name) heading.textContent = name;
   if (detail.textContent !== arrival) detail.textContent = arrival;
+  const forward = caption.querySelector<HTMLButtonElement>('[data-action=shuttle-forward]')!;
+  const forwardLabel = s.paused ? 'Resume & fast-forward' : 'Fast-forward to arrival';
+  if (forward.textContent !== forwardLabel) forward.textContent = forwardLabel;
+  const manifest = caption.querySelector('.shuttle-manifest')!;
+  const seating =
+    (party.length === 1
+      ? 'Travelling alone'
+      : party.map((a) => (a.id === 0 ? 'You' : a.id === 1 ? 'Mira' : 'Kit')).join(' & ') + ' aboard') +
+    ' · ' +
+    (boarding ? 'Finding a seat' : arriving ? 'Returning to the airlock' : 'Seated · restraints secure');
+  if (manifest.textContent !== seating) manifest.textContent = seating;
   const paperwork = s.hider !== 0 && s.effects.find((e) => e.card === 2);
   const activity = caption.querySelector<HTMLElement>('#shuttle-activity')!;
   const symbols = ['▲', '●', '◆', '☂'];

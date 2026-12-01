@@ -15,6 +15,8 @@ import { questionPresentation, orbitalCopy } from './orbital-language';
 import { fieldLeadsMarkup, routeDecisionMarkup, journeyLeadMarkup } from './investigation-ui';
 import { watchReveals, revealMoment } from './round-reveal';
 import { nearbyResident } from './residents';
+import { focusedStationTarget, stationTargets } from './station-interactions';
+import { fieldPouchMarkup } from './field-pouch';
 import { nearbyFeatures, teamChasing, stationWorkshop } from './fieldcraft';
 import { fieldPanel, fieldAction, challengeMenu, breakdownMarkup, curseTask } from './field-ui';
 import { fieldObjectImage } from './field-art';
@@ -105,6 +107,7 @@ export const icon = (name: string, size = 20) => {
     pin: 'M12 22s8-8 8-14a8 8 0 1 0-16 0c0 6 8 14 8 14m0-17a3 3 0 1 1 0 6a3 3 0 0 1 0-6',
     ticket: 'M3 5h18v5q-4 2 0 4v5H3v-5q4-2 0-4zm12 0v14',
     flag: 'M5 22V3m0 0q5-3 10 0t7 0v11q-4 3-8 0t-9 0',
+    bag: 'M8 6V3h8v3M5 6h14l2 15H3zm0 6h14M9 11v3m6-3v3',
     help: 'M9 7a4 4 0 1 1 6 4q-3 1-3 5m0 3v1M12 2a10 10 0 1 1 0 20a10 10 0 0 1 0-20',
     photo: 'M3 7h5l2-3h5l2 3h4v13H3zm9 3a4 4 0 1 1 0 8a4 4 0 0 1 0-8',
     sound: 'M3 9h4l6-5v16l-6-5H3zm14-2q7 5 0 10',
@@ -144,6 +147,7 @@ function replayEventPicker(s: State, u: UIState) {
   );
 }
 export type Panel =
+  | 'pouch'
   | 'deck'
   | 'new'
   | 'map'
@@ -225,6 +229,7 @@ export interface UIState {
   sprintToggle: boolean;
   ollamaExpanded: boolean;
   setupOpen: boolean;
+  setupView?: 'journey' | 'rules' | 'world';
   disclosures: Record<string, boolean>;
 }
 export const initialUI = (): UIState => ({
@@ -281,7 +286,7 @@ const set = (id: string, html: string) => {
   const el = document.getElementById(id)!,
     active = document.activeElement as HTMLElement | null;
   let focus = '';
-  if ((id === 'overlay' || id === 'time-tools') && active?.closest('#' + id)) {
+  if (['overlay', 'time-tools', 'context-prompt'].includes(id) && active?.closest('#' + id)) {
     if (active.id) focus = '#' + CSS.escape(active.id);
     else if (active.dataset.action)
       focus = `[data-action="${CSS.escape(active.dataset.action)}"]${active.dataset.index !== undefined ? `[data-index="${active.dataset.index}"]` : ''}${active.dataset.value ? `[data-value="${CSS.escape(active.dataset.value)}"]` : ''}`;
@@ -562,7 +567,7 @@ export function paint(s: State, u: UIState) {
   set(
     'player-condition',
     showStamina
-      ? `<label>${a.winded ? 'Recovering · walk until 25%' : a.sprinting ? 'Sprint stamina' : 'Stamina recovering'}<meter min="0" max="1" value="${a.stamina}" aria-label="Sprint stamina"></meter><span>${Math.round((a.stamina ?? 1) * 100)}%</span></label>`
+      ? `<label><span>${a.winded ? 'Recover to 25%' : 'Stamina'}</span><strong>${Math.round((a.stamina ?? 1) * 100)}%</strong><meter min="0" max="1" value="${a.stamina}" aria-label="Sprint stamina"></meter></label>`
       : '',
   );
   set('world-label', `<span class="world-locale">${icon('pin', 14)} ${esc(st.landmark)}</span>`);
@@ -578,9 +583,18 @@ export function paint(s: State, u: UIState) {
             ? '<div class="floating-status">Local search · break sightlines and find cover</div>'
             : '',
   );
-  const speaker = nearbyResident(s);
+  const focus = s.training ? focusedStationTarget(s) : undefined;
+  const speaker = s.training
+    ? focus?.kind === 'resident'
+      ? { ...focus, name: focus.label }
+      : undefined
+    : nearbyResident(s);
   const nearObjects = nearbyFeatures(s);
-  const nearestObject = nearObjects.find((f) => f.kind !== 'crowd');
+  const nearestObject = s.training
+    ? focus?.kind === 'feature'
+      ? focus.feature
+      : undefined
+    : nearObjects.find((f) => f.kind !== 'crowd');
   const objectCooling =
     nearestObject && (s.fieldcraft?.cooldowns[`${a.station}:${nearestObject.id}`] ?? 0) > s.time;
   const activeErrand =
@@ -594,21 +608,23 @@ export function paint(s: State, u: UIState) {
       : null;
   set(
     'context-prompt',
-    u.panel === 'field'
-      ? ''
-      : !journey && active && (canTag(s) || (!activeErrand && speaker))
-        ? '<button class="context-talk" data-action="interact"><kbd>' +
-          esc(s.settings.bindings.interact.replace('Key', '')) +
-          ' / A</kbd> ' +
-          (canTag(s)
-            ? 'Tag'
-            : 'Talk to ' + esc(speaker!.name) + (s.training ? ' · ' + esc(speaker!.job) : '')) +
-          '</button>'
-        : active && !journey && activeErrand
-          ? curseTask(s, activeErrand.card, esc)
-          : active && !journey && nearestObject
-            ? `<div class="object-prompt"><button class="context-talk object-primary" ${objectCooling ? 'disabled' : ''} data-action="field-use" data-value="${esc(nearestObject.id)}" aria-label="${fieldAction(s, nearestObject)} ${esc(nearestObject.label.toLowerCase())}"><img src="${fieldObjectImage(st.local, nearestObject)}" alt="" width="24" height="27"/><span><strong>${fieldAction(s, nearestObject)}</strong><small>${esc(nearestObject.label)}${objectCooling ? ' · Wait a moment' : ''}${s.training && spaceInteractionDetail(s) ? '<small class=deck-interaction-detail>' + esc(spaceInteractionDetail(s)) + '</small>' : ''}</small></span><kbd>${s.training ? (document.body.dataset.inputMode === 'gamepad' ? 'A' : esc(s.settings.bindings.interact.replace('Key', ''))) : esc(s.settings.bindings.interact.replace('Key', '')) + ' / A'}</kbd></button><button class="object-more" data-action="field" aria-label="More nearby objects" title="More nearby objects">${icon('expand', 18)}</button></div>`
-            : '',
+    s.training && focus && !u.panel && !journey && active && !canTag(s) && !activeErrand
+      ? `<div class="station-action"><button class="station-use" data-action="${focus.kind === 'feature' ? 'field-use' : 'interact'}" ${focus.kind === 'feature' ? 'data-value="' + esc(focus.feature.id) + '"' : ''} aria-label="${focus.kind === 'feature' ? fieldAction(s, focus.feature) + ' ' + esc(focus.label.toLowerCase()) : focus.kind === 'resident' ? 'Talk to ' + esc(focus.label) + ' · ' + esc(focus.job) : 'Open training terminal'}" ${objectCooling ? 'disabled' : ''}><kbd>${document.body.dataset.inputMode === 'gamepad' ? 'A' : esc(s.settings.bindings.interact.replace('Key', ''))}</kbd><span><strong>${focus.kind === 'feature' ? fieldAction(s, focus.feature) : focus.kind === 'resident' ? 'Talk' : 'Open training'}</strong><small>${esc(focus.label)}${focus.kind === 'resident' ? ' · ' + esc(focus.job) : ''}</small></span></button>${stationTargets(s).length > 1 ? `<button class="station-next-target" data-action="cycle-interaction" title="Choose another nearby target"><kbd>${document.body.dataset.inputMode === 'gamepad' ? 'RB' : 'F'}</kbd> Next target <span>${stationTargets(s).findIndex((t) => t.key === focus.key) + 1}/${stationTargets(s).length}</span></button>` : ''}${s.actors[0].inspection ? '<small class="station-searching">Searching… use again or move to cancel</small>' : ''}</div>`
+      : u.panel === 'field'
+        ? ''
+        : !journey && active && (canTag(s) || (!activeErrand && speaker))
+          ? '<button class="context-talk" data-action="interact"><kbd>' +
+            esc(s.settings.bindings.interact.replace('Key', '')) +
+            ' / A</kbd> ' +
+            (canTag(s)
+              ? 'Tag'
+              : 'Talk to ' + esc(speaker!.name) + (s.training ? ' · ' + esc(speaker!.job) : '')) +
+            '</button>'
+          : active && !journey && activeErrand
+            ? curseTask(s, activeErrand.card, esc)
+            : active && !journey && nearestObject
+              ? `<div class="object-prompt"><button class="context-talk object-primary" ${objectCooling ? 'disabled' : ''} data-action="field-use" data-value="${esc(nearestObject.id)}" aria-label="${fieldAction(s, nearestObject)} ${esc(nearestObject.label.toLowerCase())}"><img src="${fieldObjectImage(st.local, nearestObject)}" alt="" width="24" height="27"/><span><strong>${fieldAction(s, nearestObject)}</strong><small>${esc(nearestObject.label)}${objectCooling ? ' · Wait a moment' : ''}${s.training && spaceInteractionDetail(s) ? '<small class=deck-interaction-detail>' + esc(spaceInteractionDetail(s)) + '</small>' : ''}</small></span><kbd>${s.training ? (document.body.dataset.inputMode === 'gamepad' ? 'A' : esc(s.settings.bindings.interact.replace('Key', ''))) : esc(s.settings.bindings.interact.replace('Key', '')) + ' / A'}</kbd></button><button class="object-more" data-action="field" aria-label="More nearby objects" title="More nearby objects">${icon('expand', 18)}</button></div>`
+              : '',
   );
   const cover = coverAt(st.local, a);
   const stealth = stealthState(s);
@@ -698,7 +714,8 @@ export function paint(s: State, u: UIState) {
   if (stationAssignmentActive(s)) {
     const task = stationAssignmentStatus(s);
     const completed = task.steps.filter((step) => step.done).length;
-    objective = `<span class="goal-note"><b>Station field practice · ${completed} / 5</b><br/>${esc(task.next?.label ?? 'Route verified')}</span><button class="accent-button" data-action="${completed === 4 && task.nearby ? 'verify-station-assignment' : 'station-task'}">${completed === 4 && task.nearby ? 'Verify open route' : 'Walk to task'}</button>`;
+    const orientation = !!s.training?.fieldPractice?.lesson;
+    objective = `<span class="goal-note"><b>${orientation ? 'ORRbit orientation' : 'Station field practice'} · ${completed} / 5</b><br/>${esc(task.next?.label ?? 'Complete')}</span><button class="accent-button" data-action="${completed === 4 && task.nearby ? 'verify-station-assignment' : 'station-task'}">${completed === 4 && task.nearby ? (orientation ? 'Finish orientation' : 'Verify open route') : task.nearby && task.next?.feature === 'dock-terminal' ? 'Meet your guide' : 'Walk to task'}</button>`;
   }
   set(
     'objective',
@@ -771,7 +788,8 @@ export function paint(s: State, u: UIState) {
 }
 function modal(title: string, kicker: string, body: string, wide = false, closable = true) {
   const context = /^(CURSE|TOOL|BONUS)/.test(kicker) ? kicker.toLowerCase() : '';
-  return `<div class="modal-backdrop"><section class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="modal-header"><div><h2>${spacePresentation ? `<img class="pocket-window-crew" src="${orrbiPortrait()}" alt="" width="26" height="30"/>` : ''}${title}</h2>${context ? `<p class="modal-context">${context}</p>` : ''}</div>${closable ? `<button class="icon-button" data-action="close" aria-label="Close panel">${icon('close', 22)}</button>` : ''}</header>${body}</section></div>`;
+  const embedded = !!document.getElementById('overlay')?.closest('.shared-setup-host');
+  return `<div class="modal-backdrop"><section class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="modal-header"><div><h2>${spacePresentation ? `<img class="pocket-window-crew" src="${orrbiPortrait()}" alt="" width="26" height="30"/>` : ''}${title}</h2>${context ? `<p class="modal-context">${context}</p>` : ''}</div>${closable ? `<button class="icon-button" data-action="close" aria-label="${embedded ? title === 'New journey' ? 'Back to games' : 'Back to journey' : 'Close panel'}">${embedded ? 'Back' : icon('close', 22)}</button>` : ''}</header>${body}</section></div>`;
 }
 function ollamaPanel(u: UIState, compact = false) {
   const expanded = !compact || u.ollamaExpanded;
@@ -790,8 +808,8 @@ function journeySetup(s: State, u: UIState) {
   const choice = (name: string, value: string, title: string, description: string, selected: string) =>
     `<label class="setup-choice"><input id="journey-${name}-${value}" type="radio" name="${name}" value="${value}" ${selected === value ? 'checked' : ''} aria-labelledby="setup-${name}-${value}" ${description ? `aria-describedby="setup-${name}-${value}-help"` : ''}/><span><strong id="setup-${name}-${value}">${title}</strong>${description ? `<small id="setup-${name}-${value}-help">${description}</small>` : ''}</span></label>`;
   const guided = mode === 'tutorial';
-  return `<div class="new-game journey-setup"><form id="new-form">
-    <div class="setup-section"><h3 id="setup-mode-heading">Journey type</h3><div class="setup-choices setup-modes" role="radiogroup" aria-labelledby="setup-mode-heading">${[
+  return `<div class="new-game journey-setup" data-setup-view="${u.setupView ?? 'journey'}"><form id="new-form"><nav class="setup-view-nav" aria-label="Journey options">${[['journey', 'Journey'], ['rules', 'Rules'], ['world', 'World']].map(([value, label]) => `<button type="button" data-action="setup-view" data-value="${value}" aria-pressed="${(u.setupView ?? 'journey') === value}">${label}</button>`).join('')}</nav><div class="setup-fields">
+    <div class="setup-section" data-setup-section="journey"><h3 id="setup-mode-heading">Journey type</h3><div class="setup-choices setup-modes" role="radiogroup" aria-labelledby="setup-mode-heading">${[
       ['match', 'Full journey', 'You, Mira & Kit take turns hiding.'],
       ['hider', 'Practice hiding', 'One turn as the hider.'],
       ['seeker', 'Practice seeking', 'One turn as a seeker.'],
@@ -799,7 +817,7 @@ function journeySetup(s: State, u: UIState) {
     ]
       .map(([value, title, description]) => choice('mode', value, title, description, mode))
       .join('')}</div></div>
-    <div class="setup-section"><h3 id="setup-pace-heading">${!guided && mode !== 'match' ? 'Practice length' : 'Match format'}</h3>${
+    <div class="setup-section" data-setup-section="rules"><h3 id="setup-pace-heading">${!guided && mode !== 'match' ? 'Practice length' : 'Match format'}</h3>${
       guided
         ? '<p class="setup-guided-note"><strong>Guided rules</strong><small>Learn at your own pace, with 15-minute searches.</small></p>'
         : `<fieldset class="setup-choices setup-formats" aria-labelledby="setup-pace-heading">${Object.entries(
@@ -818,7 +836,7 @@ function journeySetup(s: State, u: UIState) {
             )
             .join('')}</fieldset>`
     }</div>
-    <div class="setup-section"><h3 id="setup-difficulty-heading">Difficulty</h3>${
+    <div class="setup-section" data-setup-section="rules"><h3 id="setup-difficulty-heading">Difficulty</h3>${
       guided
         ? `<p class="setup-guided-note"><strong>Relaxed seekers</strong><small>${DIFFICULTIES.relaxed.description}</small></p>`
         : `<fieldset class="setup-choices setup-difficulties" aria-labelledby="setup-difficulty-heading">${Object.entries(
@@ -827,8 +845,8 @@ function journeySetup(s: State, u: UIState) {
             .map(([value, level]) => choice('difficulty', value, level.title, level.description, difficulty))
             .join('')}</fieldset>`
     }</div>
-    <div class="setup-world-row"><div class="setup-region ${guided ? 'setup-fixed' : ''}"><h3 id="setup-size-heading">Region size${guided ? '<small>Introduction uses 20 stations</small>' : ''}</h3><fieldset ${guided ? 'disabled' : ''} class="setup-choices setup-sizes" aria-labelledby="setup-size-heading">${[20, 30, 40].map((n) => choice('size', String(n), `${n} stations`, '', guided ? '20' : size)).join('')}</fieldset></div><div class="setup-seed"><label for="journey-seed">World seed</label><div><input id="journey-seed" name="seed" value="${esc(u.newGameDraft?.seed ?? s.world.seed)}" maxlength="60" autocomplete="off" spellcheck="false"/><button type="button" data-action="random-seed" class="text-button">Randomize seed</button></div></div></div>
-    <div class="setup-footer"><div class="new-traveler"><img class="player-portrait" src="${s.training ? orrbiPortrait() : avatarArt(s.appearance).portrait}" alt="Your traveler"/><button type="button" data-action="appearance" class="text-button">Customize character</button></div><button data-action="import" type="button" class="text-button setup-import">Import a saved journey</button><button class="primary-button" type="submit" aria-label="Start game">${guided ? 'Start introduction' : mode === 'match' ? 'Start journey' : 'Start practice'} ${icon('chevron', 17)}</button></div>
+    <div class="setup-world-row" data-setup-section="world"><div class="setup-region ${guided ? 'setup-fixed' : ''}"><h3 id="setup-size-heading">Region size${guided ? '<small>Introduction uses 20 stations</small>' : ''}</h3><fieldset ${guided ? 'disabled' : ''} class="setup-choices setup-sizes" aria-labelledby="setup-size-heading">${[20, 30, 40].map((n) => choice('size', String(n), `${n} stations`, '', guided ? '20' : size)).join('')}</fieldset></div><div class="setup-seed"><label for="journey-seed">World seed</label><div><input id="journey-seed" name="seed" value="${esc(u.newGameDraft?.seed ?? s.world.seed)}" maxlength="60" autocomplete="off" spellcheck="false"/><button type="button" data-action="random-seed" class="text-button">Randomize seed</button></div></div></div>
+    </div><div class="setup-footer"><div class="new-traveler"><img class="player-portrait" src="${s.training ? orrbiPortrait() : avatarArt(s.appearance).portrait}" alt="Your traveler"/><button type="button" data-action="appearance" class="text-button">Customize character</button></div><button data-action="import" type="button" class="text-button setup-import">Import a saved journey</button><button class="primary-button" type="submit" aria-label="Start game">${guided ? 'Start introduction' : mode === 'match' ? 'Start journey' : 'Start practice'} ${icon('chevron', 17)}</button></div>
   </form></div>`;
 }
 function investigationMarkup(s: State, u: UIState) {
@@ -856,14 +874,6 @@ function investigationMarkup(s: State, u: UIState) {
       : QUESTIONS.find((q) => q.category === selectedFamily)) ??
     QUESTIONS[0];
   const error = questionLegal(s, question.id, 0);
-  const groupNames = [
-    'Compare districts',
-    'Compare distances',
-    'Distance rings',
-    'Closer or farther',
-    'Regional bearings',
-    'Photographs',
-  ];
   const familyLabels = [
     'District facts',
     'Landmarks',
@@ -883,38 +893,59 @@ function investigationMarkup(s: State, u: UIState) {
     'much-warmer': '+10km',
   };
   const starters = [
+    question,
     recommended?.q ?? QUESTIONS[0],
     ...['zone', 'radar-25', 'measure-hub'].map((id) => QUESTIONS.find((q) => q.id === id)!),
   ]
     .filter((q, i, all) => all.findIndex((a) => a.id === q.id) === i)
     .slice(0, 3);
-  const questionButton = (q: (typeof QUESTIONS)[number]) => {
+  const orbitalLabels: Record<string, string> = {
+    zone: 'Orbital band',
+    kind: 'Station class',
+    line: 'Shuttle line',
+    name: 'Name A–M',
+    landmark: 'Array class',
+    'measure-coast': 'Eastern boundary',
+    'measure-lake': 'Lumen beacon',
+    'measure-hub': 'Central relay',
+    'measure-hill': 'Zenith beacon',
+    'measure-park': 'Verdant relay',
+    'radar-12': '12 units',
+    'radar-25': '25 units',
+    'radar-40': '40 units',
+    'radar-60': '60 units',
+    warmer: 'Closer now',
+    'much-warmer': '10 units closer',
+    landmarks: 'Nearest beacon',
+    terminals: 'Route terminus',
+    corners: 'Network quadrant',
+    'photo-station': 'Dock sector',
+    'photo-landmark': 'Comm array',
+    'photo-position': 'Crew snapshot',
+  };
+  const questionButton = (q: (typeof QUESTIONS)[number], compact = false) => {
     const reason = questionLegal(s, q.id, 0),
       view = questionPresentation(s, q);
-    return `<button class="visible-question ${reason ? 'question-unavailable' : ''}" data-action="inspect-question" data-value="${q.id}" aria-pressed="${q.id === question.id}" aria-label="${esc(view.title)}" title="${esc(reason ?? view.effect)}">${icon(QUESTION_LABELS[q.id]?.[0] ?? 'search', 20)}<span>${esc(s.training ? view.title : (shortLabels[q.id] ?? QUESTION_LABELS[q.id]?.[1] ?? q.id))}</span></button>`;
+    return `<button class="visible-question ${reason ? 'question-unavailable' : ''}" data-action="inspect-question" data-value="${q.id}" aria-pressed="${q.id === question.id}" aria-label="${esc(view.title)}" title="${esc(reason ?? view.effect)}">${icon(QUESTION_LABELS[q.id]?.[0] ?? 'search', 20)}<span>${esc(s.training ? (compact ? (orbitalLabels[q.id] ?? view.title) : view.title) : (shortLabels[q.id] ?? QUESTION_LABELS[q.id]?.[1] ?? q.id))}</span></button>`;
   };
-  const choices = CATEGORIES.map(
-    (category, i) =>
-      `<div class="radio-question-family"><h4>${groupNames[i]}</h4><div>${QUESTIONS.filter(
-        (q) => q.category === category && (!s.training || !starters.includes(q)),
-      )
-        .map(questionButton)
-        .join('')}</div></div>`,
-  ).join('');
   const view = questionPresentation(s, question);
   const options = s.training
-    ? `<div class="starter-questions">${starters.map(questionButton).join('')}</div><details class="all-radio-questions" data-disclosure="all-radio-questions"><summary>Browse all question types</summary><div class="visible-questions">${choices}</div></details>`
+    ? `<div class="starter-questions">${starters.map((q) => questionButton(q)).join('')}</div><details class="all-radio-questions" data-disclosure="all-radio-questions"><summary>Browse all question types</summary><nav class="question-families" aria-label="Question categories">${CATEGORIES.map((category, i) => `<button data-action="question-family" data-value="${category}" aria-pressed="${category === selectedFamily}">${['Station', 'Landmarks', 'Radar', 'Journey', 'Bearings', 'Photos'][i]}</button>`).join('')}</nav><div class="family-questions">${QUESTIONS.filter(
+        (q) => q.category === selectedFamily,
+      )
+        .map((q) => questionButton(q, true))
+        .join('')}</div></details>`
     : `<nav class="question-families" aria-label="Question categories">${CATEGORIES.map((category, i) => `<button data-action="question-family" data-value="${category}" aria-pressed="${category === selectedFamily}">${familyLabels[i]}</button>`).join('')}</nav><div class="family-questions">${QUESTIONS.filter(
         (q) => q.category === selectedFamily,
       )
-        .map(questionButton)
+        .map((q) => questionButton(q))
         .join('')}</div>`;
-  const radio = `<section class="radio-check" aria-labelledby="radio-title"><h3 id="radio-title">Ask ${esc(NAMES[s.hider])} by radio</h3><p class="action-detail">Choose a category, then review the complete question.</p>${options}<div class="radio-reading"><p class="selected-radio-question">${esc(view.title)}</p><p class="question-effect">${esc(view.effect)}</p>${error ? `<p class="action-unavailable">${esc(orbitalCopy(s, error))}</p>` : ''}<div class="radio-action"><button class="${!error ? 'primary' : 'outline'}-button" data-action="ask" data-id="${question.id}" ${error ? 'disabled' : ''}>Ask this question</button><p class="action-detail">Costs 1 radio call<br/>${esc(NAMES[s.hider])} draws ${question.draw}, keeps ${question.keep} card${question.keep === 1 ? '' : 's'}${recommended?.q.id === question.id ? '<br/>Partner suggestion' : ''}</p></div></div></section>`;
+  const radio = `<section class="radio-check" aria-labelledby="radio-title"><h3 id="radio-title">Ask ${esc(NAMES[s.hider])} by radio</h3>${s.training ? '' : '<p class="action-detail">Choose a category, then review the complete question.</p>'}${options}<div class="radio-reading"><p class="selected-radio-question">${esc(view.title)}</p><p class="question-effect">${esc(view.effect)}</p>${error ? `<p class="action-unavailable">${esc(orbitalCopy(s, error))}</p>` : ''}<div class="radio-action"><button class="${!error ? 'primary' : 'outline'}-button" data-action="ask" data-id="${question.id}" ${error ? 'disabled' : ''}>Ask this question</button><p class="action-detail">Costs 1 radio call<br/>${esc(NAMES[s.hider])} draws ${question.draw}, keeps ${question.keep} card${question.keep === 1 ? '' : 's'}${recommended?.q.id === question.id ? '<br/>Partner suggestion' : ''}</p></div></div></section>`;
   const leads = s.training
     ? `<details class="field-lead-options" data-disclosure="field-lead-options" ${!s.investigation!.radio && !restriction ? 'open' : ''}><summary>Check a place on this deck · no radio call needed</summary>${fieldLeadsMarkup(s, esc, !!error)}</details>`
     : fieldLeadsMarkup(s, esc, !!error);
   const evidence = s.evidence.at(-1);
-  return `<div class="investigation-body unified-investigation ${s.training ? 'orbital-investigation' : ''}">${summary}<div class="investigation-evidence"><span>${evidence ? `Latest reply: ${esc(evidence.answer)} · ${evidence.excluded.length} ruled out` : 'No verified replies yet.'}</span><button class="text-button" data-action="notebook">Review evidence (${s.evidence.length})</button></div><div class="investigation-actions">${radio}${leads}</div></div>`;
+  return `<div class="investigation-body unified-investigation ${s.training ? 'orbital-investigation' : ''}">${summary}${evidence || !s.training ? `<div class="investigation-evidence"><span>${evidence ? `Latest reply: ${esc(evidence.answer)} · ${evidence.excluded.length} ruled out` : 'No verified replies yet.'}</span>${s.evidence.length || !s.training ? `<button class="text-button" data-action="notebook">Review evidence (${s.evidence.length})</button>` : ''}</div>` : ''}<div class="investigation-actions">${radio}${leads}</div></div>`;
 }
 function hidingPlanMarkup(s: State) {
   const pressure = hidingPressure(s),
@@ -1048,8 +1079,6 @@ function paintPanel(s: State, u: UIState) {
     html = modal('Your traveler', '', characterEditor(u.appearanceDraft, u.previewAnimated));
   }
   if (u.panel === 'new' && u.setupOpen) html = modal('New journey', '', journeySetup(s, u));
-  if (u.panel === 'new' && !u.setupOpen)
-    html = `<div class="title-screen" role="dialog" aria-modal="true" aria-label="New game"><div class="title-art" aria-hidden="true"></div><button class="title-close icon-button" data-action="close" aria-label="Close panel">${icon('close', 22)}</button><div class="title-content"><div class="title-brand"><img class="title-emblem" src="/brand/last-stop-mark.svg" width="88" height="88" alt=""/><div class="title-mark">LAST<span>STOP</span></div></div><p class="title-tagline">Every stop has a secret.</p><div class="title-actions">${u.hasSave ? '<button class="title-button continue-button" data-action="resume" aria-label="Resume saved match">Continue Last Stop</button>' : ''}<button class="title-button ${u.hasSave ? '' : 'primary'}" data-action="setup-journey">New journey ${icon('chevron', 20)}</button><button class="title-button" data-action="start-coach">Learn to play</button>${u.hasAcademySave ? '<button class="title-button continue-button" data-action="resume-space">Continue Academy</button>' : ''}<button class="title-button academy-entry" data-action="academy">ORRbit Academy <span>Space training adventure</span></button></div><div class="title-utilities"><button data-action="challenges">Short challenges</button><button data-action="fullscreen">Fullscreen</button><button data-action="appearance">Your traveler</button><button data-action="settings">Settings</button></div><p class="title-footnote"><button class="text-button" data-action="credits">Credits · v${VERSION}</button></p></div></div>`;
   if (u.panel === 'map') {
     const station = measureWork('Travel details', () => stationDetail(s, u));
     html = modal(
@@ -1163,6 +1192,7 @@ function paintPanel(s: State, u: UIState) {
     );
   }
   if (u.panel === 'settings') html = modal('Settings', '', settingsBody(s, u));
+  if (u.panel === 'pouch' && s.training) html = modal('Field pouch', '', fieldPouchMarkup(s));
   if (u.panel === 'tools')
     html = `<section class="tool-drawer" role="dialog" aria-modal="true" aria-label="Field tools"><header><h2>Field tools</h2><button data-action="close" class="icon-button" aria-label="Close panel">${icon('close')}</button></header><p class="menu-match">Set ${s.set} · Turn ${(s.round % 3) + 1}/3 · ${NAMES.map((name, i) => esc(name) + ' ' + s.totals[i]).join(' / ')}</p><div>${[
       ['map', 'Map', 'M / Y'],
@@ -1172,7 +1202,6 @@ function paintPanel(s: State, u: UIState) {
       ['cards', 'Card guide', 'C'],
       ['field', 'Nearby objects & distractions', 'E / A'],
       ['challenges', 'Short challenges', ''],
-      ['academy', 'ORRbit Academy', ''],
       ['tutorial', 'How to play', '?'],
       ['settings', 'Settings', ''],
       ['fullscreen', 'Fullscreen', ''],
@@ -1192,7 +1221,7 @@ function paintPanel(s: State, u: UIState) {
             ],
           ]
         : []),
-      ['new-menu', 'Journey menu', ''],
+      ['new-menu', 'Main menu', ''],
     ]
       .map(
         ([action, label, key]) =>
@@ -1202,9 +1231,9 @@ function paintPanel(s: State, u: UIState) {
   if (u.panel === 'tools' && s.training) html = spacePauseMarkup(s, esc, icon, NAMES);
   if (u.panel === 'credits')
     html = modal(
-      'Made for the journey',
+      'Credits',
       'CREDITS',
-      `<div class="credits-body"><h3>Last Stop · ${VERSION}</h3><p>An original single-player travel deduction adventure. Original town graphics, travelers, card illustrations, synthesized music and sound are provided under the project MIT license.</p><p>Phaser 4.2.1 · Richard Davey, Phaser Studio and contributors · MIT.<br/>EventEmitter3 · Arnout Kazemier and contributors · MIT.</p><p>Atkinson Hyperlegible Next, Pixelify Sans and Barlow Condensed · SIL Open Font License 1.1.</p><div class="button-row"><a href="./licenses/phaser-MIT.txt" target="_blank">Phaser license</a><a href="./fonts/Atkinson-OFL.txt" target="_blank">Atkinson license</a><a href="./fonts/Pixelify-OFL.txt" target="_blank">Pixelify license</a><a href="./fonts/Barlow-OFL.txt" target="_blank">Barlow license</a></div><p>Station environment artwork from Space Station 14 contributors: CC-BY-SA 3.0 and CC0. Individual authors and sources are listed in the bundled <a href="./art/space/station-kit/ATTRIBUTION.html" target="_blank" rel="noopener noreferrer">station art credits</a>.</p><p>Ollama is optional and runs separately on your computer. The game sends it limited NPC decisions when enabled; the game remains playable without it. No analytics or remote telemetry are sent by the game.</p><button data-action="support-report" class="outline-button">Export playtest / support report</button></div>`,
+      `<div class="credits-body"><h3>Horizon Discovery · ${VERSION}</h3><p>An original single-player travel deduction adventure. Original town graphics, travelers, card illustrations, synthesized music and sound are provided under the project MIT license.</p><section><p>Phaser 4.2.1 · Richard Davey, Phaser Studio and contributors · MIT.<br/>EventEmitter3 · Arnout Kazemier and contributors · MIT.</p><p>Atkinson Hyperlegible Next, Pixelify Sans and Barlow Condensed · SIL Open Font License 1.1.</p></section><div class="button-row"><a href="./licenses/phaser-MIT.txt" target="_blank">Phaser license</a><a href="./fonts/Atkinson-OFL.txt" target="_blank">Atkinson license</a><a href="./fonts/Pixelify-OFL.txt" target="_blank">Pixelify license</a><a href="./fonts/Barlow-OFL.txt" target="_blank">Barlow license</a></div><p>Station environment artwork from Space Station 14 contributors: CC-BY-SA 3.0 and CC0. Individual authors and sources are listed in the bundled <a href="./art/space/station-kit/ATTRIBUTION.html" target="_blank" rel="noopener noreferrer">station art credits</a>.</p><p>Ollama is optional and runs separately on your computer. The game sends it limited NPC decisions when enabled; the game remains playable without it. No analytics or remote telemetry are sent by the game.</p><button data-action="support-report" class="outline-button">Export playtest / support report</button></div>`,
     );
   if (u.panel === 'puzzle') {
     const e = s.effects.find((e) => e.card === 2),
@@ -1262,7 +1291,7 @@ function paintPanel(s: State, u: UIState) {
     'class="modal-backdrop"',
     'class="modal-backdrop' + (compact ? ' compact-panel' : '') + '"',
   );
-  if (u.panel !== 'map' && !(u.panel === 'tools' && s.training))
+  if (u.panel !== 'map' && u.panel !== 'credits' && !document.body.classList.contains('shared-menu-overlay') && !(u.panel === 'tools' && s.training))
     html = html.replace('</h2>', '</h2><p class="panel-clock">' + clockText + '</p>');
   if (u.toast && u.toastPanel === u.panel) {
     const feedback = `<p class="modal-feedback" role="status">${esc(u.toast)}</p>`;

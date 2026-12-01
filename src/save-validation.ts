@@ -29,7 +29,7 @@ export function validateSave(value: unknown): asserts value is State {
     fail();
   if (
     s.training &&
-    ((s.training.deckVersion !== undefined && ![1, 2, 3, 4, 5, 6].includes(s.training.deckVersion)) ||
+    ((s.training.deckVersion !== undefined && ![1, 2, 3, 4, 5, 6, 7].includes(s.training.deckVersion)) ||
       (s.training.mechanicsVersion !== undefined && s.training.mechanicsVersion !== 1) ||
       !['free', 'story'].includes(s.training.mode) ||
       !['seeker', 'hider'].includes(s.training.role) ||
@@ -50,8 +50,24 @@ export function validateSave(value: unknown): asserts value is State {
       task.station >= count ||
       !Number.isInteger(task.round) ||
       task.round < 0 ||
+      (task.lesson !== undefined && typeof task.lesson !== 'boolean') ||
       (task.assembled !== undefined && typeof task.assembled !== 'boolean') ||
       (task.verified !== undefined && typeof task.verified !== 'boolean')
+    )
+      fail();
+  }
+  if (s.training?.lesson) {
+    const lesson = s.training.lesson;
+    if (
+      ![lesson.introduced, lesson.evidence, lesson.saved, lesson.sent, lesson.checked].every(
+        (v) => typeof v === 'boolean',
+      ) ||
+      !Number.isInteger(lesson.demo) ||
+      lesson.demo < 0 ||
+      lesson.demo > 3 ||
+      (lesson.demoSeen !== undefined && typeof lesson.demoSeen !== 'boolean') ||
+      (lesson.checked && !lesson.sent) ||
+      (lesson.sent && (!lesson.saved || !lesson.evidence))
     )
       fail();
   }
@@ -238,6 +254,11 @@ export function validateSave(value: unknown): asserts value is State {
       !list(t.buildings, 100) ||
       !list(t.props, 4096) ||
       !list(t.spots, 500)
+    )
+      fail();
+    if (
+      t.hull !== undefined &&
+      (!list(t.hull, 16384) || t.hull.length !== t.width * t.height || t.hull.some((v) => v !== 0 && v !== 1))
     )
       fail();
     for (const p of [t.platform, t.attraction, t.bridge, t.bench, t.scenic, ...t.spots, ...t.props])
@@ -666,6 +687,7 @@ export function validateSave(value: unknown): asserts value is State {
       !finite(e.time) ||
       typeof e.text !== 'string' ||
       typeof e.type !== 'string' ||
+      (e.feature !== undefined && (typeof e.feature !== 'string' || e.feature.length > 80)) ||
       (e.speaker !== undefined &&
         (!Number.isInteger(e.speaker) ||
           e.speaker < 1 ||

@@ -7,8 +7,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Diagnostics;
 using System.Windows.Forms;
-[assembly:System.Reflection.AssemblyTitle("Last Stop")]
-[assembly:System.Reflection.AssemblyDescription("Local offline game launcher")]
+[assembly:System.Reflection.AssemblyTitle("Horizon Discovery")]
+[assembly:System.Reflection.AssemblyDescription("Horizon Discovery offline game launcher")]
 [assembly:System.Reflection.AssemblyVersion("1.1.0.0")]
 internal static class Launcher {
   const int Port=53621;
@@ -37,7 +37,7 @@ internal static class Launcher {
       }
       server.Stop();
       restart.Dispose();
-    }catch(Exception e){if(only){File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"launcher-error.txt"),e.Message);}else MessageBox.Show(e.Message,"Last Stop",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+    }catch(Exception e){if(only){File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"launcher-error.txt"),e.Message);}else MessageBox.Show(e.Message,"Horizon Discovery",MessageBoxButtons.OK,MessageBoxIcon.Information);}
   }
   static void OpenGame(){
     string[] locations={Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),"Microsoft","Edge","Application","msedge.exe"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Microsoft","Edge","Application","msedge.exe")};

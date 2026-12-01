@@ -34,7 +34,7 @@ test('deck checks refill calls and sensor requests preserve their authoritative 
   expect(errors).toEqual([]);
   await page.keyboard.press('KeyQ');
   await expect(page.locator('.question-summary')).toContainText('0 radio calls');
-  await expect(page.locator('.visible-question')).toHaveCount(22);
+  await expect(page.locator('.starter-questions .visible-question')).toHaveCount(3);
   const photos = page.locator('.pictured-place img');
   await expect(photos).toHaveCount(3);
   const blue = await photos.first().evaluate(async (image: HTMLImageElement) => {

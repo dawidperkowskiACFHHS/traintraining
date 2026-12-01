@@ -3,7 +3,7 @@ import { newGame, startRound, serialize, deserialize } from '../src/simulation';
 import { prepareSpaceTraining, upgradeOrbitalDecks } from '../src/space-training';
 import { useFeature, stationWorkshop, nearbyFeatures } from '../src/fieldcraft';
 import { pathfind, walkable } from '../src/local';
-import { orbitalEnvelope } from '../src/orbital-deck';
+import { deckHullContains } from '../src/orbital-deck';
 import type { State } from '../src/types';
 
 function game() {
@@ -92,23 +92,24 @@ describe('orbital workshop and shared shortcuts', () => {
     expect(s.hand).toEqual(hand);
     expect(walkable(s.world.stations[0].local, s.actors[0].x, s.actors[0].y)).toBe(true);
   });
-  it('encloses a smaller deck and keeps full-size fixtures off the outer hull and thresholds', () => {
+  it('encloses the generated deck and keeps full-size fixtures off the outer hull and thresholds', () => {
     const s = game(),
       t = s.world.stations[0].local;
     let area = 0;
-    for (let y = 0; y < t.height; y++) for (let x = 0; x < t.width; x++) if (orbitalEnvelope(x, y)) area++;
-    expect(area).toBeLessThan(42 * 38 * 0.85);
+    for (let y = 0; y < t.height; y++)
+      for (let x = 0; x < t.width; x++) if (deckHullContains(t, x, y)) area++;
+    expect(area).toBeLessThan(t.width * t.height * 0.85);
     for (const p of t.props)
       for (let y = p.y; y < p.y + (p.h ?? 1); y++)
         for (let x = p.x; x < p.x + (p.w ?? 1); x++) {
-          expect(orbitalEnvelope(x, y), p.kind).toBe(true);
+          expect(deckHullContains(t, x, y), p.kind).toBe(true);
           expect(
             [
               [0, -1],
               [1, 0],
               [0, 1],
               [-1, 0],
-            ].every(([dx, dy]) => orbitalEnvelope(x + dx, y + dy)),
+            ].every(([dx, dy]) => deckHullContains(t, x + dx, y + dy)),
             p.kind + ' at ' + x + ',' + y,
           ).toBe(true);
           expect(walkable(t, x, y), p.kind).toBe(false);

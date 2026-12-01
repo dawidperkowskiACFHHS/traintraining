@@ -10,7 +10,7 @@ export const ORRBI_ROLES = [
     trim: '#eed182',
     work: 'Checking flight clearance',
     errand: 'Reviewing the Operations flight board',
-    line: 'I am checking shuttle clearance. The Star atlas lists departures and the stops on your route.',
+    line: 'Welcome to ORRbit Academy. I can show you the ICCM practice handoff. The dock terminal also has your training mission; the Star atlas lists shuttle routes.',
   },
   {
     id: 'civilian',
@@ -22,7 +22,7 @@ export const ORRBI_ROLES = [
     trim: '#f2dbb1',
     work: 'Reading in the passenger lounge',
     errand: 'Picking up a galley drink',
-    line: 'I have a connection to catch, but there is time for a drink in the Crew galley first.',
+    line: 'I found the task guide in the Knowledge Library. Try the Archive computer: practice brief A-104 explains why the referral never arrived.',
   },
   {
     id: 'trader',
@@ -34,7 +34,7 @@ export const ORRBI_ROLES = [
     trim: '#f1d789',
     work: 'Checking the cargo manifest',
     errand: 'Comparing spare parts in the Workshop',
-    line: 'These cases are on my cargo manifest. You can collect spare alloy from the marked bin; my stock stays with me.',
+    line: 'Spare alloy and wire make a bypass kit at the Workshop. It opens a Cargo / Crew shortcut. You only need parts if you want that route.',
   },
   {
     id: 'security',
@@ -46,7 +46,7 @@ export const ORRBI_ROLES = [
     trim: '#e3ca78',
     work: 'Checking the Operations checkpoint',
     errand: 'Patrolling the dock approach',
-    line: 'I am checking the pressure doors and dock approach. Keep the marked aisles clear for everyone.',
+    line: 'Seeing an ORRbit application tile does not grant every action. The appropriate role and task permissions matter. Your field manual has an access exercise.',
   },
   {
     id: 'engineer',
@@ -58,7 +58,7 @@ export const ORRBI_ROLES = [
     trim: '#f6ce65',
     work: 'Servicing the fabricator',
     errand: 'Inspecting the shuttle relay stand',
-    line: 'The fabricator masks nearby footsteps while it runs. Starting the cycle makes a noise of its own.',
+    line: 'The Operations computer has a fictional ICCM handoff exercise. Save keeps the referral; Send is a separate action. Always check the resulting status.',
   },
   {
     id: 'medic',

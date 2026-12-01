@@ -124,7 +124,7 @@ for (const job of ['security', 'trader'] as const)
     expect(saved.residents).toHaveLength(8);
     await page.keyboard.press('Escape');
     await page.reload();
-    await page.locator('.title-screen [data-action=academy]').click();
+    await expect(page.locator('.ac-game-title')).toBeVisible();
     await page.locator('[data-academy=resume]').click();
     await expect(page.locator('#context-prompt')).toContainText(stationRole(st, person.index).label);
     expect(errors).toEqual([]);

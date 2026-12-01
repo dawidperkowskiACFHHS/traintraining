@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/Deep-Fold/PixelPlanets",
+  "revision": "8ec6ee305527946ae415f4e7875587c974add273",
+  "license": "MIT",
+  "credit": "Copyright (c) 2020 Deep-Fold",
+  "files": [
+    {
+      "file": "LICENSE.txt",
+      "source": "LICENSE",
+      "sha256": "6fb28a1810f02c8080bea61f4434fd9287e1197a91aeeac97835a854397a3821"
+    },
+    {
+      "file": "source/PlanetUnder.gdshader",
+      "source": "Planets/LandMasses/PlanetUnder.gdshader",
+      "sha256": "196e81811f8c0247787187b346087f8d2642fc7c9f91fe0183c564b93f03d951"
+    },
+    {
+      "file": "source/PlanetLandmass.gdshader",
+      "source": "Planets/LandMasses/PlanetLandmass.gdshader",
+      "sha256": "00f9958306fccccdb2406e77ce9194e46493245cd7573cb323e365f640874267"
+    },
+    {
+      "file": "source/NoAtmosphere.gdshader",
+      "source": "Planets/NoAtmosphere/NoAtmosphere.gdshader",
+      "sha256": "02f80fb58d02ccc2b1050816c697e9864a9bdfb1cff45a388df5550fe0b0b508"
+    }
+  ]
+}

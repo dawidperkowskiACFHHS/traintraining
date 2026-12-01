@@ -21,6 +21,13 @@ export function deckRoomName(town: Town, p: Point) {
 
 /** Feature coordinates are approach points. Highlight the furnishing, not the player's feet. */
 export function deckFeatureBounds(town: Town, feature: TownFeature) {
+  if (feature.kind === 'lights') {
+    const room = town.buildings[feature.building!];
+    const wallX =
+      town.doors?.find((d) => d.id === `compartment-${feature.building}`)?.x ??
+      (room.door.x > room.interior.x ? room.x + room.w : room.x);
+    return { x: wallX + 0.2, y: Math.floor(feature.y) + 0.1, w: 0.6, h: 0.75 };
+  }
   const kind = (
     {
       'space-workbench': 'station-workbench',
@@ -32,6 +39,9 @@ export function deckFeatureBounds(town: Town, feature: TownFeature) {
       'space-fabricator': 'station-fabricator',
       'space-repair': 'station-repair',
       'space-galley': 'station-galley',
+      'space-training-library': 'station-computer',
+      'space-training-iccm': 'station-computer',
+      'space-training-suite': 'station-computer',
     } as Record<string, string>
   )[feature.id];
   const prop = town.props

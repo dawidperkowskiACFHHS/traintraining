@@ -1,0 +1,54 @@
+{
+  "renderer": "PixelPlanets Godot canvas shaders mechanically adapted to GLSL ES 3 for development export",
+  "resolution": 96,
+  "license": "MIT",
+  "worlds": [
+    {
+      "id": "verdant",
+      "name": "Verdant",
+      "seed": 7.947,
+      "ocean": [
+        "#78b9bd",
+        "#397a91",
+        "#20384e"
+      ],
+      "land": [
+        "#c7ce88",
+        "#78a375",
+        "#426d69",
+        "#263f50"
+      ],
+      "cutoff": 0.53,
+      "sha256": "c65f206b0cfd229af98317db38b9607a5f7fb316664cd40dc396da1e828d888b"
+    },
+    {
+      "id": "glacier",
+      "name": "Glacier",
+      "seed": 4.731,
+      "ocean": [
+        "#b9d8dc",
+        "#6d9eb7",
+        "#344c72"
+      ],
+      "land": [
+        "#ecedda",
+        "#b7d6d5",
+        "#7da6b5",
+        "#405d7a"
+      ],
+      "cutoff": 0.48,
+      "sha256": "13d896f94c408cabd71f7009037cbc8a5d1770b706f28acb90a97b8b8f899f28"
+    },
+    {
+      "id": "moon",
+      "name": "Lunar relay",
+      "seed": 3.14,
+      "ocean": [
+        "#c5c5ac",
+        "#83949c",
+        "#3c5269"
+      ],
+      "sha256": "0e67e8ac10231e077ab1ad62512261f52927a48471ee7024410489077210ae78"
+    }
+  ]
+}

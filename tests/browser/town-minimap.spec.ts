@@ -126,7 +126,7 @@ test('minimap follows actual movement, hides behind panels and remembers the vis
   await page.keyboard.press('Escape');
   await expect(page.locator('#town-minimap')).toBeHidden();
   await page.reload();
-  await page.getByRole('button', { name: 'Resume saved match', exact: true }).click();
+  await page.locator('[data-academy=classic-resume]').click();
   await expect(page.locator('#town-minimap')).toBeHidden();
   await menuAction(page, 'settings');
   await page.locator('[data-action=settings-tab][data-value=general]').click();

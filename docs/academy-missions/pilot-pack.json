@@ -1,0 +1,1585 @@
+{
+  "formatVersion": "1.0",
+  "contentVersion": "referral-pilot-2026-11-30.1",
+  "status": "design-only",
+  "sourceSnapshot": "2026-11-27.1",
+  "scope": "Fictional prototype of the missing handoff on an existing prepared referral; not a live application replica.",
+  "sources": [
+    {
+      "key": "suite",
+      "title": "ORRbit Messaging and Guidelines",
+      "date": "2026-09-08",
+      "registry": "../../src/academy-content.ts",
+      "status": "Dated inventory snapshot; current labels need owner confirmation."
+    },
+    {
+      "key": "home",
+      "title": "Home Study Referrals in ICCM",
+      "date": "2026-11-17",
+      "registry": "../../src/academy-content.ts",
+      "status": "Repository reports a published training resource at research date; operational use needs workflow-owner confirmation."
+    },
+    {
+      "key": "library",
+      "title": "ICCM guides and support",
+      "date": "2026-11-25",
+      "registry": "../../src/academy-content.ts",
+      "status": "Resource entry point; relevant excerpt must be locally packaged."
+    }
+  ],
+  "objectives": [
+    {
+      "id": "LO1",
+      "skill": "Choose the application",
+      "claim": "practice",
+      "encounters": ["H01"]
+    },
+    {
+      "id": "LO2",
+      "skill": "Choose the applicable guide",
+      "claim": "practice",
+      "encounters": ["R01"]
+    },
+    {
+      "id": "LO3",
+      "skill": "Identify the intended record",
+      "claim": "independent-referral-skill",
+      "encounters": ["R02", "F01"]
+    },
+    {
+      "id": "LO4",
+      "skill": "Distinguish saved from sent",
+      "claim": "independent-referral-skill",
+      "encounters": ["R03", "P02", "F02"]
+    },
+    {
+      "id": "LO5",
+      "skill": "Order the full preparation example",
+      "claim": "practice",
+      "encounters": ["P01"]
+    },
+    {
+      "id": "LO6",
+      "skill": "Complete the missing handoff",
+      "claim": "independent-referral-skill",
+      "encounters": ["P02", "F02"]
+    },
+    {
+      "id": "LO7",
+      "skill": "Verify the handoff result",
+      "claim": "independent-referral-skill",
+      "encounters": ["P02", "F03"]
+    }
+  ],
+  "rooms": ["hub", "records", "practice", "dispatch"],
+  "gates": [
+    {
+      "id": "practice-door",
+      "requires": ["R01", "R02", "R03"],
+      "opens": "practice"
+    },
+    {
+      "id": "dispatch-door",
+      "requires": ["P02"],
+      "opens": "dispatch"
+    }
+  ],
+  "templates": [
+    {
+      "id": "D1",
+      "name": "Find an applicable guide",
+      "responseKind": "choice",
+      "basis": "R01",
+      "allowedParameters": ["resourceOrder", "titleWording", "briefPresentation"],
+      "bindingRule": "Keep referral-guide as the only applicable source in this family's dated task; scope and status travel with each resource."
+    },
+    {
+      "id": "R1",
+      "name": "Choose the application",
+      "responseKind": "choice",
+      "basis": "H01",
+      "allowedParameters": ["optionOrder", "requestWording", "briefPresentation"],
+      "bindingRule": "All four pilot variants concern the prepared ICCM referral; change choices and display order together without changing product purpose."
+    },
+    {
+      "id": "I1",
+      "name": "Identify a record",
+      "responseKind": "record-confirmation",
+      "basis": "R02",
+      "allowedParameters": ["scenarioId", "candidateOrder", "mismatchEmphasis"],
+      "bindingRule": "Bind brief, target, candidates, inspected fields, and success identity from one nonreserved scenario."
+    },
+    {
+      "id": "S1",
+      "name": "Order a procedure",
+      "responseKind": "sequence",
+      "basis": "P01",
+      "allowedParameters": ["initialOrder", "presentation"],
+      "bindingRule": "All four stages retain the check-records/save/send/verify dependency chain for the fresh preparation example."
+    },
+    {
+      "id": "P1",
+      "name": "Complete a practice handoff",
+      "responseKind": "workflow",
+      "basis": "P02",
+      "allowedParameters": ["scenarioId", "startingCondition", "guidance"],
+      "bindingRule": "For pending-unverified, set sent=true, saved=true, status=Pending, and both result inspections false; verification is then the missing work. Otherwise use the selected prepared scenario. Confirm target identity in either condition."
+    },
+    {
+      "id": "V1",
+      "name": "Verify evidence",
+      "responseKind": "evidence-selection",
+      "basis": "F03",
+      "allowedParameters": ["scenarioId", "evidenceOrder", "presentation"],
+      "bindingRule": "Bind all evidence to the selected target and its current revision. The result-verification variant begins after a successful send and still requires both current inspections; retain stale and click-only distractors."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "A-104",
+      "use": "guided",
+      "briefId": "A-104",
+      "subjectId": "SIM-C-104",
+      "sponsorId": "SIM-S-12",
+      "referralId": "SIM-R-104",
+      "brief": "Exercise A-104: the existing prepared referral SIM-R-104 for SIM-C-104 and SIM-S-12 is saved and ready but has not been handed off. Confirm the record, complete the missing action, and inspect its result.",
+      "permission": {
+        "role": "fictional-practice-operator",
+        "maySendThisPreparedReferral": true,
+        "meaning": "Permission in this exercise only."
+      },
+      "initial": {
+        "saved": true,
+        "sent": false,
+        "status": "Not sent",
+        "revision": 0,
+        "postSendStatusInspected": false,
+        "postSendRecipientsInspected": false
+      },
+      "fictionalRecipients": ["Practice receiving team", "Practice coordinator"],
+      "candidates": [
+        {
+          "id": "A-104-wrong-subject",
+          "subjectId": "SIM-C-104-X",
+          "sponsorId": "SIM-S-12",
+          "referralId": "SIM-R-104-X",
+          "existingReferral": true,
+          "label": "Practice record 1"
+        },
+        {
+          "id": "A-104-target",
+          "subjectId": "SIM-C-104",
+          "sponsorId": "SIM-S-12",
+          "referralId": "SIM-R-104",
+          "existingReferral": true,
+          "label": "Practice record 2"
+        },
+        {
+          "id": "A-104-wrong-sponsor",
+          "subjectId": "SIM-C-104",
+          "sponsorId": "SIM-S-12-X",
+          "referralId": "SIM-R-104-Y",
+          "existingReferral": true,
+          "label": "Practice record 3"
+        }
+      ],
+      "targetRecordId": "A-104-target"
+    },
+    {
+      "id": "B-207",
+      "use": "independent",
+      "briefId": "B-207",
+      "subjectId": "SIM-C-207",
+      "sponsorId": "SIM-S-23",
+      "referralId": "SIM-R-207",
+      "brief": "Exercise B-207: the existing prepared referral SIM-R-207 for SIM-C-207 and SIM-S-23 is saved and ready but has not been handed off. Confirm the record, complete the missing action, and inspect its result.",
+      "permission": {
+        "role": "fictional-practice-operator",
+        "maySendThisPreparedReferral": true,
+        "meaning": "Permission in this exercise only."
+      },
+      "initial": {
+        "saved": true,
+        "sent": false,
+        "status": "Not sent",
+        "revision": 0,
+        "postSendStatusInspected": false,
+        "postSendRecipientsInspected": false
+      },
+      "fictionalRecipients": ["Practice receiving team", "Practice coordinator"],
+      "candidates": [
+        {
+          "id": "B-207-wrong-sponsor",
+          "subjectId": "SIM-C-207",
+          "sponsorId": "SIM-S-23-X",
+          "referralId": "SIM-R-207-Y",
+          "existingReferral": true,
+          "label": "Practice record 1"
+        },
+        {
+          "id": "B-207-wrong-subject",
+          "subjectId": "SIM-C-207-X",
+          "sponsorId": "SIM-S-23",
+          "referralId": "SIM-R-207-X",
+          "existingReferral": true,
+          "label": "Practice record 2"
+        },
+        {
+          "id": "B-207-target",
+          "subjectId": "SIM-C-207",
+          "sponsorId": "SIM-S-23",
+          "referralId": "SIM-R-207",
+          "existingReferral": true,
+          "label": "Practice record 3"
+        }
+      ],
+      "targetRecordId": "B-207-target"
+    },
+    {
+      "id": "C-318",
+      "use": "retry",
+      "briefId": "C-318",
+      "subjectId": "SIM-C-318",
+      "sponsorId": "SIM-S-34",
+      "referralId": "SIM-R-318",
+      "brief": "Exercise C-318: the existing prepared referral SIM-R-318 for SIM-C-318 and SIM-S-34 is saved and ready but has not been handed off. Confirm the record, complete the missing action, and inspect its result.",
+      "permission": {
+        "role": "fictional-practice-operator",
+        "maySendThisPreparedReferral": true,
+        "meaning": "Permission in this exercise only."
+      },
+      "initial": {
+        "saved": true,
+        "sent": false,
+        "status": "Not sent",
+        "revision": 0,
+        "postSendStatusInspected": false,
+        "postSendRecipientsInspected": false
+      },
+      "fictionalRecipients": ["Practice receiving team", "Practice coordinator"],
+      "candidates": [
+        {
+          "id": "C-318-target",
+          "subjectId": "SIM-C-318",
+          "sponsorId": "SIM-S-34",
+          "referralId": "SIM-R-318",
+          "existingReferral": true,
+          "label": "Practice record 1"
+        },
+        {
+          "id": "C-318-wrong-sponsor",
+          "subjectId": "SIM-C-318",
+          "sponsorId": "SIM-S-34-X",
+          "referralId": "SIM-R-318-Y",
+          "existingReferral": true,
+          "label": "Practice record 2"
+        },
+        {
+          "id": "C-318-wrong-subject",
+          "subjectId": "SIM-C-318-X",
+          "sponsorId": "SIM-S-34",
+          "referralId": "SIM-R-318-X",
+          "existingReferral": true,
+          "label": "Practice record 3"
+        }
+      ],
+      "targetRecordId": "C-318-target"
+    },
+    {
+      "id": "D-429",
+      "use": "reserved-transfer",
+      "briefId": "D-429",
+      "subjectId": "SIM-C-429",
+      "sponsorId": "SIM-S-45",
+      "referralId": "SIM-R-429",
+      "brief": "Exercise D-429: the existing prepared referral SIM-R-429 for SIM-C-429 and SIM-S-45 is saved and ready but has not been handed off. Confirm the record, complete the missing action, and inspect its result.",
+      "permission": {
+        "role": "fictional-practice-operator",
+        "maySendThisPreparedReferral": true,
+        "meaning": "Permission in this exercise only."
+      },
+      "initial": {
+        "saved": true,
+        "sent": false,
+        "status": "Not sent",
+        "revision": 0,
+        "postSendStatusInspected": false,
+        "postSendRecipientsInspected": false
+      },
+      "fictionalRecipients": ["Practice receiving team", "Practice coordinator"],
+      "candidates": [
+        {
+          "id": "D-429-wrong-subject",
+          "subjectId": "SIM-C-429-X",
+          "sponsorId": "SIM-S-45",
+          "referralId": "SIM-R-429-X",
+          "existingReferral": true,
+          "label": "Practice record 1"
+        },
+        {
+          "id": "D-429-target",
+          "subjectId": "SIM-C-429",
+          "sponsorId": "SIM-S-45",
+          "referralId": "SIM-R-429",
+          "existingReferral": true,
+          "label": "Practice record 2"
+        },
+        {
+          "id": "D-429-wrong-sponsor",
+          "subjectId": "SIM-C-429",
+          "sponsorId": "SIM-S-45-X",
+          "referralId": "SIM-R-429-Y",
+          "existingReferral": true,
+          "label": "Practice record 3"
+        }
+      ],
+      "targetRecordId": "D-429-target"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "suite-text",
+      "sourceKeys": ["suite"],
+      "kind": "text-card",
+      "steps": [
+        "ORRbit is the suite. App Launcher opens authorized applications.",
+        "Knowledge Library supplies task guidance. ICCM is the application for this prepared casework-referral exercise."
+      ],
+      "independenceImpact": "none"
+    },
+    {
+      "id": "source-text",
+      "sourceKeys": ["home", "library"],
+      "kind": "text-card",
+      "steps": [
+        "Match the resource to the task, application, role, and exercise date.",
+        "For this dated exercise use Home Study Referrals in ICCM, November 17, 2026. An access SOP or an unrelated update does not explain this handoff."
+      ],
+      "independenceImpact": "none"
+    },
+    {
+      "id": "identity-text",
+      "sourceKeys": ["home"],
+      "kind": "text-card",
+      "steps": [
+        "Read the synthetic subject, sponsor, and existing-referral identifiers in the brief.",
+        "Inspect the corresponding record fields before confirming. Opening an alternative for comparison does not change it."
+      ],
+      "independenceImpact": "supported"
+    },
+    {
+      "id": "referral-text",
+      "sourceKeys": ["home"],
+      "kind": "illustrated-sequence-with-text-fallback",
+      "illustrationsStatus": "to-author",
+      "steps": [
+        "Read the fictional brief. Match the subject, sponsor, and existing referral, and use the exercise's stated practice permission.",
+        "Save preserves entered information. In this dated exercise a saved, unsent referral is Not sent. A-104 is already saved.",
+        "When the prepared referral is ready, the separate Send action performs the handoff and the exercise status changes to Pending.",
+        "Inspect the updated status and fictional notification evidence on that same record. This verifies the exercise handoff, not all downstream work."
+      ],
+      "independenceImpact": "supported"
+    }
+  ],
+  "encounters": [
+    {
+      "id": "H01",
+      "template": "R1",
+      "room": "hub",
+      "requires": [],
+      "scenarioId": null,
+      "objectiveIds": ["LO1"],
+      "sourceKeys": ["suite"],
+      "assessment": "practice",
+      "prompt": "Which destination handles this prepared casework referral in this exercise?",
+      "response": {
+        "kind": "choice",
+        "options": [
+          {
+            "id": "iccm",
+            "label": "ICCM — work on the prepared casework referral."
+          },
+          {
+            "id": "launcher",
+            "label": "App Launcher — open an authorized application."
+          },
+          {
+            "id": "library",
+            "label": "Knowledge Library — find applicable guidance."
+          }
+        ]
+      },
+      "success": [
+        {
+          "fact": "route.application",
+          "equals": "iccm"
+        }
+      ],
+      "feedback": [
+        {
+          "when": "choice:launcher",
+          "text": "The launcher opens applications. Choose the application that handles this work.",
+          "impact": "practice-only"
+        },
+        {
+          "when": "choice:library",
+          "text": "The Library provides guidance. The referral task belongs in its application.",
+          "impact": "practice-only"
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Read the purpose beside each destination.",
+          "independenceImpact": "none",
+          "action": "show-hint"
+        },
+        {
+          "level": 2,
+          "text": "The launcher opens tools and the Library supplies guidance; this task needs the casework application.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 3,
+          "text": "Choose ICCM for this prepared casework referral.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 4,
+          "text": "Review the hub explanation of application purposes.",
+          "independenceImpact": "supported",
+          "action": "open-related-lesson"
+        }
+      ],
+      "result": {
+        "message": "ICCM destination set.",
+        "worldEffect": "enable-hub-to-iccm-boarding"
+      },
+      "resume": [
+        "selected scenario and record",
+        "inspected fields and revision",
+        "accepted responses",
+        "completed prerequisites",
+        "assistance impact and attempt identity"
+      ],
+      "lessonId": "suite-text",
+      "defaultFailure": {
+        "text": "The launcher opens applications. Choose the application that handles this work.",
+        "impact": "practice-only"
+      }
+    },
+    {
+      "id": "R01",
+      "template": "D1",
+      "room": "records",
+      "requires": ["H01"],
+      "scenarioId": "A-104",
+      "objectiveIds": ["LO2"],
+      "sourceKeys": ["home", "library"],
+      "assessment": "practice",
+      "prompt": "Which resource applies to this referral handoff and the exercise date?",
+      "response": {
+        "kind": "choice",
+        "options": [
+          {
+            "id": "referral-guide",
+            "label": "Home Study Referrals in ICCM — November 17, 2026; referral preparation and handoff."
+          },
+          {
+            "id": "access-guide",
+            "label": "Application access SOP — account and access requests; not the referral procedure."
+          },
+          {
+            "id": "unrelated-update",
+            "label": "Unrelated feature update — a different task and scope."
+          }
+        ]
+      },
+      "success": [
+        {
+          "fact": "resource.selectedId",
+          "equals": "referral-guide"
+        }
+      ],
+      "feedback": [
+        {
+          "when": "choice:access-guide",
+          "text": "This explains access requests. Compare its task scope with the referral brief.",
+          "impact": "practice-only"
+        },
+        {
+          "when": "choice:unrelated-update",
+          "text": "A more recent update is not enough; it must apply to this task.",
+          "impact": "practice-only"
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Compare each title and its task description.",
+          "independenceImpact": "none",
+          "action": "show-hint"
+        },
+        {
+          "level": 2,
+          "text": "The brief concerns a referral handoff, not an access request.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 3,
+          "text": "Select Home Study Referrals in ICCM for this dated exercise.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 4,
+          "text": "Open the task-and-source example in the journal.",
+          "independenceImpact": "supported",
+          "action": "open-related-lesson"
+        }
+      ],
+      "result": {
+        "message": "Referral guide added to your journal.",
+        "worldEffect": "add-referral-resource"
+      },
+      "resume": [
+        "selected scenario and record",
+        "inspected fields and revision",
+        "accepted responses",
+        "completed prerequisites",
+        "assistance impact and attempt identity"
+      ],
+      "lessonId": "source-text",
+      "defaultFailure": {
+        "text": "This explains access requests. Compare its task scope with the referral brief.",
+        "impact": "practice-only"
+      }
+    },
+    {
+      "id": "R02",
+      "template": "I1",
+      "room": "records",
+      "requires": ["H01"],
+      "scenarioId": "A-104",
+      "objectiveIds": ["LO3"],
+      "sourceKeys": ["home"],
+      "assessment": "practice",
+      "prompt": "Inspect the subject, sponsor, and existing referral, then confirm the record matching A-104.",
+      "response": {
+        "kind": "record-confirmation",
+        "candidateBinding": "scenario.candidates",
+        "targetBinding": "scenario.targetRecordId",
+        "inspectBeforeConfirm": ["subjectId", "sponsorId", "existingReferral"]
+      },
+      "success": [
+        {
+          "fact": "identity.recordId",
+          "equals": "A-104-target"
+        },
+        {
+          "fact": "identity.subjectInspected",
+          "equals": true
+        },
+        {
+          "fact": "identity.sponsorInspected",
+          "equals": true
+        },
+        {
+          "fact": "identity.existingReferralInspected",
+          "equals": true
+        }
+      ],
+      "feedback": [
+        {
+          "when": "confirm:mismatch",
+          "text": "One required identifier differs from the brief. Compare the subject and sponsor before confirming.",
+          "impact": "practice-only"
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Compare the record fields with the brief.",
+          "independenceImpact": "none",
+          "action": "show-hint"
+        },
+        {
+          "level": 2,
+          "text": "A familiar-looking record is not enough; both subject and sponsor must match.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 3,
+          "text": "Confirm referral {referralId} for {subjectId} and {sponsorId}, after checking the existing referral.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 4,
+          "text": "Review the illustrated record-identification example.",
+          "independenceImpact": "supported",
+          "action": "open-related-lesson"
+        }
+      ],
+      "result": {
+        "message": "The existing prepared referral matches A-104.",
+        "worldEffect": "retain-confirmed-practice-record"
+      },
+      "resume": [
+        "selected scenario and record",
+        "inspected fields and revision",
+        "accepted responses",
+        "completed prerequisites",
+        "assistance impact and attempt identity"
+      ],
+      "lessonId": "identity-text",
+      "defaultFailure": {
+        "text": "One required identifier differs from the brief. Compare the subject and sponsor before confirming.",
+        "impact": "practice-only"
+      }
+    },
+    {
+      "id": "R03",
+      "template": "V1",
+      "room": "records",
+      "requires": ["R02"],
+      "scenarioId": "A-104",
+      "objectiveIds": ["LO4"],
+      "sourceKeys": ["home"],
+      "assessment": "practice",
+      "prompt": "Which evidence shows this handoff is still incomplete?",
+      "response": {
+        "kind": "evidence-selection",
+        "options": [
+          {
+            "id": "not-sent",
+            "label": "The current referral status is Not sent."
+          },
+          {
+            "id": "handoff-missing",
+            "label": "The practice brief says the receiving handoff is missing."
+          },
+          {
+            "id": "saved-icon",
+            "label": "A saved-record icon is visible."
+          }
+        ],
+        "requiredInspection": ["status", "brief"]
+      },
+      "success": [
+        {
+          "fact": "evidence.startingState",
+          "setEquals": ["not-sent", "handoff-missing"]
+        },
+        {
+          "fact": "workflow.status",
+          "equals": "Not sent"
+        }
+      ],
+      "feedback": [
+        {
+          "when": "claim:saved-proves-handoff",
+          "text": "The saved icon confirms persistence, not transmission. Inspect the status and the brief.",
+          "impact": "practice-only"
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Look at the status and the practice brief.",
+          "independenceImpact": "none",
+          "action": "show-hint"
+        },
+        {
+          "level": 2,
+          "text": "A record can be saved while the handoff is still missing.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 3,
+          "text": "Select Not sent and the brief's missing-handoff statement.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 4,
+          "text": "Review the Save and Send comparison.",
+          "independenceImpact": "supported",
+          "action": "open-related-lesson"
+        }
+      ],
+      "result": {
+        "message": "The record is saved; its handoff is incomplete.",
+        "worldEffect": "evaluate-practice-door"
+      },
+      "resume": [
+        "selected scenario and record",
+        "inspected fields and revision",
+        "accepted responses",
+        "completed prerequisites",
+        "assistance impact and attempt identity"
+      ],
+      "lessonId": "referral-text",
+      "defaultFailure": {
+        "text": "The saved icon confirms persistence, not transmission. Inspect the status and the brief.",
+        "impact": "practice-only"
+      }
+    },
+    {
+      "id": "P01",
+      "template": "S1",
+      "room": "practice",
+      "requires": ["R01", "R02", "R03"],
+      "scenarioId": "A-104",
+      "objectiveIds": ["LO5"],
+      "sourceKeys": ["home"],
+      "assessment": "practice",
+      "prompt": "For a fresh preparation example, arrange the four stages in their supported order.",
+      "response": {
+        "kind": "sequence",
+        "tokens": ["verify", "send", "check-records", "save"],
+        "precedence": [
+          ["check-records", "save"],
+          ["save", "send"],
+          ["send", "verify"]
+        ],
+        "labels": {
+          "check-records": "Check the intended records",
+          "save": "Save the prepared information",
+          "send": "Send when ready",
+          "verify": "Verify status and notification evidence"
+        }
+      },
+      "success": [
+        {
+          "fact": "sequence.order",
+          "equals": ["check-records", "save", "send", "verify"]
+        }
+      ],
+      "feedback": [
+        {
+          "when": "sequence:broken-dependency",
+          "text": "Check the first broken dependency. Identify the record before changing it, and verify after sending.",
+          "impact": "practice-only"
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Consider what must happen before a change and after a handoff.",
+          "independenceImpact": "none",
+          "action": "show-hint"
+        },
+        {
+          "level": 2,
+          "text": "Verification checks a result; it comes after the handoff action.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 3,
+          "text": "Arrange Check records, Save, Send, then Verify.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 4,
+          "text": "Open the four-step illustrated procedure.",
+          "independenceImpact": "supported",
+          "action": "open-related-lesson"
+        }
+      ],
+      "result": {
+        "message": "Procedure sequence connected.",
+        "worldEffect": "enable-guided-console"
+      },
+      "resume": [
+        "selected scenario and record",
+        "inspected fields and revision",
+        "accepted responses",
+        "completed prerequisites",
+        "assistance impact and attempt identity"
+      ],
+      "lessonId": "referral-text",
+      "defaultFailure": {
+        "text": "Check the first broken dependency. Identify the record before changing it, and verify after sending.",
+        "impact": "practice-only"
+      }
+    },
+    {
+      "id": "P02",
+      "template": "P1",
+      "room": "practice",
+      "requires": ["P01"],
+      "scenarioId": "A-104",
+      "objectiveIds": ["LO4", "LO6", "LO7"],
+      "sourceKeys": ["home"],
+      "assessment": "practice",
+      "prompt": "A-104 is already saved and ready in this exercise. Complete its handoff and inspect the result.",
+      "response": {
+        "kind": "workflow",
+        "actions": [
+          "inspect-identity",
+          "inspect-existing",
+          "save",
+          "send",
+          "inspect-status",
+          "inspect-recipients",
+          "claim-complete",
+          "create-duplicate"
+        ],
+        "lesson": "referral-text"
+      },
+      "success": [
+        {
+          "fact": "workflow.sent",
+          "equals": true
+        },
+        {
+          "fact": "workflow.status",
+          "equals": "Pending"
+        },
+        {
+          "fact": "workflow.postSendStatusInspected",
+          "equals": true
+        },
+        {
+          "fact": "workflow.postSendRecipientsInspected",
+          "equals": true
+        },
+        {
+          "fact": "workflow.evidenceIsCurrent",
+          "equals": true
+        }
+      ],
+      "feedback": [
+        {
+          "when": "save:unsent",
+          "text": "Saved. It remains Not sent; saving does not perform the handoff.",
+          "impact": "practice-only"
+        },
+        {
+          "when": "send:missing-check",
+          "text": "Confirm the intended record and review the existing referral before sending.",
+          "impact": "practice-only"
+        },
+        {
+          "when": "create-duplicate",
+          "text": "This exercise already has the prepared referral. Another record would not complete its handoff.",
+          "impact": "practice-only"
+        },
+        {
+          "when": "claim-complete:unverified",
+          "text": "Inspect the updated status and the notification evidence on this record.",
+          "impact": "practice-only"
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Look at this record's current status.",
+          "independenceImpact": "none",
+          "action": "show-hint"
+        },
+        {
+          "level": 2,
+          "text": "Saving preserves the record; the handoff requires a distinct action.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 3,
+          "text": "Use Send, then inspect Pending and the fictional notification panel.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 4,
+          "text": "Replay the send-and-verify example.",
+          "independenceImpact": "supported",
+          "action": "open-related-lesson"
+        }
+      ],
+      "result": {
+        "message": "Practice handoff verified.",
+        "worldEffect": "open-dispatch-door"
+      },
+      "resume": [
+        "selected scenario and record",
+        "inspected fields and revision",
+        "accepted responses",
+        "completed prerequisites",
+        "assistance impact and attempt identity"
+      ],
+      "lessonId": "referral-text",
+      "defaultFailure": {
+        "text": "Saved. It remains Not sent; saving does not perform the handoff.",
+        "impact": "practice-only"
+      }
+    },
+    {
+      "id": "F01",
+      "template": "I1",
+      "room": "dispatch",
+      "requires": ["P02"],
+      "scenarioId": "B-207",
+      "objectiveIds": ["LO3"],
+      "sourceKeys": ["home"],
+      "assessment": "independent-attempt",
+      "prompt": "{briefId} is a new prepared referral. Inspect the records and confirm the one matching its brief.",
+      "response": {
+        "kind": "record-confirmation",
+        "candidateBinding": "scenario.candidates",
+        "targetBinding": "scenario.targetRecordId",
+        "inspectBeforeConfirm": ["subjectId", "sponsorId", "existingReferral"]
+      },
+      "success": [
+        {
+          "fact": "identity.recordId",
+          "equals": "B-207-target"
+        },
+        {
+          "fact": "identity.subjectInspected",
+          "equals": true
+        },
+        {
+          "fact": "identity.sponsorInspected",
+          "equals": true
+        },
+        {
+          "fact": "identity.existingReferralInspected",
+          "equals": true
+        }
+      ],
+      "feedback": [
+        {
+          "when": "confirm:unviewed-fields",
+          "text": "Open the record details to view the listed identity and existing-referral fields first.",
+          "impact": "none"
+        },
+        {
+          "when": "confirm:mismatch",
+          "text": "The confirmed record does not match the brief. Compare the required identifiers; this attempt will continue as supported practice.",
+          "impact": "supported"
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Compare the brief with the fields on the records.",
+          "independenceImpact": "none",
+          "action": "show-hint"
+        },
+        {
+          "level": 2,
+          "text": "Both required identifiers and the existing referral must match.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 3,
+          "text": "Confirm the target record identified by this brief after inspecting its fields.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 4,
+          "text": "Review the record-identification example, then return to this assignment.",
+          "independenceImpact": "supported",
+          "action": "open-related-lesson"
+        }
+      ],
+      "result": {
+        "message": "New assignment record confirmed.",
+        "worldEffect": "enable-independent-dispatch"
+      },
+      "resume": [
+        "selected scenario and record",
+        "inspected fields and revision",
+        "accepted responses",
+        "completed prerequisites",
+        "assistance impact and attempt identity"
+      ],
+      "lessonId": "identity-text",
+      "defaultFailure": {
+        "text": "The confirmed record does not match the brief. Compare the required identifiers; this attempt will continue as supported practice.",
+        "impact": "supported"
+      }
+    },
+    {
+      "id": "F02",
+      "template": "P1",
+      "room": "dispatch",
+      "requires": ["F01"],
+      "scenarioId": "B-207",
+      "objectiveIds": ["LO4", "LO6"],
+      "sourceKeys": ["home"],
+      "assessment": "independent-attempt",
+      "prompt": "Complete the missing handoff on the confirmed prepared record.",
+      "response": {
+        "kind": "workflow",
+        "actions": [
+          "inspect-identity",
+          "inspect-existing",
+          "save",
+          "send",
+          "inspect-status",
+          "inspect-recipients",
+          "claim-complete",
+          "create-duplicate"
+        ],
+        "lesson": "referral-text"
+      },
+      "success": [
+        {
+          "fact": "workflow.sent",
+          "equals": true
+        },
+        {
+          "fact": "workflow.status",
+          "equals": "Pending"
+        }
+      ],
+      "feedback": [
+        {
+          "when": "send:wrong-record",
+          "text": "This is not the confirmed target. Return to the intended record; continue this attempt as supported practice.",
+          "impact": "supported"
+        },
+        {
+          "when": "send:missing-check",
+          "text": "Open the required record details first; the remaining check is listed beside the action.",
+          "impact": "none"
+        },
+        {
+          "when": "create-duplicate",
+          "text": "The prepared referral already exists. Continue on that record; this attempt is supported practice.",
+          "impact": "supported"
+        },
+        {
+          "when": "claim-complete:unsent",
+          "text": "This record is still Not sent. The handoff is incomplete; continue as supported practice.",
+          "impact": "supported"
+        },
+        {
+          "when": "save:unsent",
+          "text": "Saved. Status remains Not sent.",
+          "impact": "none"
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Inspect the current status on the confirmed record.",
+          "independenceImpact": "none",
+          "action": "show-hint"
+        },
+        {
+          "level": 2,
+          "text": "A save alone does not transmit this prepared record.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 3,
+          "text": "Use the separate Send action when the exercise prerequisites are met.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 4,
+          "text": "Replay the handoff example, then complete this record as supported practice.",
+          "independenceImpact": "supported",
+          "action": "open-related-lesson"
+        }
+      ],
+      "result": {
+        "message": "Handoff action completed. Verify its result next.",
+        "worldEffect": "enable-independent-verification"
+      },
+      "resume": [
+        "selected scenario and record",
+        "inspected fields and revision",
+        "accepted responses",
+        "completed prerequisites",
+        "assistance impact and attempt identity"
+      ],
+      "lessonId": "referral-text",
+      "defaultFailure": {
+        "text": "This is not the confirmed target. Return to the intended record; continue this attempt as supported practice.",
+        "impact": "supported"
+      }
+    },
+    {
+      "id": "F03",
+      "template": "V1",
+      "room": "dispatch",
+      "requires": ["F02"],
+      "scenarioId": "B-207",
+      "objectiveIds": ["LO7"],
+      "sourceKeys": ["home"],
+      "assessment": "independent-attempt",
+      "prompt": "Show that the intended referral reached this exercise's expected handoff state.",
+      "response": {
+        "kind": "evidence-selection",
+        "options": [
+          {
+            "id": "button-click",
+            "label": "The Send button was clicked."
+          },
+          {
+            "id": "current-pending",
+            "label": "Pending on the current target referral."
+          },
+          {
+            "id": "old-screenshot",
+            "label": "An earlier screenshot or the demonstration result."
+          },
+          {
+            "id": "current-notifications",
+            "label": "Notification evidence for this referral revision."
+          }
+        ],
+        "requiredInspection": ["post-send-status", "post-send-recipients"]
+      },
+      "success": [
+        {
+          "fact": "workflow.sent",
+          "equals": true
+        },
+        {
+          "fact": "workflow.status",
+          "equals": "Pending"
+        },
+        {
+          "fact": "workflow.postSendStatusInspected",
+          "equals": true
+        },
+        {
+          "fact": "workflow.postSendRecipientsInspected",
+          "equals": true
+        },
+        {
+          "fact": "workflow.evidenceIsCurrent",
+          "equals": true
+        },
+        {
+          "fact": "evidence.result",
+          "setEquals": ["current-pending", "current-notifications"]
+        }
+      ],
+      "feedback": [
+        {
+          "when": "verify:unviewed-current-field",
+          "text": "Open the current result details to view the remaining status or notification field. No additional acknowledgment is needed.",
+          "impact": "none"
+        },
+        {
+          "when": "claim:stale-or-other-record",
+          "text": "Use evidence from the current target record after the handoff. This attempt continues as supported practice.",
+          "impact": "supported"
+        },
+        {
+          "when": "claim:button-only",
+          "text": "A click does not establish the resulting state. Inspect this record's status and notification evidence; continue as supported practice.",
+          "impact": "supported"
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Inspect the result fields on the current record.",
+          "independenceImpact": "none",
+          "action": "show-hint"
+        },
+        {
+          "level": 2,
+          "text": "The defined handoff needs both the expected status and notification evidence.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 3,
+          "text": "Select current Pending and the current notification evidence after inspecting both.",
+          "independenceImpact": "supported",
+          "action": "show-hint"
+        },
+        {
+          "level": 4,
+          "text": "Review the verification example, then finish this attempt as supported practice.",
+          "independenceImpact": "supported",
+          "action": "open-related-lesson"
+        }
+      ],
+      "result": {
+        "message": "Handoff verified. Record independent completion only if this attempt remained eligible.",
+        "worldEffect": "acknowledge-dispatch-and-complete-pilot"
+      },
+      "resume": [
+        "selected scenario and record",
+        "inspected fields and revision",
+        "accepted responses",
+        "completed prerequisites",
+        "assistance impact and attempt identity"
+      ],
+      "lessonId": "referral-text",
+      "defaultFailure": {
+        "text": "Some current evidence is still missing. The remaining requirement is shown beside this check.",
+        "impact": "none"
+      }
+    }
+  ],
+  "variants": [
+    {
+      "id": "D1-V1",
+      "template": "D1",
+      "demand": "cosmetic",
+      "parameters": {
+        "resourceOrder": ["referral-guide", "access-guide", "unrelated-update"],
+        "titleWording": "full",
+        "briefPresentation": "console"
+      }
+    },
+    {
+      "id": "D1-V2",
+      "template": "D1",
+      "demand": "cosmetic",
+      "parameters": {
+        "resourceOrder": ["access-guide", "unrelated-update", "referral-guide"],
+        "titleWording": "full",
+        "briefPresentation": "journal"
+      }
+    },
+    {
+      "id": "D1-V3",
+      "template": "D1",
+      "demand": "cosmetic",
+      "parameters": {
+        "resourceOrder": ["unrelated-update", "referral-guide", "access-guide"],
+        "titleWording": "task-first",
+        "briefPresentation": "console"
+      }
+    },
+    {
+      "id": "D1-V4",
+      "template": "D1",
+      "demand": "cosmetic",
+      "parameters": {
+        "resourceOrder": ["access-guide", "referral-guide", "unrelated-update"],
+        "titleWording": "date-first",
+        "briefPresentation": "journal"
+      }
+    },
+    {
+      "id": "R1-V1",
+      "template": "R1",
+      "demand": "cosmetic",
+      "parameters": {
+        "optionOrder": ["iccm", "launcher", "library"],
+        "requestWording": "prepared-referral",
+        "briefPresentation": "console"
+      }
+    },
+    {
+      "id": "R1-V2",
+      "template": "R1",
+      "demand": "cosmetic",
+      "parameters": {
+        "optionOrder": ["launcher", "library", "iccm"],
+        "requestWording": "complete-casework-handoff",
+        "briefPresentation": "journal"
+      }
+    },
+    {
+      "id": "R1-V3",
+      "template": "R1",
+      "demand": "cosmetic",
+      "parameters": {
+        "optionOrder": ["library", "iccm", "launcher"],
+        "requestWording": "inspect-existing-referral",
+        "briefPresentation": "console"
+      }
+    },
+    {
+      "id": "R1-V4",
+      "template": "R1",
+      "demand": "cosmetic",
+      "parameters": {
+        "optionOrder": ["launcher", "iccm", "library"],
+        "requestWording": "verify-referral-handoff",
+        "briefPresentation": "journal"
+      }
+    },
+    {
+      "id": "I1-V1",
+      "template": "I1",
+      "demand": "scaffolding",
+      "parameters": {
+        "scenarioId": "A-104",
+        "candidateOrder": ["target", "wrong-subject", "wrong-sponsor"],
+        "mismatchEmphasis": "subject"
+      }
+    },
+    {
+      "id": "I1-V2",
+      "template": "I1",
+      "demand": "scaffolding",
+      "parameters": {
+        "scenarioId": "A-104",
+        "candidateOrder": ["wrong-sponsor", "target", "wrong-subject"],
+        "mismatchEmphasis": "sponsor"
+      }
+    },
+    {
+      "id": "I1-V3",
+      "template": "I1",
+      "demand": "cosmetic",
+      "parameters": {
+        "scenarioId": "A-104",
+        "candidateOrder": ["wrong-subject", "wrong-sponsor", "target"],
+        "mismatchEmphasis": "none"
+      }
+    },
+    {
+      "id": "I1-V4",
+      "template": "I1",
+      "demand": "cosmetic",
+      "parameters": {
+        "scenarioId": "A-104",
+        "candidateOrder": ["wrong-sponsor", "wrong-subject", "target"],
+        "mismatchEmphasis": "none"
+      }
+    },
+    {
+      "id": "S1-V1",
+      "template": "S1",
+      "demand": "cosmetic",
+      "parameters": {
+        "initialOrder": ["verify", "send", "check-records", "save"],
+        "presentation": "bench"
+      }
+    },
+    {
+      "id": "S1-V2",
+      "template": "S1",
+      "demand": "cosmetic",
+      "parameters": {
+        "initialOrder": ["save", "check-records", "verify", "send"],
+        "presentation": "journal"
+      }
+    },
+    {
+      "id": "S1-V3",
+      "template": "S1",
+      "demand": "cosmetic",
+      "parameters": {
+        "initialOrder": ["send", "verify", "save", "check-records"],
+        "presentation": "bench"
+      }
+    },
+    {
+      "id": "S1-V4",
+      "template": "S1",
+      "demand": "cosmetic",
+      "parameters": {
+        "initialOrder": ["check-records", "verify", "send", "save"],
+        "presentation": "journal"
+      }
+    },
+    {
+      "id": "P1-V1",
+      "template": "P1",
+      "demand": "cosmetic",
+      "parameters": {
+        "scenarioId": "A-104",
+        "startingCondition": "saved-not-sent",
+        "guidance": "expanded"
+      }
+    },
+    {
+      "id": "P1-V2",
+      "template": "P1",
+      "demand": "scaffolding",
+      "parameters": {
+        "scenarioId": "A-104",
+        "startingCondition": "saved-not-sent",
+        "guidance": "compact"
+      }
+    },
+    {
+      "id": "P1-V3",
+      "template": "P1",
+      "demand": "reasoning",
+      "parameters": {
+        "scenarioId": "A-104",
+        "startingCondition": "pending-unverified",
+        "guidance": "compact"
+      }
+    },
+    {
+      "id": "P1-V4",
+      "template": "P1",
+      "demand": "scaffolding",
+      "parameters": {
+        "scenarioId": "A-104",
+        "startingCondition": "saved-not-sent",
+        "guidance": "none"
+      }
+    },
+    {
+      "id": "V1-V1",
+      "template": "V1",
+      "demand": "cosmetic",
+      "parameters": {
+        "scenarioId": "A-104",
+        "evidenceOrder": ["current-pending", "current-notifications", "old-screenshot", "button-click"],
+        "presentation": "console"
+      }
+    },
+    {
+      "id": "V1-V2",
+      "template": "V1",
+      "demand": "cosmetic",
+      "parameters": {
+        "scenarioId": "A-104",
+        "evidenceOrder": ["button-click", "current-notifications", "old-screenshot", "current-pending"],
+        "presentation": "console"
+      }
+    },
+    {
+      "id": "V1-V3",
+      "template": "V1",
+      "demand": "cosmetic",
+      "parameters": {
+        "scenarioId": "A-104",
+        "evidenceOrder": ["old-screenshot", "current-pending", "current-notifications", "button-click"],
+        "presentation": "journal"
+      }
+    },
+    {
+      "id": "V1-V4",
+      "template": "V1",
+      "demand": "cosmetic",
+      "parameters": {
+        "scenarioId": "A-104",
+        "evidenceOrder": ["current-notifications", "button-click", "current-pending", "old-screenshot"],
+        "presentation": "console"
+      }
+    }
+  ],
+  "assessment": {
+    "encounterIds": ["F01", "F02", "F03"],
+    "firstScenario": "B-207",
+    "freshRetryScenario": "C-318",
+    "reservedTransferScenario": "D-429",
+    "scenarioBinding": "Override all three F encounter scenario and identity bindings together when starting the fresh retry.",
+    "supportedOn": [
+      "substantive incorrect confirmation",
+      "unsupported completion claim",
+      "answer-revealing feedback",
+      "hint tagged supported",
+      "substantive invalid dispatch attempt; a missing viewed-field prerequisite is neutral",
+      "worked lesson or answer-revealing resource shown through any entry point"
+    ],
+    "neutralOn": [
+      "navigation",
+      "opening or inspecting alternatives",
+      "early result inspection",
+      "unchanged Save",
+      "closing a panel",
+      "accessibility settings",
+      "navigation-only hint",
+      "viewing required details or receiving a neutral missing-field instruction"
+    ],
+    "exposureRule": "Previously exposed supported records can be repeated for practice, but cannot newly earn independent completion. Practice variations use A-104; B-207 and C-318 are protected from earlier teaching exposure.",
+    "stationCompletion": "F03 success completes the mission as independent or supported according to the current attempt; only an eligible fresh attempt earns independent-referral-skill.",
+    "introduction": "This is a new practice assignment. Opening and comparing records is safe. Correctly complete and verify it without task-solving guidance for an Independent result. Worked lessons or answer-revealing hints make this attempt Supported practice; you can still finish, then try a fresh record. Confirm record, Send, and Verify result commit decisions.",
+    "statusLabels": ["Independent attempt", "Supported practice", "Previously exposed practice"],
+    "lessonAccessRule": "Apply the lesson independenceImpact whenever relevant content is displayed during F01-F03, through Help, journal, resource card, response shortcut, text fallback, media replay, or a relevant external procedure link. Apply it immediately if such content is still displayed when an attempt begins.",
+    "copyBinding": "Resolve brief, prompt, hints, acknowledgments, candidates, and expected evidence from the active scenario; allow only briefId, subjectId, sponsorId, and referralId text tokens. Internal candidate IDs and answer metadata are never learner-facing.",
+    "evidenceOrders": {
+      "B-207": ["button-click", "current-pending", "old-screenshot", "current-notifications"],
+      "C-318": ["old-screenshot", "current-notifications", "button-click", "current-pending"],
+      "D-429": ["current-notifications", "old-screenshot", "current-pending", "button-click"]
+    }
+  },
+  "hints": {
+    "automaticText": "Need a hint? You can ask me.",
+    "activeStallSeconds": 90,
+    "recentInputSeconds": 30,
+    "repeatedSameErrorCount": 2,
+    "exclusions": [
+      "reading",
+      "lesson or video playback",
+      "text editing",
+      "pause, settings, and navigation menus",
+      "paused",
+      "unfocused",
+      "travel"
+    ],
+    "maxAutomaticOffersPerStep": 1,
+    "declineScope": "current-room",
+    "automaticAdvancesLevel": false,
+    "alwaysAvailableThroughHelp": true,
+    "activeDecisionPanelEligible": true,
+    "repeatedErrorOfferDuringDecisionPanel": true,
+    "suggestionModes": ["automatic", "ask-only"],
+    "quietPetIsSeparateVisualSetting": true
+  },
+  "generation": {
+    "placement": "fixed-pilot-layout",
+    "scenarioSelection": "authored-and-constrained",
+    "reservedExcluded": ["D-429"],
+    "preserve": [
+      "procedure rules",
+      "permission meaning",
+      "source version",
+      "status semantics",
+      "valid dependency order"
+    ],
+    "deterministicSave": [
+      "seed",
+      "selected variant IDs",
+      "bound scenario values",
+      "option orders",
+      "target identities",
+      "record revision and inspected evidence",
+      "attempt exposure",
+      "hint impacts"
+    ],
+    "invalidIf": [
+      "unknown reference",
+      "dependency cycle",
+      "wrong target binding",
+      "unreachable required resource",
+      "incompatible state",
+      "evidence from another record or revision",
+      "unsupported procedure change",
+      "reserved-transfer scenario in ordinary generation",
+      "assessment-protected scenario exposed by guided practice before its assigned assessment",
+      "practice variant retains independent credit or a live mission completion effect"
+    ],
+    "workflowRules": [
+      "Opening a record is read-only. Confirmation requires inspected identity and existing-referral fields.",
+      "Send on the correct, confirmed, prepared and permitted record changes Not sent to Pending, increments revision once, and invalidates earlier result inspections.",
+      "Repeat Send and unchanged Save do not create a new dispatch or reverse the state.",
+      "Verification requires Pending plus status and notification inspections on the same target at the current revision.",
+      "A completion acknowledgment cannot stand in for the required evidence."
+    ],
+    "ordinaryPracticeScenarioIds": ["A-104"],
+    "assessmentProtectedScenarioIds": ["B-207", "C-318"],
+    "candidatePresentation": {
+      "order": "authored-counterbalanced-by-scenario",
+      "persistOrder": true,
+      "internalIdsVisible": false,
+      "visibleFields": ["label", "subjectId", "sponsorId", "referralId"]
+    },
+    "inspectionRule": "A current field earns inspection when brought into view through its details panel, existing visible updated field, scroll, or assistive focus. No dwell timer or extra confirmation click. Missing UI exposure is neutral and explicitly identified; stale revisions never count.",
+    "variantUse": "Isolated practice copies only: force assessment=practice, a practice-only completion effect, and no mutation or completion credit in the live mission. This includes variants based on F03."
+  }
+}

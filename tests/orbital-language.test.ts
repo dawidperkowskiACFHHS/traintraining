@@ -5,7 +5,7 @@ import { QUESTIONS, resolveEvidence, valueAt } from '../src/questions';
 import { questionPresentation, orbitalCopy } from '../src/orbital-language';
 import { investigationRestriction } from '../src/investigation';
 import { pathfind, walkable } from '../src/local';
-import { orbitalDeck } from '../src/orbital-deck';
+import { orbitalDeck, ORBITAL_DECK_VERSION } from '../src/orbital-deck';
 
 describe('Academy clue presentation and room circulation', () => {
   it('keeps valid crew positions and match progress when updating the previous deck', () => {
@@ -13,10 +13,11 @@ describe('Academy clue presentation and room circulation', () => {
     prepareSpaceTraining(s, 'free', 'seeker', 3);
     s.training!.deckVersion = 4;
     s.time = 130;
-    Object.assign(s.actors[0], { x: 27.5, y: 18.5 });
+    const position = { ...s.world.stations[0].local.bridge };
+    Object.assign(s.actors[0], position);
     const hand = [...s.hand];
     expect(upgradeOrbitalDecks(s)).toBe(true);
-    expect(s.actors[0]).toMatchObject({ x: 27.5, y: 18.5 });
+    expect(s.actors[0]).toMatchObject(position);
     expect(s.time).toBe(130);
     expect(s.hand).toEqual(hand);
     expect(s.training?.chapter).toBe(3);
@@ -63,7 +64,7 @@ describe('Academy clue presentation and room circulation', () => {
     expect(orbitalCopy(s, 'Lake Lumen · 25 km · 19 districts')).toBe(
       'Lumen beacon · 25 navigation units · 19 stations',
     );
-    expect(deserialize(serialize(s)).training?.deckVersion).toBe(6);
+    expect(deserialize(serialize(s)).training?.deckVersion).toBe(ORBITAL_DECK_VERSION);
   });
   it('keeps every compartment and field lead reachable through grouped furnishings', () => {
     for (let i = 0; i < 4; i++) {
@@ -80,15 +81,16 @@ describe('Academy clue presentation and room circulation', () => {
       expect(
         new Set(town.props.filter((p) => p.kind === 'station-chair').map((p) => p.facing)).size,
       ).toBeGreaterThan(2);
-      for (const [x, y, facing] of [
-        [32, 9, 1],
-        [37, 9, 3],
-        [34, 11, 0],
-        [36, 11, 0],
-      ])
-        expect(town.props.find((p) => p.kind === 'station-chair' && p.x === x && p.y === y)?.facing).toBe(
-          facing,
-        );
+      if (i === 0)
+        for (const [x, y, facing] of [
+          [32, 9, 1],
+          [37, 9, 3],
+          [34, 11, 0],
+          [36, 11, 0],
+        ])
+          expect(town.props.find((p) => p.kind === 'station-chair' && p.x === x && p.y === y)?.facing).toBe(
+            facing,
+          );
     }
   });
 });

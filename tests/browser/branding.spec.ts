@@ -5,8 +5,9 @@ test('browser and install icons load at their declared sizes with safe maskable 
   page,
 }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('Last Stop');
-  await expect(page.locator('.title-emblem')).toBeVisible();
+  await expect(page).toHaveTitle('Horizon Discovery');
+  await expect(page.getByRole('button', { name: 'ORRbit Academy', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Last Stop', exact: true })).toBeVisible();
   const result = await page.evaluate(async () => {
     const manifestUrl = new URL(document.querySelector<HTMLLinkElement>('link[rel=manifest]')!.href);
     const manifest = await (await fetch(manifestUrl)).json();
@@ -29,7 +30,7 @@ test('browser and install icons load at their declared sizes with safe maskable 
             if (rgba[i + 3] !== 255) opaque = false;
             if (
               Math.hypot(x + 0.5 - img.width / 2, y + 0.5 - img.height / 2) > img.width * 0.4 &&
-              (rgba[i] !== 11 || rgba[i + 1] !== 28 || rgba[i + 2] !== 43)
+              (rgba[i] !== 24 || rgba[i + 1] !== 24 || rgba[i + 2] !== 32)
             )
               safe = false;
           }
@@ -40,13 +41,43 @@ test('browser and install icons load at their declared sizes with safe maskable 
     apple.src = document.querySelector<HTMLLinkElement>('link[rel=apple-touch-icon]')!.href;
     await apple.decode();
     const ico = await fetch(document.querySelector<HTMLLinkElement>('link[rel=icon][sizes=any]')!.href);
-    return { rows, apple: apple.width, ico: ico.status, background: manifest.background_color };
+    return { rows, apple: apple.width, ico: ico.status, background: manifest.background_color, name: manifest.name, shortName: manifest.short_name };
   });
   expect(result.rows).toHaveLength(4);
   expect(result.rows.every((icon) => icon.expected === icon.actual && icon.opaque && icon.safe)).toBe(true);
   expect(result.apple).toBe(180);
   expect(result.ico).toBe(200);
-  expect(result.background).toBe('#0b1c2b');
+  expect(result.background).toBe('#181820');
+  expect(result.name).toBe('Horizon Discovery');
+  expect(result.shortName).toBe('Horizon Discovery');
+});
+
+test('initial loading identifies Horizon Discovery before the game module arrives', async ({ page }) => {
+  let releaseModule!: () => void;
+  const held = new Promise<void>((resolve) => {
+    releaseModule = resolve;
+  });
+  await page.route(/\/src\/bootstrap\.ts(?:\?.*)?$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  try {
+    await page.goto('/', { waitUntil: 'commit' });
+    const loading = page.locator('.boot-screen');
+    await expect(loading).toContainText('Horizon Discovery');
+    await expect(loading.locator('img')).toHaveAttribute('src', '/brand/shared-mark.svg');
+    await expect
+      .poll(() =>
+        loading.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+      )
+      .toBe(true);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(loading.locator('img')).toHaveCSS('animation-name', 'none');
+    await page.screenshot({ path: 'artifacts/brand/shared-loading.png', animations: 'disabled' });
+  } finally {
+    releaseModule();
+  }
+  await expect(page.getByRole('dialog', { name: 'Main menu', exact: true })).toBeVisible();
 });
 
 test('the title branding stays readable at normal and large text sizes', async ({ page }) => {
@@ -57,12 +88,13 @@ test('the title branding stays readable at normal and large text sizes', async (
   for (const width of [1280, 880]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
-    const start = page.getByRole('button', { name: 'New journey', exact: true });
+    const start = page.locator('[data-academy=menu-new]');
     await expect(start).toBeVisible();
-    const mark = (await page.locator('.title-emblem').boundingBox())!;
-    const lettering = (await page.locator('.title-mark').boundingBox())!;
-    expect(mark.x + mark.width).toBeLessThanOrEqual(lettering.x);
-    expect(lettering.x + lettering.width).toBeLessThanOrEqual(width);
+    for (const name of ['ORRbit Academy', 'Last Stop']) {
+      const heading = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(heading.x).toBeGreaterThanOrEqual(0);
+      expect(heading.x + heading.width).toBeLessThanOrEqual(width);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `artifacts/brand/title-${width}.png`, animations: 'disabled' });
   }

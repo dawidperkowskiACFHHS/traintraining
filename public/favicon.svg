@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" shape-rendering="crispEdges">
-  <title>Last Stop</title>
-  <rect width="32" height="32" rx="6" fill="#0b1c2b"/>
-  <path d="M8 3H24V5H26V13H24V18H26V25H24V29H8V27H6V19H8V13H6V5H8Z" fill="#ecc787"/>
-  <path d="M12 6H20V8H22V20H20V22H12V20H10V8H12Z" fill="#0b1c2b"/>
-  <path d="M12 8H20V19H12Z" fill="#447fd7"/>
-  <path d="M12 10H15V14H12ZM17 10H20V14H17Z" fill="#c4e6df"/>
-  <path d="M12 16H14V18H12ZM18 16H20V18H18Z" fill="#fff1bf"/>
-  <path d="M12 22H14L11 27H9ZM18 22H20L23 27H21Z" fill="#0b1c2b"/>
-  <path d="M11 24H21V25H11Z" fill="#0b1c2b"/>
+  <title>ORRbit Academy and Last Stop</title>
+  <path d="M3 0H29V2H31V4H32V28H30V30H28V32H4V30H2V28H0V4H2V2H3Z" fill="#181820"/>
+  <path d="M12 5H21V7H24V10H26V17H23V20H12V18H9V11H10V7H12Z" fill="#205060"/>
+  <path d="M12 7H17V10H14V13H11V10H12ZM20 12H24V17H20V19H17V15H20Z" fill="#489048"/>
+  <path d="M8 18H6V13H8V10H11V8H15V6H22V8H16V10H12V12H10V15H8Z" fill="#f89828"/>
+  <path d="M25 2H27V4H29V6H27V8H25V6H23V4H25Z" fill="#f8d038"/>
+  <path d="M10 16H19V18H21V24H19V26H10V24H9V18H10Z" fill="#b0b0b8"/>
+  <path d="M11 18H14V21H11ZM16 18H19V21H16Z" fill="#181820"/>
+  <path d="M10 23H12V24H10ZM18 23H20V24H18Z" fill="#f8d038"/>
+  <path d="M11 26H13L11 30H8ZM17 26H19L22 30H19Z" fill="#707078"/>
 </svg>

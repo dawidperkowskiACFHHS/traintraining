@@ -1,20 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" shape-rendering="crispEdges">
-  <title>Last Stop</title>
-  <rect id="surface" width="64" height="64" rx="12" fill="#0b1c2b"/>
-  <rect id="edge" x="1" y="1" width="62" height="62" rx="11" stroke="#486675" stroke-width="2"/>
+  <title>ORRbit Academy and Last Stop</title>
+  <path id="surface" d="M6 0H58V4H62V8H64V56H60V60H56V64H8V60H4V56H0V8H4V4H6Z" fill="#181820"/>
+  <path id="edge" d="M8 3H56V5H60V9H62V55H58V59H54V61H10V59H6V55H3V9H6V5H8Z" stroke="#707078" stroke-width="2"/>
   <g id="emblem">
-    <path d="M17 6H47V10H52V26H48V36H52V50H47V57H17V53H12V37H16V27H12V10H17Z" fill="#ecc787"/>
-    <path d="M19 9H44V12H17V24H20V39H16V49H20V53H44V50H48V39H44V23H48V13H44V9" fill="#c69b62"/>
-    <path d="M24 12H40V15H44V39H41V44H23V41H20V16H24Z" fill="#0b1c2b"/>
-    <path d="M25 15H39V18H41V36H38V40H26V37H23V18H25Z" fill="#447fd7"/>
-    <path d="M25 15H39V18H25Z" fill="#8ebcf0"/>
-    <path d="M25 20H39V29H25Z" fill="#c4e6df"/>
-    <path d="M31 20H33V29H31Z" fill="#17384c"/>
-    <path d="M25 27H39V29H25Z" fill="#75afc0"/>
-    <path d="M25 32H29V35H25ZM35 32H39V35H35Z" fill="#fff1bf"/>
-    <path d="M28 38H36V40H28Z" fill="#17384c"/>
-    <path d="M25 44H28L23 53H19ZM36 44H39L45 53H41Z" fill="#0b1c2b"/>
-    <path d="M24 46H40V48H24ZM22 51H42V53H22Z" fill="#0b1c2b"/>
-    <path d="M43 10H47V15H43Z" fill="#bc705c"/>
+    <path d="M25 10H41V13H47V18H51V34H47V40H41V44H25V41H19V35H15V20H19V14H25Z" fill="#205060"/>
+    <path d="M25 13H35V17H30V23H25V28H19V20H23V16H25ZM38 25H47V34H42V40H36V35H32V29H38Z" fill="#489048"/>
+    <path d="M18 39H14V35H11V27H15V21H19V18H23V15H28V12H36V9H47V12H51V17H47V14H37V17H29V20H23V23H19V29H15V34H18Z" fill="#f89828"/>
+    <path d="M46 8H50V4H54V8H58V12H54V16H50V12H46Z" fill="#f8d038"/>
+    <path d="M21 31H39V34H42V48H38V52H22V49H18V35H21Z" fill="#b0b0b8"/>
+    <path d="M22 35H38V43H22Z" fill="#181820"/>
+    <path d="M24 36H29V41H24ZM32 36H36V41H32Z" fill="#287878"/>
+    <path d="M21 45H25V48H21ZM35 45H39V48H35Z" fill="#f8d038"/>
+    <path d="M26 47H34V50H26Z" fill="#403040"/>
+    <path d="M23 52H27L23 59H18ZM34 52H38L43 59H38Z" fill="#707078"/>
+    <path d="M22 55H39V57H22Z" fill="#b0b0b8"/>
   </g>
 </svg>

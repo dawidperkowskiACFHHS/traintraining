@@ -1,9 +1,8 @@
 import './academy.css';
-import { orbitalDeck } from './orbital-deck';
-import { ORRBI_SOURCE, orrbiCrewCanvas, orrbiPortrait } from './orrbi';
+import { orrbiPortrait } from './orrbi';
 import { fieldRewardMessage, type FieldReward } from './space-training';
 import type { StationAssignmentSummary } from './station-assignment';
-import { STATION_ART, stationDeckCanvas, type StationArt } from './station-kit';
+import { PRACTICE_BRIEF, type fieldLesson, type LessonAction } from './field-lesson';
 import {
   CHAPTERS,
   KNOWLEDGE,
@@ -38,6 +37,9 @@ const esc = (v: unknown) =>
 const button = (action: string, label: string, extra = '') =>
   `<button type="button" data-academy="${action}" ${extra}>${label}</button>`;
 type Panel =
+  | 'orientation'
+  | 'practice-brief'
+  | 'iccm-lab'
   | 'briefing'
   | 'ask'
   | 'lesson'
@@ -56,8 +58,6 @@ export class Academy {
   private mode: 'free' | 'story' = 'free';
   private role: CrewRole = 'seeker';
   private chapter = 0;
-  private launcher = true;
-  private launcherOptions = false;
   private panel: Panel = 'briefing';
   private step = 0;
   private practiceAnswer: boolean | null = null;
@@ -78,12 +78,10 @@ export class Academy {
   constructor(
     private onOpen: () => void,
     private onClose: () => void,
-    private onLaunch: (mode: 'free' | 'story', role: CrewRole, chapter: number) => void,
     private onReward: () => FieldReward,
-    private onResume: () => void,
     private onPreferences: (settings: { reducedMotion: boolean; textScale: number }) => void,
-    private onChallenges: () => void,
     private onFieldAssignment: (verify: boolean) => StationAssignmentSummary,
+    private onLearning: (action: LessonAction) => ReturnType<typeof fieldLesson>,
   ) {
     this.root.id = 'academy';
     this.root.className = 'academy';
@@ -117,7 +115,9 @@ export class Academy {
         this.chapter = this.nextChapter();
         this.save();
         this.render();
-        this.root.querySelector<HTMLSelectElement>('[name="academy-track"]')?.focus();
+        this.root
+          .querySelector<HTMLElement>('[name="academy-track"]:checked, select[name="academy-track"]')
+          ?.focus();
       }
       if (el.name === 'academy-motion') {
         this.reduced = el.checked;
@@ -135,8 +135,7 @@ export class Academy {
       if (e.key === 'Escape') {
         e.stopPropagation();
         e.preventDefault();
-        if (this.launcher && this.launcherOptions) this.act('title-play', this.root);
-        else this.close();
+        this.close();
       }
       if (e.key === 'Tab') {
         const n = this.focusables();
@@ -150,11 +149,6 @@ export class Academy {
       }
     });
   }
-  open(settings: { reducedMotion: boolean; textScale: number }) {
-    this.launcher = true;
-    this.launcherOptions = false;
-    this.begin(settings);
-  }
   openTerminal(
     settings: { reducedMotion: boolean; textScale: number },
     mode: 'free' | 'story',
@@ -162,7 +156,6 @@ export class Academy {
     chapter: number,
     panel: Panel = 'briefing',
   ) {
-    this.launcher = false;
     this.mode = mode;
     this.role = role;
     this.chapter = mode === 'story' && panel === 'briefing' ? this.objective(role) : chapter;
@@ -179,7 +172,6 @@ export class Academy {
     complete: () => void,
     request = '',
   ) {
-    this.launcher = false;
     this.mode = mode;
     this.role = role;
     this.chapter = mode === 'story' ? this.objective(role) : chapter;
@@ -223,6 +215,13 @@ export class Academy {
   }
   objective(role: CrewRole) {
     return campaignObjective(this.progress, role);
+  }
+  refreshProgress() {
+    try {
+      this.progress = readProgress(localStorage.getItem(ACADEMY_KEY));
+    } catch {
+      /* Keep the current record when storage cannot be read. */
+    }
   }
   fieldPracticeComplete(role: CrewRole) {
     return !!this.progress.fieldPractice?.[role];
@@ -322,6 +321,17 @@ export class Academy {
     this.render();
   }
   private act(action: string, el: HTMLElement) {
+    if (action.startsWith('learn-')) {
+      this.message = this.onLearning(action.slice(6) as LessonAction).feedback;
+      this.render();
+      return;
+    }
+    if (action === 'orientation') {
+      this.panel = 'orientation';
+      this.message = '';
+      this.render();
+      return;
+    }
     if (action === 'field-practice') {
       this.close();
       return;
@@ -329,8 +339,7 @@ export class Academy {
     if (action === 'verify-field-practice') {
       const result = this.onFieldAssignment(true);
       this.message =
-        result.error ??
-        'Station field practice verified. The shared maintenance route is open. Your curriculum assessment remains separate.';
+        result.error ?? 'Station orientation verified. Your curriculum assessment remains separate.';
       this.render();
       return;
     }
@@ -349,40 +358,8 @@ export class Academy {
       ].includes(action)
     )
       this.message = '';
-    if (action === 'resume') {
+    if (action === 'back') {
       this.close();
-      this.onResume();
-      return;
-    }
-    if (action === 'exit' || action === 'back') {
-      this.close();
-      return;
-    }
-    if (action === 'title-options' || action === 'title-play') {
-      this.launcherOptions = action === 'title-options';
-      this.render();
-      if (!this.launcherOptions)
-        this.root.querySelector<HTMLElement>('[data-academy="title-options"]')?.focus();
-      return;
-    }
-    if (action === 'role') {
-      this.role = el.dataset.value === 'hider' ? 'hider' : 'seeker';
-      this.chapter = this.nextChapter();
-      this.render();
-      this.root.querySelector<HTMLElement>(`[data-academy="role"][data-value="${this.role}"]`)?.focus();
-      return;
-    }
-    if (action === 'free' || action === 'story') {
-      this.mode = action;
-      this.chapter = this.nextChapter();
-      this.close();
-      this.onLaunch(action, this.role, this.chapter);
-      return;
-    }
-    if (action === 'challenges') {
-      this.close();
-      this.onLaunch('free', this.role, this.nextChapter());
-      this.onChallenges();
       return;
     }
     if (action === 'chapter') {
@@ -518,61 +495,56 @@ export class Academy {
       this.render();
     }
   }
-  private launcherMarkup() {
-    const resume = this.canResume();
-    let savedRole = 'Saved assignment';
-    try {
-      const saved = JSON.parse(localStorage.getItem('last-stop-space-training-v1') ?? 'null');
-      if (saved)
-        savedRole = `Saved ${saved.hider === 0 ? 'Hider' : 'Seeker'} · ${saved.training?.mode === 'story' ? 'Story Campaign' : 'Free Flight'}`;
-    } catch {
-      /* The save loader reports unreadable saves when opened. */
-    }
-    const content = this.launcherOptions
-      ? `<section class="ac-title-options" aria-labelledby="ac-options-heading">${button('title-play', 'Back to play', 'class="ac-quiet"')}${this.track()}<p class="ac-small">Standard difficulty · Quick match format</p><h2>Controls</h2><dl class="ac-title-bindings"><div><dt>WASD</dt><dd>Move</dd></div><div><dt>E</dt><dd>Interact</dd></div><div><dt>H</dt><dd>Hide</dd></div><div><dt>M</dt><dd>Map</dd></div><div><dt>F1</dt><dd>Field manual</dd></div><div><dt>F2</dt><dd>Ask a question</dd></div><div><dt>Esc</dt><dd>Back / close</dd></div></dl><p class="ac-small ac-training-note">Fictional records · ${PACK_DATE} snapshot<br/>Policy-owner review pending.</p></section>`
-      : `${resume ? `<div class="ac-saved-assignment">${button('resume', 'CONTINUE ASSIGNMENT<small>' + esc(savedRole) + '</small>', 'class="ac-primary"')}</div>` : ''}<section class="ac-new-assignment" aria-labelledby="ac-new-heading"><div class="ac-assignment-role"><h2 id="ac-new-heading">New assignment</h2><div class="ac-role-switch" role="group" aria-label="New assignment role" aria-describedby="ac-role-description">${button('role', 'SEEKER', `data-value="seeker" aria-pressed="${this.role === 'seeker'}"`)}${button('role', 'HIDER', `data-value="hider" aria-pressed="${this.role === 'hider'}"`)}</div></div><p id="ac-role-description" class="ac-role-help">${this.role === 'seeker' ? 'Follow clues. Find the hidden crew.' : 'Choose a station. Stay out of sight.'}</p><div class="ac-title-actions">${button('story', '<span>STORY CAMPAIGN</span><small>Learn through guided missions</small>', resume ? '' : 'class="ac-primary"')}${button('free', '<span>FREE FLIGHT</span><small>Explore and practice at your pace</small>')}${button('challenges', '<span>CHALLENGES</span><small>Short exercises, each with a set role</small>')}</div></section><footer class="ac-title-footer">${button('title-options', 'Training options', 'class="ac-quiet"')}${button('exit', 'Return to Last Stop', 'class="ac-quiet ac-exit"')}</footer><p class="ac-small ac-title-disclaimer">Fictional records only</p>`;
-    return `<main class="ac-game-title"><canvas class="ac-title-canvas" aria-hidden="true"></canvas><div class="ac-title-crew" aria-hidden="true"><img src="${orrbiPortrait(0)}" width="128" height="144" alt=""/><img src="${orrbiPortrait(1)}" width="128" height="144" alt=""/><img src="${orrbiPortrait(2)}" width="128" height="144" alt=""/></div><div class="ac-game-menu">${this.launcherOptions ? '<h1 class="ac-options-heading" id="ac-options-heading" tabindex="-1">Training options</h1>' : '<h1>ORRBIT<span>ACADEMY</span></h1>'}${content}</div></main>`;
-  }
-  private async renderTitleArt() {
-    const target = this.root.querySelector<HTMLCanvasElement>('.ac-title-canvas');
-    if (!target) return;
-    const image = (src: string) =>
-      new Promise<HTMLImageElement | null>((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = src;
-      });
-    const entries = Object.entries(STATION_ART);
-    const loaded = await Promise.all([
-      image('/art/space/tiles.png'),
-      ...entries.map(([, file]) => image('/art/space/station-kit/' + file)),
-    ]);
-    if (!target.isConnected || loaded.some((img) => !img)) return;
-    const art = Object.fromEntries(entries.map(([key], i) => [key, loaded[i + 1]!])) as StationArt;
-    const deck = stationDeckCanvas(orbitalDeck(), art, loaded[0]!, 0);
-    target.width = deck.width;
-    target.height = deck.height;
-    target.getContext('2d')!.drawImage(deck, 0, 0);
-    const crew = await image(ORRBI_SOURCE);
-    if (crew && target.isConnected) {
-      orrbiCrewCanvas(crew);
-      this.root.querySelectorAll<HTMLImageElement>('.ac-title-crew img').forEach((el, i) => {
-        el.src = orrbiPortrait(i);
-      });
-    }
-  }
   private body() {
     const c = CHAPTERS[this.chapter];
     let title = c.title,
       body = '';
     if (this.panel === 'briefing') {
       const ready = this.practiced.has(`${this.role}-${this.chapter}`);
-      body = `<p class="ac-chapter">Assignment ${this.chapter + 1} · ${this.role}</p><p>${esc(c.briefing)}</p><p class="ac-learning-route">Practice first. Pass the assessment to complete this assignment.</p><div class="ac-console-actions">${button('practice', ready ? 'PRACTICE AGAIN' : 'PRACTICE ASSIGNMENT', ready ? '' : 'class="ac-primary"')}${button('test', 'ASSESSMENT', ready ? 'class="ac-primary"' : '')}</div><details class="ac-study-menu"><summary>Study aids</summary><div class="ac-study-actions">${button('demo', 'Watch walkthrough', 'class="ac-quiet"')}${button('lesson', 'Read procedure', 'class="ac-quiet"')}</div></details>${this.source(c.source)}`;
+      body = `<p class="ac-chapter">Assignment ${this.chapter + 1} · ${this.role}</p><p>${esc(c.briefing)}</p><div class="ac-console-actions">${button('practice', ready ? 'PRACTICE AGAIN' : 'PRACTICE ASSIGNMENT', ready ? '' : 'class="ac-primary"')}${button('test', 'ASSESSMENT', ready ? 'class="ac-primary"' : '')}</div><details class="ac-study-menu"><summary>Study aids</summary><div class="ac-study-actions">${button('demo', 'Watch walkthrough', 'class="ac-quiet"')}${button('lesson', 'Read procedure', 'class="ac-quiet"')}</div></details>${this.source(c.source)}`;
     }
     if (this.panel === 'briefing' && this.mode === 'story' && !this.fieldPracticeComplete(this.role)) {
       const field = this.onFieldAssignment(false);
-      body = `<section class="ac-field-assignment"><p class="ac-chapter">Station field practice · no time limit</p><h3>Open a maintenance route</h3><p>Collect parts, build a bypass kit and open the shared hatch. Return to the dock terminal to verify the passage. This practices station tools; the curriculum assessment is recorded separately.</p><ol>${field.steps.map((step) => `<li class="${step.done ? 'complete' : ''}">${step.done ? '✓ ' : ''}${esc(step.label)}</li>`).join('')}</ol><div class="ac-console-actions">${button('field-practice', 'RETURN TO STATION', 'class="ac-primary"')}${button('verify-field-practice', 'VERIFY OPEN ROUTE', field.nearby && field.steps.slice(0, 4).every((step) => step.done) ? '' : 'disabled')}</div></section><details class="ac-field-study"><summary>Curriculum study &amp; assessment</summary>${body}</details>`;
+      const orientation = field.steps[0].feature === 'dock-terminal';
+      body = `<section class="ac-field-assignment"><p class="ac-chapter">${orientation ? 'ORRbit orientation' : 'Station field practice'} · no time limit</p><h3>${orientation ? 'A referral that never arrived' : 'Open a maintenance route'}</h3><p>${orientation ? 'Your colleague saved a Home Study referral, but the receiving team cannot see it. Learn the workflow, find the practice brief and complete the handoff.' : 'Build a bypass kit, open the Cargo / Crew hatch, then verify the route at the dock.'}</p><ol>${field.steps.map((step) => `<li class="${step.done ? 'complete' : ''}">${step.done ? '✓ ' : ''}${esc(step.label)}</li>`).join('')}</ol><div class="ac-console-actions">${orientation ? button('orientation', 'MEET YOUR GUIDE', 'class="ac-primary"') : ''}${button('field-practice', 'RETURN TO STATION')}${button('verify-field-practice', orientation ? 'FINISH ORIENTATION' : 'VERIFY OPEN ROUTE', field.nearby && field.steps.slice(0, 4).every((step) => step.done) ? '' : 'disabled')}</div></section><details class="ac-field-study"><summary>More lessons and assessment</summary>${body}</details>`;
+    }
+    if (this.panel === 'orientation') {
+      const lesson = this.onLearning('status');
+      const stages = [
+        [
+          '1 · Open the referral',
+          'Your ORRBI guide opens a fictional Home Study referral in ICCM. The form is ready for the worked example.',
+          'Draft',
+        ],
+        [
+          '2 · Save the referral',
+          'Save keeps the record. Its status is Not sent; the receiving team has not received the referral.',
+          'Not sent',
+        ],
+        [
+          '3 · Send the referral',
+          'The guide selects Send Home Study Referral. Sending is a separate action from saving.',
+          'Pending',
+        ],
+        [
+          '4 · Verify the handoff',
+          'The guide checks Pending and reviews the notification recipients. Your turn: read A-104 in the Archive, then try the Operations computer.',
+          'Pending · recipients checked',
+        ],
+      ];
+      const stage = stages[lesson.demo];
+      title = 'Your ORRBI training guide';
+      body = `<div class="ac-instructor"><img src="${orrbiPortrait(1)}" width="64" height="72" alt="ORRBI instructor"/><p>Welcome aboard. <strong>ORRbit is a suite of connected applications.</strong> Use the App Launcher to enter the application for your task, and the Knowledge Library to find its published guidance. ICCM is one application in the suite.</p></div>${!lesson.introduced ? button('learn-introduce', 'GOT IT · BEGIN MY ORIENTATION', 'class="ac-primary"') : '<p class="ac-small">Orientation started · next: watch the worked example.</p>'}<h3>ICCM demo · saved does not mean sent</h3><p class="ac-small">Simplified practice interface · fictional Home Study record</p><article class="ac-record-demo" data-demo-step="${lesson.demo}"><header><strong>A-EXAMPLE · Home Study referral</strong><span class="ac-record-status">${stage[2]}</span></header><h4>${stage[0]}</h4><p>${stage[1]}</p><ol class="ac-demo-timeline">${['Open', 'Save', 'Send', 'Verify'].map((step, i) => `<li aria-current="${i === lesson.demo ? 'step' : 'false'}" class="${i <= lesson.demo ? 'complete' : ''}">${step}</li>`).join('')}</ol></article><div class="ac-console-actions">${lesson.demo < 3 ? button('learn-demo-next', 'SHOW NEXT ACTION', 'class="ac-primary"') : button('field-practice', 'YOUR TURN · FIND A-104', 'class="ac-primary"')}${button('learn-demo-reset', 'Replay demo', 'class="ac-quiet"')}</div>${this.source('suite')}${this.source('home')}`;
+    }
+    if (this.panel === 'practice-brief') {
+      const lesson = this.onLearning('status');
+      title = 'Knowledge Library · A-104';
+      body = `<p class="ac-chapter">Evidence for your training mission</p><h3>Why did the referral never arrive?</h3><blockquote>${PRACTICE_BRIEF}</blockquote><p>The guide distinguishes saving from sending. Take this brief to the ICCM practice computer in Operations.</p>${button('learn-read-brief', lesson.evidence ? 'BRIEF A-104 RECORDED ✓' : 'ADD A-104 TO MY MISSION', 'class="ac-primary"')}<p class="ac-small">This brief is a clue to the missing workflow step. Workshop parts are optional tools for opening maintenance shortcuts.</p>${this.source('home')}`;
+    }
+    if (this.panel === 'iccm-lab') {
+      const lesson = this.onLearning('status');
+      title = 'ICCM · your practice workstation';
+      body = `<p class="ac-chapter">Your turn · fictional record A-104</p><p>The receiving team is waiting for this Home Study referral. Choose an action, then verify the result.</p><article class="ac-record-demo"><header><strong>A-104 · Home Study referral</strong><span class="ac-record-status">${lesson.sent ? 'Pending' : 'Not sent'}</span></header><dl><div><dt>Practice brief</dt><dd>${lesson.evidence ? 'A-104 recorded · saved, never sent' : 'Find A-104 at the Archive computer'}</dd></div><div><dt>Receiving team</dt><dd>${lesson.sent ? 'Demo notification issued to the receiving team' : 'No referral notification'}</dd></div><div><dt>Verification</dt><dd>${lesson.checked ? 'Status and recipients checked ✓' : 'Not checked'}</dd></div></dl></article><div class="ac-console-actions">${button('learn-save', 'SAVE REFERRAL')}${button('learn-send', 'SEND HOME STUDY REFERRAL', `class="ac-primary" ${!lesson.evidence || lesson.sent ? 'disabled' : ''}`)}${button('learn-check', 'CHECK STATUS & RECIPIENTS')}</div>${lesson.checked ? '<p class="ac-feedback">Handoff verified. Return to the dock instructor to finish orientation.</p>' : ''}${this.source('home')}`;
     }
     if (this.panel === 'lesson') {
       title = `Field guide: ${c.station}`;
@@ -650,11 +622,12 @@ export class Academy {
     }
     if (this.panel === 'settings') {
       title = 'Terminal settings';
-      body = `<label class="ac-setting">Reduce motion<input type="checkbox" name="academy-motion" ${this.reduced ? 'checked' : ''}/></label><label class="ac-setting">Text size<select name="academy-scale">${[1, 1.2, 1.4].map((v) => `<option value="${v}" ${v === this.textScale ? 'selected' : ''}>${v * 100}%</option>`).join('')}</select></label>${this.track()}<p>WASD: move. E: interact. H: hide. M: transit map. F1: field manual. F2: ask a question. Tab and Enter operate this terminal. Escape closes it.</p><p class="ac-small">Research snapshot ${PACK_DATE}. Linked sources may require work sign-in. No live connection to work systems; no real case records.</p>`;
+      body = `<label class="ac-setting">Reduce motion<input type="checkbox" name="academy-motion" ${this.reduced ? 'checked' : ''}/></label><label class="ac-setting">Text size<select name="academy-scale">${[1, 1.2, 1.4].map((v) => `<option value="${v}" ${v === this.textScale ? 'selected' : ''}>${v * 100}%</option>`).join('')}</select></label>${this.track()}<p>WASD: move. E: use / talk. F: next target. I / 3: bag. H: hide. M: transit map. F1: field manual. F2: ask a question. Tab and Enter operate this terminal. Escape closes it.</p><p class="ac-small">Research snapshot ${PACK_DATE}. Linked sources may require work sign-in. No live connection to work systems; no real case records.</p>`;
     }
     return { title, body };
   }
   private render() {
+    this.root.setAttribute('aria-label', 'ORRbit field training');
     if (this.panel === 'practice' || this.panel === 'demo') {
       const key = `${this.role}-${this.chapter}-${this.panel}`;
       const draft = { step: this.step, answer: this.practiceAnswer, hint: this.hint };
@@ -665,36 +638,38 @@ export class Academy {
       }
     }
     this.root.classList.toggle('ac-reduced', this.reduced);
-    this.root.classList.toggle('ac-launcher', this.launcher);
     this.root.style.setProperty('--ac-scale', String(this.textScale));
-    if (this.launcher) {
-      this.root.innerHTML = this.launcherMarkup();
-      void this.renderTitleArt();
-    } else {
-      const { title, body } = this.body();
-      const selected =
-        this.panel === 'files'
-          ? 'log'
-          : ['ask', 'log', 'settings'].includes(this.panel)
-            ? this.panel
-            : 'briefing';
-      const focused = ['practice', 'demo', 'test', 'result'].includes(this.panel);
-      this.root.innerHTML = `<div class="ac-console-shade"><section class="ac-console ${this.panel === 'transmission' || focused ? 'ac-decision' : ''} ${focused ? 'ac-task' : ''}" aria-label="${esc(title)}"><header><h2 tabindex="-1"><img class="pocket-window-crew" src="${orrbiPortrait()}" alt="" width="26" height="30"/>${esc(title)}</h2>${button('back', this.panel === 'transmission' && this.practiceAnswer !== true ? 'CANCEL' : 'CLOSE')}</header>${
-        this.panel === 'transmission'
-          ? '<div class="ac-decision-status">Game paused</div>'
-          : focused
-            ? `<div class="ac-decision-nav">${button('briefing', 'Back to mission', 'class="ac-quiet"')}<span class="ac-pause-state">Game paused</span></div>`
-            : `<nav class="ac-terminal-tabs" aria-label="Training sections">${[
-                ['briefing', 'MISSION'],
-                ['ask', 'ASK'],
-                ['log', 'RECORD'],
-                ['settings', 'SETTINGS'],
-              ]
-                .map(([action, label]) => button(action, label, `aria-pressed="${selected === action}"`))
-                .join('')}<span class="ac-pause-state">Game paused</span></nav>`
-      }<div class="ac-console-body">${this.message ? `<p class="ac-notice" role="status">${esc(this.message)}</p>` : ''}${body}</div></section></div>`;
-    }
-    this.root.querySelector<HTMLElement>('.ac-options-heading, h2')?.focus({ preventScroll: true });
+    const { title, body } = this.body();
+    const selected =
+      this.panel === 'files'
+        ? 'log'
+        : ['ask', 'log', 'settings'].includes(this.panel)
+          ? this.panel
+          : 'briefing';
+    const focused = [
+      'practice',
+      'demo',
+      'test',
+      'result',
+      'orientation',
+      'practice-brief',
+      'iccm-lab',
+    ].includes(this.panel);
+    this.root.innerHTML = `<div class="ac-console-shade"><section class="ac-console ${this.panel === 'transmission' || focused ? 'ac-decision' : ''} ${focused ? 'ac-task' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2 tabindex="-1"><img class="pocket-window-crew" src="${orrbiPortrait()}" alt="" width="26" height="30"/>${esc(title)}</h2>${button('back', '<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 aria-hidden=true><path d="m6 6 12 12M18 6 6 18"/></svg>', 'class="icon-button" aria-label="Close training"')}</header>${
+      this.panel === 'transmission'
+        ? '<div class="ac-decision-status">Game paused</div>'
+        : focused
+          ? `<div class="ac-decision-nav">${button('briefing', 'Back to mission', 'class="ac-quiet"')}<span class="ac-pause-state">Game paused</span></div>`
+          : `<nav class="ac-terminal-tabs" aria-label="Training sections">${[
+              ['briefing', 'MISSION'],
+              ['ask', 'MANUAL'],
+              ['log', 'PROGRESS'],
+              ['settings', 'SETTINGS'],
+            ]
+              .map(([action, label]) => button(action, label, `aria-pressed="${selected === action}"`))
+              .join('')}<span class="ac-pause-state">Game paused</span></nav>`
+    }<div class="ac-console-body">${this.message ? `<p class="ac-notice" role="status">${esc(this.message)}</p>` : ''}${body}</div></section></div>`;
+    this.root.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
     if (!this.root.contains(document.activeElement))
       this.root.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   }
@@ -706,8 +681,7 @@ export class Academy {
       b = p.buttons[1]?.pressed;
     if ((a || b) && !this.padHeld) {
       if (b) {
-        if (this.launcher && this.launcherOptions) this.act('title-play', this.root);
-        else this.close();
+        this.close();
       } else (document.activeElement as HTMLElement)?.click();
     }
     this.padHeld = !!(a || b);

@@ -3,6 +3,11 @@ import { authoredCrewAtlas } from './orrbi';
 import { ORRBI_ROLES, type OrrbiRole } from './orrbi-roles';
 
 export const STATION_CREW_SOURCE = '/art/space/orrbi/station-roles.png';
+let stationSource: CanvasImageSource | undefined;
+export function stationCrewImage(source?: CanvasImageSource): CanvasImageSource {
+  if (source) stationSource = source;
+  return (stationSource ??= authoredStationCrewAtlas());
+}
 
 /** Clothing follows the same facing, lean and crouch as the source shell. */
 function uniform(c: CanvasRenderingContext2D, role: OrrbiRole, dir: number, pose: string, frame: number) {

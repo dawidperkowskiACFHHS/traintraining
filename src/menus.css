@@ -970,6 +970,7 @@ details[open] > summary::before {
   flex-direction: column;
   gap: 18px;
 }
+#overlay .setup-fields { display: contents; }
 #overlay .setup-section {
   display: grid;
   grid-template-columns: 124px minmax(0, 1fr);

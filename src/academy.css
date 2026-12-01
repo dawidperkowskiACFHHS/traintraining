@@ -156,11 +156,6 @@
   letter-spacing: 1px;
   margin-top: 12px;
 }
-.ac-role-help {
-  color: #c4d0db;
-  max-width: 42ch;
-  font-size: 0.9em;
-}
 .ac-learning-route {
   color: #bfcedb;
   font-size: 0.9em;
@@ -201,24 +196,6 @@
   font-size: 0.8em;
   color: #adc7d8;
   margin-bottom: 6px;
-}
-.ac-role-switch {
-  display: flex;
-  gap: 7px;
-  margin: 20px 0;
-}
-.ac-role-switch button {
-  flex: 1;
-  font-family: Cartridge, monospace;
-  font-size: 20px;
-  text-align: center;
-  background: #162333;
-  color: #b2c0cf;
-}
-.ac-role-switch button[aria-pressed='true'] {
-  border-color: #d3a221;
-  color: #eabc32;
-  background: #41371e;
 }
 .ac-track {
   display: flex;
@@ -619,10 +596,6 @@
   }
 }
 @media (max-height: 850px) {
-  .ac-role-help {
-    font-size: 14px;
-    margin-bottom: 12px;
-  }
   .ac-game-title {
     padding-block: 12px;
     align-items: safe center;
@@ -636,9 +609,6 @@
   .ac-game-menu h1 span {
     font-size: 22px;
     margin-top: 8px;
-  }
-  .ac-role-switch {
-    margin: 16px 0;
   }
   .ac-console-shade {
     padding: 12px;
@@ -655,6 +625,9 @@
 }
 
 .training-open :is(.masthead, .game-layout, #space-minimap, #space-equipment, #space-evidence) {
+  visibility: hidden;
+}
+.training-open #overlay {
   visibility: hidden;
 }
 

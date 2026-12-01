@@ -1,10 +1,24 @@
-# Last Stop
+# Horizon Discovery
+
+**Horizon Discovery** brings **ORRbit Academy** and **Last Stop** together in one game. Each mode has its own start and continue choices on the shared main menu; Last Stop's **New journey** opens setup directly. Settings, Fullscreen and Credits are shared. Both modes return to the same main menu and keep separate saves.
+
+The shared loading screen, browser/install/Windows icons and compact translucent menu use one handheld-era Earth/rail/orbit identity. The pixel backdrop favors charcoal, plum, orange and forest greens over blue, with an ACF wordmark integrated into a roof sign. Run `npm run assets:icons` to regenerate the icon sizes and pixel wordmark, then `npm run assets:menu` to rebake the backdrop after artwork changes. The main menu loads independently; renderer and scene initialization wait until play begins.
+
+Academy's primary path is now **The missing handoff**: one hub, three fixed ICCM rooms, nine encounters, Pip the space otter, lessons, a mission journal, and a separate save/resume slot. Complete and verify a prepared fictional referral, then try a different record independently. Classic and earlier Academy records keep their own slots. See [the playable release and its content boundaries](docs/ACADEMY_ADVENTURE.md).
+
+The adventure uses WASD/arrows or left stick to walk, E/A to use, F/RB to cycle targets, J for the journal, H/F1 for Pip, M for the map, and Escape/Start for the menu. Its scenarios, evidence, assistance status, and room progress save in a distinct adventure slot.
+
+The following match-oriented station details describe retained previous-practice options. Those decks use the journey seed to vary room spans, hull sizes, side modules, route connections and left/right arrangement. Wall switches sit beside pressure doors. Idle hands are empty; collected parts appear only during transfer and remain in the Bag. Alloy and wire are optional materials for a maintenance shortcut. They are not required for the new orientation.
+
+Academy interactions use **E / controller A** for the highlighted object or person. Click a nearby object to use it; clicking a farther visible object walks toward it. **F / RB** cycles nearby targets without opening a menu; Shift+F cycles back. Collecting, assembly, switching, searching and conversation have short physical feedback. **I or 3** opens the Bag with actual carried parts, their sources and the bypass-kit recipe. Collect alloy and wire, assemble at the Workshop, then use the kit on the shared Cargo / Crew maintenance hatch. Parts persist through saves and travel, and reset for the next hiding turn.
+
+The Academy shuttle has a visible hull, cockpit and properly sized cabin seats, with actual passengers boarding, sitting and disembarking on their real journey clock. The deck map is on the left and curses on the right, matching classic play. Stamina, objectives and tools stack without overlap; Investigation and Training use compact pause-style windows with optional detail.
 
 Academy decks have eight working ORRBI residents: pilot, civilian, trader, security officer, engineer, medic, botanist and dockworker. Each has a directional uniform, recognizable equipment, job-specific conversations and reachable work/break routines. Walk close to see their job and press E to talk. Nearby equipment keeps its own interaction priority when it is closer.
 
 The Academy station repair brings a smaller working deck, quieter steel surfaces, native machinery sprites, an authored pixel crew atlas, clearer role/objective controls and a route-focused Star atlas. Use the fabricator for a noisy masking cycle, repair the relay stand, or take a galley refreshment to recover stamina.
 
-New Story records begin with untimed station field practice: collect parts, assemble a bypass kit, open the shared maintenance hatch and verify it at the dock terminal. Curriculum assessment remains separate. Radio clues and prepared truthful replies now follow the normal game flow without unrelated quiz interruptions. Earlier academic progress and ongoing saved assignments are preserved.
+Earlier Story records retain their untimed maintenance assignment. New records begin with the ORRbit and ICCM orientation described above. Curriculum assessment remains separate. Radio clues and prepared truthful replies use the normal game flow without unrelated quiz interruptions. Earlier academic progress and ongoing saved assignments are preserved.
 
 The hiding-turn clarity update adds a compact **Hiding plan** with card choices, reachable cover routes and nearby exit states. Danger distinguishes town arrival, audible movement, nearby inspection, witnessed entry and direct sight. Capture results explain the cause and show recent route/evidence events. Classic replies are ready to send immediately. Cards use town-style pixel vignettes and labeled rules; Investigation groups its questions and keeps current evidence visible. The map uses closer traveler markers, stronger route selection and optional route preferences. Search time labels distinguish elapsed and remaining time; fast-forward is highlighted. **Settings → General → Show player marker** controls the foot ring. Existing saves keep their stored town layouts; new towns have broader, district-specific waterway bends.
 
@@ -12,7 +26,7 @@ The Academy station update adds tapered ORRBI silhouettes, full side faces and p
 
 In Academy, **V** opens appearance settings with six accessory choices. Sprint stamina appears during use and recovery; exhausted crew can sprint again at 25%. Procedure practice resumes its saved step by role and chapter. Classic and Academy saves remain separate, with named Continue actions on the title screen.
 
-Choose **ORRbit Academy** on the title screen for **ORRbit Field Operations**, a space-station adaptation of the existing walking, hiding, pursuit, cards, deduction and scheduled-travel game. **Free Flight** offers open practice; **Story Campaign** adds ten chapters, four learning tracks and separate seeker/hider mastery. Walk the station corridors, conceal yourself in cargo cover, find the crew and board orbital shuttles. Field terminals provide sourced questions, demonstrations, practice and assessments. Sensor requests and hider replies retain the shared clue and card rules; curriculum work stays in the field manual. Press **F1** for the field manual and **F2** to ask a question. Orbital matches, classic matches and training records save separately.
+**Start training** opens Story Campaign with ten chapters, four learning tracks and separate seeker/hider mastery. **Explore the stations** opens Free Flight. After orientation, walk the station corridors, conceal yourself in cargo cover, find the crew and board orbital shuttles. Field terminals provide sourced questions, demonstrations, practice and assessments. Sensor requests and hider replies retain the shared clue and card rules; curriculum work stays in the field manual. Press **F1** for the field manual and **F2** to ask about ORRbit. Orbital matches, classic matches and training records save separately.
 
 The bundled Academy pack is a **November 27, 2026 research snapshot, pending policy-owner review**. It uses fictional records and simplified workflow simulations. Questions search the included guidance locally; there is no live work-system connection or unrestricted policy-generating model. A practice qualification covers the selected lessons and roles, not all ORR policy or official certification. See [Academy content and verification contract](docs/ACADEMY.md) and [space asset sources](public/art/space/ART-SOURCES.md). The orbital cast preserves the supplied ORRBI reference silhouettes and uses an authored pixel atlas with six shell-color variants. The earlier equipment illustrations and tile atlas can be recreated with `node scripts/make-space-sprites.mjs`.
 
@@ -60,11 +74,15 @@ npm run preview         # serve the production build
 npm run test:browser     # browser interaction tests; start npm run dev first
 npm run audit:stealth   # cover coverage, isolated captures and sprint measurements
 npm run assets:icons    # export browser, install, touch and Windows icons
+npm run assets:menu     # bake the shared title artwork without runtime generation
+npm run profile:startup -- current --play # cold production startup profile (port 5191)
 npm run assets          # regenerate the 24 bundled original card illustrations
 npm run format          # format project source and documentation
 ```
 
 Browser tests use installed Microsoft Edge. On another platform change `channel: 'msedge'` in `playwright.config.ts` to a locally installed Chrome channel, or remove `channel` and run `npx playwright install chromium`.
+
+For repeatable startup measurements, first run `npm run build` and `npm run preview -- --port 5191 --strictPort`. Then run `npm run profile:startup -- current --play`; it records three cold production runs with 4× CPU throttling under `artifacts/performance/`. `STARTUP_PROFILE_URL` selects another preview address; `PLAYWRIGHT_EXECUTABLE_PATH` can specify the browser executable. `node scripts/verify-startup.mjs` separately checks offline reload/play and desktop keepalive at that address.
 
 ## Play
 

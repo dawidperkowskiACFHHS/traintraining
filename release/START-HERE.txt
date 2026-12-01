@@ -1,8 +1,10 @@
-LAST STOP — 1.1.0 RELEASE CANDIDATE
+ORRBIT ACADEMY & LAST STOP — 1.1.0 RELEASE CANDIDATE
 
 1. Extract the complete zip to a folder.
 2. Double-click Last Stop.exe. No Node, npm or terminal is needed.
-3. Choose Learn to play for a playable introduction, or New journey.
+3. Choose ORRbit Academy for space training or Last Stop for railway hide-and-seek.
+   Start training meets ORRBI. New journey begins Last Stop setup.
+   Each game's Continue choice resumes its own save from the shared main menu.
 
 Requires 64-bit Windows with Microsoft Edge and .NET Framework 4.8.
 The launcher serves only bundled game files on 127.0.0.1:53621.
