@@ -363,7 +363,7 @@ export class AcademyAdventure {
     }
     this.announce(outcome.text);
     this.save();
-    this.render();
+    this.render(this.decisionFeedback);
   }
   private cue(kind: string) {
     if (!this.state.settings.sound) return;
@@ -1298,7 +1298,7 @@ export class AcademyAdventure {
   }
   private settingsMarkup() {
     const p = this.state.settings;
-    return `<fieldset><legend>Text size</legend><div class="av-actions">${[1, 1.2, 1.4].map((v) => `<label class="av-setting"><input type="radio" name="av-text" data-setting="textScale" value="${v}" ${p.textScale === v ? 'checked' : ''}/>${Math.round(v * 100)}%</label>`).join('')}</div></fieldset>
+    return `<div class="av-pause-actions">${btn('close', 'Resume', '', 'class="av-primary"')}${btn('map', 'Station map')}${btn('journal', 'Journal')}</div><fieldset><legend>Text size</legend><div class="av-actions">${[1, 1.2, 1.4].map((v) => `<label class="av-setting"><input type="radio" name="av-text" data-setting="textScale" value="${v}" ${p.textScale === v ? 'checked' : ''}/>${Math.round(v * 100)}%</label>`).join('')}</div></fieldset>
       <div class="av-settings">${(
         [
           ['reducedMotion', 'Reduced motion'],
@@ -1313,7 +1313,7 @@ export class AcademyAdventure {
         )
         .join('')}</div>
       <fieldset><legend>Pip’s suggestions</legend>${(['automatic', 'ask-only'] as const).map((value) => `<label class="av-setting"><input type="radio" data-setting="suggestions" name="av-suggestions" value="${value}" ${p.suggestions === value ? 'checked' : ''}/>${value === 'automatic' ? 'Automatic suggestions' : 'Ask only'}</label>`).join('')}</fieldset>
-      <p>Move: WASD / arrows / left stick · Use: E / A · Cycle target: F / RB · Journal: J · Help: H / F1 · Map: M · Menu: Escape / Start. In windows use Tab or D-pad; Enter / A selects, B closes.</p>
+      <details class="av-controls"><summary>Controls</summary><p>Move: WASD / arrows / left stick · Use: E / A · Cycle target: F / RB · Journal: J · Help: H / F1 · Map: M · Menu: Escape / Start. In windows use Tab or D-pad; Enter / A selects, B closes.</p></details>
       <div class="av-actions">${btn('export', 'Export save')}${btn('journal', 'Record files', 'records')}${btn('title', 'Main menu')}${btn('restart', 'New adventure', '', 'class="av-quiet"')}</div>${document.querySelector('.update-banner') ? `<div class="av-menu-update"><p>A game update is ready. Your adventure will be saved before restarting.</p>${btn('install-update', 'Save and restart to update')}</div>` : ''}`;
   }
   private mapMarkup() {
@@ -1373,12 +1373,12 @@ export class AcademyAdventure {
       case 'transfer':
         return `<p>Facilitator-only transfer probe. Use D-429 after the lesson without instruction or answer-revealing help. This record is excluded from ordinary play and practice generation.</p><p>Observe identification, Save/Send reasoning, completion, and verification. Ask the learner to explain their evidence. Export the adventure action record afterward.</p>${btn('transfer-start', 'Begin facilitated D-429 probe', '', 'class="av-primary"')}`;
       case 'restart':
-        return `<p>Start over in this adventure slot?</p><p class="av-small">Your current adventure will be replaced. Classic and previous Academy records keep their own saves.</p><div class="av-options">${btn('close', 'Keep playing', '', 'class="av-primary"')}${btn('export', 'Export current adventure')}${btn('restart-confirm', 'Start new adventure', '', 'class="av-quiet"')}</div>`;
+        return `<p>This replaces your current Academy progress.</p><div class="av-confirm-actions">${btn('close', 'Keep playing', '', 'class="av-primary"')}${btn('restart-confirm', 'Start new adventure', '', 'class="av-danger"')}</div>`;
       default:
         return '';
     }
   }
-  private render() {
+  private render(revealCorrection = false) {
     if (!this.active) return;
     const s = this.state;
     this.root.style.setProperty('--av-scale', String(s.settings.textScale));
@@ -1388,7 +1388,11 @@ export class AcademyAdventure {
     this.hud.inert = !!s.view.panel;
     const prior = this.panel.querySelector<HTMLElement>(':focus'),
       focusKey = prior?.dataset.av,
-      focusValue = prior?.dataset.value;
+      focusValue = prior?.dataset.value,
+      settingKey = prior?.dataset.setting;
+    const previousScroll = this.panel.querySelector('.av-screen-' + s.view.panel)
+      ? (this.panel.querySelector('.av-dialog-body')?.scrollTop ?? 0)
+      : 0;
     const inputName = prior instanceof HTMLInputElement ? prior.name : undefined,
       inputValue = prior instanceof HTMLInputElement ? prior.value : undefined;
     if (!s.view.panel) {
@@ -1426,11 +1430,11 @@ export class AcademyAdventure {
       map: s.location === 'hub' ? 'Flight control' : 'ICCM station',
       history: 'Previous assignments',
       transfer: 'Facilitated transfer probe',
-      restart: 'New adventure',
+      restart: 'Start a new adventure?',
     };
     this.panel.className = `av-panel-host ${conversation ? 'av-host-dialogue' : panel === 'restart' ? 'av-host-confirm' : panel === 'task' ? 'av-host-workbench' : 'av-host-reader'}`;
     const feedback =
-      this.feedback && !['pilot', 'help'].includes(panel)
+      this.feedback && !['pilot', 'help', 'settings', 'restart', 'map'].includes(panel)
         ? `<div class="av-feedback ${this.decisionFeedback ? 'av-correction' : ''}" role="status"><p>${esc(this.feedback)}</p>${this.recovery ? btn('recover', { record: 'Open case files', target: 'Return to confirmed target', status: 'Inspect current status', brief: 'Read the brief', notifications: 'Inspect notification evidence' }[this.recovery], this.recovery) : this.decisionFeedback ? btn('resume-task', 'Keep working', '', 'class="av-text-button"') : ''}</div>`
         : '';
     let body = this.bodyMarkup();
@@ -1450,10 +1454,26 @@ export class AcademyAdventure {
         : panel === 'lesson'
           ? btn('sources', 'Sources')
           : '';
-    this.panel.innerHTML = `<section class="av-dialog av-screen-${panel}" role="dialog" aria-modal="true" aria-labelledby="av-dialog-title"><header><h2 id="av-dialog-title" tabindex="-1">${esc(titles[panel] ?? 'Case file')}</h2>${btn('close', 'Back <kbd>Esc / B</kbd>', '', 'aria-label="Close window" class="av-window-close"')}</header>${progress}<div class="av-dialog-body">${body}</div>${learning ? `<footer><span>${panel === 'task' ? 'Fictional practice · 17 Nov 2026' : 'Offline learning resource'}</span><div>${tools}</div></footer>` : ''}${this.offer && panel === 'task' ? `<aside class="av-inline-nudge">Pip can point you to the next control. ${btn('offer-help', 'Ask Pip')}${btn('decline', 'No thanks')}</aside>` : ''}</section>`;
+    this.panel.innerHTML = `<section class="av-dialog av-screen-${panel}" role="dialog" aria-modal="true" aria-labelledby="av-dialog-title"><header><h2 id="av-dialog-title" tabindex="-1">${esc(titles[panel] ?? 'Case file')}</h2>${panel === 'restart' ? '' : btn('close', 'Close <kbd>Esc / B</kbd>', '', 'aria-label="Close window" class="av-window-close"')}</header>${progress}<div class="av-dialog-body">${body}</div>${learning ? `<footer><span>${panel === 'task' ? 'Fictional practice · 17 Nov 2026' : 'Offline learning resource'}</span><div>${tools}</div></footer>` : ''}${this.offer && panel === 'task' ? `<aside class="av-inline-nudge">Pip can point you to the next control. ${btn('offer-help', 'Ask Pip')}${btn('decline', 'No thanks')}</aside>` : ''}</section>`;
+    const dialog = this.panel.querySelector('.av-dialog')!,
+      scrollBody = dialog.querySelector<HTMLElement>('.av-dialog-body')!;
+    const taskAction = panel === 'task' ? scrollBody.querySelector(':scope > .av-task-action') : null;
+    if (taskAction) dialog.insertBefore(taskAction, dialog.querySelector('footer'));
+    scrollBody.scrollTop = previousScroll;
+    // A new correction is the last item in the reader. Reveal it without moving
+    // the window, the fixed decision row or the learner's keyboard focus.
+    if (revealCorrection && scrollBody.querySelector('.av-correction'))
+      scrollBody.scrollTop = scrollBody.scrollHeight;
     if (focusKey)
       [...this.panel.querySelectorAll<HTMLElement>('[data-av]')]
         .find((n) => n.dataset.av === focusKey && n.dataset.value === focusValue)
+        ?.focus({ preventScroll: true });
+    else if (settingKey)
+      [...this.panel.querySelectorAll<HTMLElement>('[data-setting]')]
+        .find(
+          (n) =>
+            n.dataset.setting === settingKey && (!(n instanceof HTMLInputElement) || n.value === inputValue),
+        )
         ?.focus({ preventScroll: true });
     else if (inputName)
       [...this.panel.querySelectorAll<HTMLInputElement>('input')]

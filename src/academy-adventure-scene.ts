@@ -26,6 +26,7 @@ import { FIELD_COURSES } from './academy-field-training';
 import { ACADEMY_STATION_ART, academyMaterial, type AcademyStationArt } from './academy-station-kit';
 import { ACADEMY_PLANETS } from './academy-planets';
 import { advanceAdventureStride } from './academy-adventure-animation';
+import { adventureCameraView } from './academy-adventure-camera';
 
 const WORLD_LINES: Partial<Record<EncounterId, [string, string]>> = {
   H01: ['pilot', 'ICCM clearance set. Shuttle 01 is ready.'],
@@ -79,7 +80,6 @@ export class AdventureScene extends Phaser.Scene {
   private walkFrame = 0;
   private previousPet?: Point;
   private petStride = 0;
-  private worldBounds = { x: 0, y: 0, w: 288, h: 266 };
   private effect: { kind: string; id: EncounterId; until: number; origin: Point } | null = null;
   private fieldAward = false;
   private fieldUntil = 0;
@@ -157,8 +157,8 @@ export class AdventureScene extends Phaser.Scene {
       .text(0, 0, '', {
         fontFamily: 'Atkinson',
         fontSize: '5px',
-        color: '#24364b',
-        backgroundColor: '#f3f6e9',
+        color: '#e4eff0',
+        backgroundColor: '#111f35',
         padding: { x: 4, y: 3 },
         wordWrap: { width: 91 },
       })
@@ -305,30 +305,6 @@ export class AdventureScene extends Phaser.Scene {
       .setOrigin(0.5, 0.16)
       .setScale(0.5)
       .setDepth(400);
-    let minX = t.width,
-      maxX = 0,
-      minY = t.height,
-      maxY = 0;
-    for (let y = 0; y < t.height; y++)
-      for (let x = 0; x < t.width; x++)
-        if (t.hull?.[y * t.width + x]) {
-          minX = Math.min(minX, x);
-          maxX = Math.max(maxX, x + 1);
-          minY = Math.min(minY, y);
-          maxY = Math.max(maxY, y + 1);
-        }
-    this.cameras.main.setBounds(
-      minX * 16 - 8,
-      minY * 16 - 8,
-      (maxX - minX) * 16 + 16,
-      (maxY - minY) * 16 + 42,
-    );
-    this.worldBounds = {
-      x: minX * 16 - 8,
-      y: minY * 16 - 8,
-      w: (maxX - minX) * 16 + 16,
-      h: (maxY - minY) * 16 + 42,
-    };
   }
   update() {
     if (!this.crew || !this.pet) return;
@@ -342,32 +318,11 @@ export class AdventureScene extends Phaser.Scene {
     const t = this.visualDeck!;
     if (t !== this.deck()) syncDoors(t, s, 0.05);
     const camera = this.cameras.main,
-      split = this.scale.width >= 1300 && s.view.panel === 'task';
-    const top = Math.max(
-      70,
-      Math.ceil(document.querySelector('.av-top')?.getBoundingClientRect().bottom ?? 58) + 12,
-    );
-    const bottom = Math.max(
-      125,
-      Math.ceil(document.querySelector('.av-bottom')?.getBoundingClientRect().height ?? 0) + 36,
-    );
-    camera.setViewport(
-      0,
-      top,
-      split ? Math.floor(this.scale.width * 0.29) : this.scale.width,
-      Math.max(160, this.scale.height - top - bottom),
-    );
-    camera.setZoom(this.scale.width < 650 ? 2 : 3);
+      view = adventureCameraView(this.scale.width, this.scale.height, s.player);
+    camera.setViewport(view.x, view.y, view.width, view.height);
+    camera.setZoom(view.zoom);
     camera.useBounds = false;
-    const b = this.worldBounds,
-      halfW = camera.width / camera.zoom / 2,
-      halfH = camera.height / camera.zoom / 2;
-    camera.centerOn(
-      b.w <= halfW * 2 ? b.x + b.w / 2 : Phaser.Math.Clamp(s.player.x * 16, b.x + halfW, b.x + b.w - halfW),
-      b.h <= halfH * 2
-        ? b.y + b.h / 2
-        : Phaser.Math.Clamp(s.player.y * 16 - 8, b.y + halfH, b.y + b.h - halfH),
-    );
+    camera.centerOn(view.centerX, view.centerY);
     camera.roundPixels = true;
     const consoleObject = s.view.panel === 'task' ? this.taskObject(s.view.task) : undefined;
     const working =
@@ -616,8 +571,9 @@ export class AdventureScene extends Phaser.Scene {
         calm = s.settings.reducedMotion,
         spaceX = t.width * 16 + 650,
         spaceY = 200;
-      camera.setViewport(0, 65, this.scale.width, Math.max(200, this.scale.height - 180));
+      camera.setViewport(0, 0, this.scale.width, this.scale.height);
       if (phase === 'flight') {
+        camera.setZoom(this.scale.width < 650 ? 2 : 4);
         camera.useBounds = false;
         camera.centerOn(spaceX, spaceY);
         for (let i = 0; i < 80; i++) {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { adventureCameraView } from '../src/academy-adventure-camera';
 import {
   adventureDeck,
   adventureTemplates,
@@ -83,5 +84,29 @@ describe('planted animation', () => {
     expect(blocked.phase).toBe(fast);
     expect(blocked.frame).toBe(0);
     expect(advanceAdventureStride(fast, -1)).toEqual(blocked);
+  });
+});
+
+describe('player framing', () => {
+  it('uses the complete screen and integer source pixels without fitting the hull or reserving blank bands', () => {
+    for (const [width, height] of [
+      [1440, 1000],
+      [1874, 1018],
+      [880, 700],
+      [480, 800],
+    ]) {
+      for (const player of [
+        { x: 8.5, y: 11.5 },
+        { x: 10.5, y: 6.5 },
+        { x: 27.5, y: 14.5 },
+      ]) {
+        const v = adventureCameraView(width, height, player);
+        expect([v.x, v.y, v.width, v.height]).toEqual([0, 0, width, height]);
+        expect(Number.isInteger(v.zoom / 2)).toBe(true);
+        expect(v.zoom).toBeGreaterThanOrEqual(4);
+        expect(v.centerX).toBe(player.x * 16);
+        expect(v.centerY).toBe(player.y * 16 - 6);
+      }
+    }
   });
 });

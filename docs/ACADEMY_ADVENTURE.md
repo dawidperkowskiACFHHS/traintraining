@@ -59,7 +59,7 @@ Click Pip or use the nearby Talk prompt for portrait dialogue with Our goal, Hin
 
 The [flight-control presentation guide](ACADEMY_PRESENTATION.md) defines the handheld-era frames, task terminals, bottom dialogue, small confirmations, native furnishings and doors. Assessment status appears where learning occurs; ordinary menus omit repeated learning footers. Routine completions return to the deck with a world acknowledgment; mistakes retain the task and selections. Readable body text, visible keyboard/controller focus, 100–140% text, and named journal sections remain available. Procedure sequencing needs no drag. Evidence transfer, Send acknowledgment, and verified dispatch have distinct small visual/audio cues. Reduced motion uses settled poses and text; routine actions have no shake, hit-stop, flash, or input lock. Sound honors existing mute and UI/master volume preferences.
 
-Workstations use paper case files with navy frames and blue commands. Compact dialogue, pause and replacement windows fit their content. The task body scrolls internally at enlarged sizes; current state and final actions remain reachable. Reference controls are secondary. A ready application update appears only inside the paused menu during Academy, saving before restart. The visible Skip intro button remains removed.
+Workstations use centered dark navy terminal windows, pale text and amber primary commands. A full-screen camera follows ORRBI at integer 3×/2× source-pixel scale, without side splits or reserved blank bands. Opening a window preserves this framing. Compact dialogue, pause and replacement windows fit their content. The task body scrolls internally at enlarged sizes; current state and final actions remain reachable. Reference controls are secondary. A ready application update appears only inside the paused menu during Academy, saving before restart. The visible Skip intro button remains removed.
 
 ## Implementation map
 
@@ -68,6 +68,7 @@ Workstations use paper case files with navy frames and blue commands. Compact di
 | `src/academy-adventure-content.ts` | Bundled planning pack, dated review metadata, complete scenario binding |
 | `src/academy-adventure-state.ts` | Mission, assessment, inspection, assistance, retry, save validation, travel |
 | `src/academy-adventure-world.ts` | Fixed room templates, shared routes, door connections, furniture footprints, approaches, reserved residents, pet parking and clearance validation |
+| `src/academy-adventure-camera.ts` | Full-screen player framing at integer source-pixel scale |
 | `src/academy-adventure-scene.ts` | Phaser presentation, native fixtures/crew, occlusion, pet frames, feedback |
 | `src/academy-adventure-art.ts` / `academy-adventure-travel.ts` | Cohesive furnishings, original doors/shuttle, seated cabin and presentation derived from the saved journey clock |
 | `src/academy-station-kit.ts` / `academy-planets.ts` | Pinned SS14 frames with shared material ramps; local PixelPlanets landmarks bound consistently to destinations |

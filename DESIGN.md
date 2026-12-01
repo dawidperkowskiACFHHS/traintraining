@@ -132,6 +132,8 @@ The HUD retains elapsed survival and adds remaining search time. Practice is nam
 
 ## Academy presentation contract
 
+The first playable adventure follows [the current flight-control presentation guide](docs/ACADEMY_PRESENTATION.md): centered dark navy terminals, pale text, amber commands and compact portrait dialogue. Its full-screen camera follows ORRBI at native integer pixel scale. Windows never create a side viewport, change the zoom, or reserve blank bands above/below the world. Reading areas scroll independently of the final action row. Restart is one short consequence and two choices; export stays in the pause menu. Existing station assets, learning rules and save boundaries remain authoritative.
+
 Keep Phaser 4.2.1 and the shared authoritative movement, evidence and travel simulation. Academy uses one 32-pixel source grid, a tapered capsule shell in every direction, a broad three-quarter side face, planted foot contacts and small direction-aware accessories. Cosmetics never change collision, visibility or hiding thresholds. The Workshop is the furnished visual standard.
 
 Use real sliding pressure doors in both orientations and a distinct dock airlock. Physical clearance and sight follow the panels; planners can request an operable closed door, while sealed locked, unpowered or blocked doors deny entry. Occupancy holds existing clearance and never unlocks a sealed door from outside. Sound originates at the actual door and retains the actual opener.

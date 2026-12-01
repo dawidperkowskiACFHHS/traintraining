@@ -101,8 +101,8 @@ test('uses world Pip dialogue and a small safe restart command window', async ({
   await resumeSeed(page, s);
   await expect(page.locator('[data-av=use]')).toBeDisabled();
   await expect(page.locator('[data-av=use]')).toContainText('set destination at flight control');
-  // At the fixed launch camera, Pip is two native cells to the right of the player.
-  await page.locator('#adventure-world canvas').click({ position: { x: 790, y: 638 } });
+  // The full-screen camera follows ORRBI; Pip starts two cells to the right at native 3x art scale.
+  await page.locator('#adventure-world canvas').click({ position: { x: 912, y: 492 } });
   await expect(page.locator('.av-host-dialogue .av-screen-help')).toBeVisible();
   await expect(page.locator('.av-pip-portrait')).toBeVisible();
   await expect(page.locator('.av-pip-speech')).toContainText('mission console');
@@ -168,7 +168,14 @@ test('resumes a reduced-motion arrival and retains task controls after a mistake
   await expect(page.locator('[data-av=confirm]')).toBeVisible();
   const confirmBox = await page.locator('[data-av=confirm]').boundingBox();
   const bodyBox = await page.locator('.av-dialog-body').boundingBox();
-  expect(confirmBox!.y + confirmBox!.height).toBeLessThanOrEqual(bodyBox!.y + bodyBox!.height + 1);
+  const dialogBox = await dialog(page).boundingBox();
+  expect(dialogBox!.x).toBeGreaterThanOrEqual(10);
+  expect(dialogBox!.x + dialogBox!.width).toBeLessThanOrEqual(870);
+  const correctionBox = await page.locator('.av-correction').boundingBox();
+  expect(correctionBox!.y).toBeGreaterThanOrEqual(bodyBox!.y);
+  expect(correctionBox!.y + correctionBox!.height).toBeLessThanOrEqual(bodyBox!.y + bodyBox!.height);
+  expect(confirmBox!.y).toBeGreaterThanOrEqual(bodyBox!.y + bodyBox!.height - 1);
+  expect(confirmBox!.y + confirmBox!.height).toBeLessThanOrEqual(dialogBox!.y + dialogBox!.height);
   await page.screenshot({ path: testInfo.outputPath('retained-correction-880-140.png') });
   const journey = freshAdventure();
   decide(journey, 'H01', 'choice', 'iccm');
