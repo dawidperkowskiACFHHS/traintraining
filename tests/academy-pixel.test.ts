@@ -103,7 +103,7 @@ describe('player framing', () => {
         const v = adventureCameraView(width, height, player);
         expect([v.x, v.y, v.width, v.height]).toEqual([0, 0, width, height]);
         expect(Number.isInteger(v.zoom / 2)).toBe(true);
-        expect(v.zoom).toBeGreaterThanOrEqual(4);
+        expect(v.zoom).toBe(width < 650 ? 2 : 4);
         expect(v.centerX).toBe(player.x * 16);
         expect(v.centerY).toBe(player.y * 16 - 6);
       }

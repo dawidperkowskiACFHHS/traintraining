@@ -8,7 +8,7 @@ export function adventureCameraView(width: number, height: number, player: Point
     y: 0,
     width,
     height,
-    zoom: width >= 1200 && height >= 760 ? 6 : 4,
+    zoom: width < 650 ? 2 : 4,
     centerX: player.x * 16,
     centerY: player.y * 16 - 6,
   };

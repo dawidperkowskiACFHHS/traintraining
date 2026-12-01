@@ -101,8 +101,8 @@ test('uses world Pip dialogue and a small safe restart command window', async ({
   await resumeSeed(page, s);
   await expect(page.locator('[data-av=use]')).toBeDisabled();
   await expect(page.locator('[data-av=use]')).toContainText('set destination at flight control');
-  // The full-screen camera follows ORRBI; Pip starts two cells to the right at native 3x art scale.
-  await page.locator('#adventure-world canvas').click({ position: { x: 912, y: 492 } });
+  // The full-screen camera follows ORRBI; Pip starts two cells to the right at native 2x art scale.
+  await page.locator('#adventure-world canvas').click({ position: { x: 848, y: 492 } });
   await expect(page.locator('.av-host-dialogue .av-screen-help')).toBeVisible();
   await expect(page.locator('.av-pip-portrait')).toBeVisible();
   await expect(page.locator('.av-pip-speech')).toContainText('mission console');

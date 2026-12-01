@@ -26,7 +26,7 @@ async function start(page: Page) {
   await page.locator('[data-academy=select-academy]').click();
   await page.locator('[data-academy=menu-new]').click();
   await expect(page.locator('#adventure-world canvas')).toHaveAttribute('aria-label', /Walkable Academy/);
-  await expect.poll(async () => (await camera(page))?.zoom).toBeGreaterThanOrEqual(4);
+  await expect.poll(async () => (await camera(page))?.zoom).toBeGreaterThanOrEqual(2);
 }
 const camera = (page: Page) => page.evaluate(() => (window as any).testAcademyView);
 async function fits(page: Page) {
@@ -51,7 +51,7 @@ for (const [width, height] of [
     await start(page);
     const before = await camera(page);
     expect([before.x, before.y, before.width, before.height]).toEqual([0, 0, width, height]);
-    expect(before.sourceScale).toBe(width >= 1200 ? 3 : 2);
+    expect(before.sourceScale).toBe(width < 650 ? 1 : 2);
     await page.screenshot({ path: info.outputPath('play.png') });
     await page.keyboard.press('Escape');
     await expect(page.locator('.av-screen-settings')).toBeVisible();
@@ -83,7 +83,7 @@ test('opens a centered workstation without shrinking or moving the world', async
   await expect(page.locator('.av-screen-task')).toBeVisible({ timeout: 15000 });
   await fits(page);
   const during = await camera(page);
-  expect([during.x, during.y, during.width, during.height, during.zoom]).toEqual([0, 0, 1440, 1000, 6]);
+  expect([during.x, during.y, during.width, during.height, during.zoom]).toEqual([0, 0, 1440, 1000, 4]);
   await page.screenshot({ path: info.outputPath('workstation.png') });
   await page.keyboard.press('Escape');
   expect(await camera(page)).toEqual(during);

@@ -1,5 +1,11 @@
 # Verification and current limits
 
+## Academy camera distance · November 30, 2026
+
+Player feedback found the 3× native-pixel desktop view too close. Station play now uses 2× source pixels on desktop and 1× below 650px width, showing more room while retaining crisp pixel edges, player following and unchanged framing when windows open. UI sizing stays independent of the world camera.
+
+Six focused rules checks and five rendered browser scenarios pass. They cover desktop/compact/phone framing, centered windows at 140% text, stable camera state and direct Pip clicking. The production build passes and refreshes all 157 offline files. Desktop and phone captures were visually inspected: [desktop](../artifacts/camera-balance/academy-interface-keeps-a--31e41--screen-camera-at-1440x1000/play.png), [phone](../artifacts/camera-balance/academy-interface-keeps-a--de7c3-ll-screen-camera-at-480x800/play.png). This supersedes the earlier 3×/2× framing below; the broader gameplay/offline results remain from the preceding interface pass.
+
 ## Academy space interface correction · November 30, 2026
 
 The supplied recording and the playable build were inspected before editing. Pale task panels, a side-docked workstation, a shrinking world viewport and duplicated restart commands were the observed problems. Academy now uses centered navy terminal windows, steel/cyan pixel frames, amber commands and compact lower portrait dialogue. The full-screen camera follows ORRBI at integer 3×/2× source pixels and stays unchanged when windows open. Reading areas scroll independently of the final action row; new corrections become visible without moving keyboard focus. Settings retain focus and reading position after changes. Restart has one consequence sentence and two choices, with export in the pause menu.
