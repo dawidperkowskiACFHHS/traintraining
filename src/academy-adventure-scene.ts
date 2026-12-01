@@ -59,7 +59,6 @@ export class AdventureScene extends Phaser.Scene {
   private crew?: Phaser.GameObjects.Sprite;
   private pet?: Phaser.GameObjects.Sprite;
   private shuttle?: Phaser.GameObjects.Image;
-  private cabin?: Phaser.GameObjects.Image;
   private marks?: Phaser.GameObjects.Graphics;
   private fx?: Phaser.GameObjects.Graphics;
   private hatch?: Phaser.GameObjects.Graphics;
@@ -145,7 +144,6 @@ export class AdventureScene extends Phaser.Scene {
         this.stationArt!,
       ),
     );
-    this.cabin = this.add.image(0, 0, 'adventure-cabin').setScale(0.5).setDepth(400).setVisible(false);
     this.crew = this.add.sprite(0, 0, 'adventure-crew').setOrigin(0.5, 0.92).setScale(0.5);
     this.pet = this.add.sprite(0, 0, 'pip-atlas').setOrigin(0.5, 0.94).setScale(0.5);
     this.sky = this.add.graphics().setDepth(-30);
@@ -560,11 +558,11 @@ export class AdventureScene extends Phaser.Scene {
       dock = { x: t.platform.x * 16, y: t.platform.y * 16 };
     h.clear();
     this.shuttle!.setVisible(true)
+      .setTexture('adventure-shuttle')
       .setOrigin(0.5, 0.16)
       .setAlpha(1)
       .setPosition(dock.x, dock.y + 23)
       .setRotation(0);
-    this.cabin!.setVisible(false);
     let hatchOpen = s.location === 'hub' && !s.completed.includes('H01') ? 0 : 1;
     if (journey) {
       const { phase, progress: p } = journey,
@@ -582,22 +580,17 @@ export class AdventureScene extends Phaser.Scene {
             y = spaceY - 170 + ((i * 53) % 340);
           this.sky!.fillStyle(i % 4 ? 0x6c8ba2 : 0xd9e5dc).fillRect(x, y, i % 4 ? 1 : 2, 1);
         }
-        this.shuttle!.setOrigin(0.5, 0.5)
-          .setPosition(spaceX, spaceY - 18)
-          .setRotation(Math.PI / 2);
-        this.shuttle!.setVisible(false);
-        this.cabin!.setVisible(true).setPosition(spaceX - 30, spaceY - 18);
+        this.shuttle!.setTexture('adventure-cabin')
+          .setOrigin(0.5, 0.5)
+          .setPosition(spaceX - 30, spaceY - 18);
         const flame = calm ? 12 : 14 + (Math.floor(p * 20) % 5);
-        g.fillStyle(0x407da0).fillRect(spaceX - 93 - flame, spaceY - 17, flame, 5);
-        g.fillStyle(0x69c5b1).fillRect(spaceX - 91 - flame / 2, spaceY - 16, flame / 2, 2);
+        g.fillStyle(0x407da0).fillRect(spaceX - 90 - flame, spaceY - 17, flame, 5);
+        g.fillStyle(0x69c5b1).fillRect(spaceX - 88 - flame / 2, spaceY - 16, flame / 2, 2);
       } else if (phase === 'departing' || phase === 'arriving') {
         const k = phase === 'departing' ? p : 1 - p,
           eased = k * k * (3 - 2 * k);
         hatchOpen = 0;
-        if (!calm)
-          this.shuttle!.setPosition(dock.x + eased * 100, dock.y + 23 + eased * 70).setRotation(
-            (eased * Math.PI) / 2,
-          );
+        if (!calm) this.shuttle!.setPosition(dock.x + eased * 100, dock.y + 23 + eased * 70);
         else this.shuttle!.setAlpha(1 - k * 0.7);
         camera.useBounds = false;
         camera.centerOn(dock.x + (calm ? 0 : eased * 50), dock.y - 15 + (calm ? 0 : eased * 35));

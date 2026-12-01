@@ -381,113 +381,48 @@ export function academyDoorAtlas() {
   return canvas;
 }
 
+/** One personnel ferry: the cabin view reveals its interior without changing the hull. */
 export function academyShuttleCanvas() {
-  const { canvas, c, r } = surface(128, 112),
+  const { canvas, r } = surface(256, 128),
     p = DECK_COLORS;
-  const poly = (points: number[][], color: string) => {
-    c.fillStyle = color;
-    c.beginPath();
-    points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-    c.closePath();
-    c.fill();
-  };
-  poly(
-    [
-      [9, 90],
-      [15, 59],
-      [33, 46],
-      [40, 28],
-      [51, 17],
-      [77, 17],
-      [89, 28],
-      [96, 46],
-      [114, 59],
-      [120, 90],
-      [91, 88],
-      [83, 100],
-      [45, 100],
-      [37, 88],
-    ],
-    p.ink,
-  );
-  poly(
-    [
-      [13, 85],
-      [20, 62],
-      [37, 52],
-      [44, 32],
-      [54, 21],
-      [74, 21],
-      [85, 32],
-      [92, 52],
-      [110, 62],
-      [116, 85],
-      [88, 83],
-      [79, 95],
-      [49, 95],
-      [40, 83],
-    ],
-    p.edge,
-  );
-  poly(
-    [
-      [21, 78],
-      [28, 64],
-      [43, 58],
-      [49, 77],
-    ],
-    p.wall,
-  );
-  poly(
-    [
-      [107, 78],
-      [100, 64],
-      [85, 58],
-      [79, 77],
-    ],
-    p.wall,
-  );
-  r(40, 54, 48, 36, p.wall);
-  r(45, 56, 38, 28, '#657f94');
-  r(48, 59, 32, 2, p.light);
-  poly(
-    [
-      [48, 35],
-      [55, 27],
-      [73, 27],
-      [80, 35],
-      [78, 48],
-      [50, 48],
-    ],
-    p.ink,
-  );
-  poly(
-    [
-      [51, 36],
-      [57, 30],
-      [71, 30],
-      [77, 36],
-      [75, 44],
-      [53, 44],
-    ],
-    p.teal,
-  );
-  r(63, 30, 2, 15, p.light);
-  r(51, 41, 25, 2, '#407da0');
-  r(53, 65, 22, 15, p.ink);
-  r(55, 67, 18, 11, p.shadow);
-  r(57, 69, 14, 1, p.edge);
-  for (const x of [29, 87]) {
-    r(x, 79, 12, 23, p.ink);
-    r(x + 2, 78, 8, 20, p.blue);
-    r(x + 3, 81, 6, 5, p.light);
+  r(12, 25, 211, 80, p.ink);
+  r(8, 37, 230, 56, p.ink);
+  r(16, 21, 197, 7, p.light);
+  r(13, 29, 210, 70, p.edge);
+  r(20, 37, 194, 56, p.shadow);
+  // Dorsal docking collar stays aligned with the station's pressure hatch.
+  r(116, 5, 24, 22, p.ink);
+  r(119, 8, 18, 16, p.edge);
+  r(122, 9, 12, 15, p.shadow);
+  r(119, 8, 3, 5, p.orange);
+  r(134, 8, 3, 5, p.teal);
+  for (const x of [29, 79, 129, 179]) {
+    r(x, 29, 29, 12, p.ink);
+    r(x + 2, 31, 25, 7, '#397a91');
+    r(x + 3, 31, 16, 1, p.light);
   }
-  r(48, 86, 32, 4, p.orange);
-  r(51, 88, 26, 2, '#a07a51');
-  r(16, 75, 11, 2, p.light);
-  r(101, 75, 11, 2, p.light);
-  r(44, 51, 4, 3, p.red);
-  r(80, 51, 4, 3, p.teal);
+  // Short stepped cockpit and compact pods give the ferry a broad civilian profile.
+  r(222, 40, 12, 50, p.wall);
+  r(234, 49, 10, 32, p.edge);
+  r(244, 57, 8, 17, p.ink);
+  r(225, 43, 6, 24, p.ink);
+  r(226, 45, 4, 18, p.teal);
+  for (const x of [28, 174]) {
+    r(x, 99, 39, 13, p.ink);
+    r(x + 2, 100, 34, 5, p.blue);
+    r(x + 4, 100, 28, 2, p.teal);
+  }
+  // The closed cabin roof is the only area replaced by the occupied interior.
+  r(35, 44, 187, 46, p.wall);
+  for (const x of [42, 100, 158]) {
+    r(x, 48, 48, 37, p.shadow);
+    r(x + 2, 50, 44, 31, '#657f94');
+    r(x + 4, 51, 39, 2, p.edge);
+    r(x + 4, 75, 39, 3, p.blue);
+  }
+  r(38, 92, 167, 3, p.orange);
+  r(19, 46, 14, 40, p.ink);
+  r(21, 48, 10, 35, p.wall);
   return canvas;
 }
 
@@ -500,26 +435,9 @@ export function academyCabinCanvas(
 ) {
   const { canvas, c, r } = surface(256, 128),
     p = DECK_COLORS;
-  r(12, 25, 211, 80, p.ink);
-  r(8, 37, 230, 56, p.ink);
-  r(16, 21, 197, 7, p.light);
-  r(13, 29, 210, 70, p.edge);
-  r(20, 37, 194, 56, p.shadow);
-  r(23, 75, 185, 17, '#435c70');
-  for (const x of [29, 79, 129, 179]) {
-    r(x, 29, 29, 12, p.ink);
-    r(x + 2, 31, 25, 7, '#397a91');
-    r(x + 3, 31, 16, 1, p.light);
-  }
-  // A stepped pointed cockpit and two compact engine pods preserve the docked craft.
-  r(222, 40, 12, 50, p.wall);
-  r(234, 49, 10, 32, p.edge);
-  r(244, 57, 8, 17, p.ink);
-  for (const x of [28, 174]) {
-    r(x, 99, 39, 13, p.ink);
-    r(x + 2, 100, 34, 5, p.blue);
-    r(x + 4, 100, 28, 2, p.teal);
-  }
+  c.drawImage(academyShuttleCanvas(), 0, 0);
+  r(35, 44, 187, 46, p.shadow);
+  r(35, 75, 177, 15, p.floor);
   for (const x of [48, 106, 179]) {
     c.drawImage(kit.shuttleSeat, 0, 0, 32, 32, x - 6, 53, 44, 32);
     r(x - 5, 78, 42, 7, p.wall);
@@ -540,7 +458,5 @@ export function academyCabinCanvas(
   r(212, 51, 9, 28, p.ink);
   r(213, 53, 6, 11, p.teal);
   r(213, 68, 6, 3, p.orange);
-  r(19, 46, 14, 40, p.ink);
-  r(21, 48, 10, 35, p.wall);
   return canvas;
 }

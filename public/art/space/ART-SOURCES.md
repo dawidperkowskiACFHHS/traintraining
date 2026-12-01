@@ -36,6 +36,8 @@ atlas-backdrop.png is an original generated pixel-art environment created for th
 
 ## Shuttle art
 
+The first playable Academy adventure uses the personnel ferry authored in `src/academy-adventure-art.ts`. Its docked exterior and occupied cabin are drawn from the same 256×128 hull, retaining the docking collar, glazing, cockpit, stripe and engine pods; only an interior panel changes. One scene image presents it through boarding, departure, flight, arrival and disembarkation. Existing ORRBI/Pip pixels and the pinned SS14 shuttle seat remain in use with their existing attribution and licenses. No new external asset is introduced.
+
 `src/shuttle-art.ts` authors the original docked craft and cutaway cabin directly on the pixel canvas. Swept wings, engines, hull, glazing, cabin furniture and console are code-native project artwork. Passenger and pilot drawings reuse the shipped ORRBI crew and station-role pixels. No new external art, runtime downloads or third-party licenses were introduced.
 
 ## Carried parts and interactions

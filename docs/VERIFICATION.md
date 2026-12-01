@@ -1,5 +1,13 @@
 # Verification and current limits
 
+## Academy shuttle identity · November 30, 2026
+
+Baseline boarding/flight captures confirmed two unrelated ship drawings: a winged docked craft and a long passenger cabin in flight. The Academy ferry now has one shared 256×128 hull and one rendered scene image. Docking, departure and arrival use its closed cabin; flight reveals the occupied interior. Outline, dorsal docking collar, windows, cockpit, amber stripe, engine pods, scale and orientation stay consistent. The collar aligns with the existing pressure hatch. ORRBI/Pip seats and source artwork retain their existing assets and attribution.
+
+`npm test` passes all 361 checks in 41 files. `npm run build` passes with Phaser 4.2.1 and 157 offline files. Four distinct targeted browser scenarios pass: desktop and compact/reduced-motion identity checks across all six presentation states; the existing two-direction boarding/flight/resume scenario; and production network-disconnected flight, journal save/resume and arrival. Pixel comparisons find zero silhouette differences and zero changed exterior pixels; the 8,004 changed pixels are confined to the cabin interior. The compact flight HUD bounds also pass. Existing engine-chunk warning and human hardware/playtest limits remain as documented below.
+
+Evidence: [baseline boarding](../artifacts/shuttle-identity/before/academy-adventure-plays-th-cea81-boarding-at-the-destination/boarding-world.png), [baseline flight](../artifacts/shuttle-identity/before/academy-adventure-plays-th-cea81-boarding-at-the-destination/flight-world.png), [shared hull comparison](../artifacts/shuttle-identity/same-hull.png), [docked](../artifacts/shuttle-identity/docked.png), [in flight](../artifacts/shuttle-identity/flight.png), [compact flight](../artifacts/shuttle-identity/phone-flight.png). Local screenshots remain excluded from version control by the existing artifact rules.
+
 ## Academy camera distance · November 30, 2026
 
 Player feedback found the 3× native-pixel desktop view too close. Station play now uses 2× source pixels on desktop and 1× below 650px width, showing more room while retaining crisp pixel edges, player following and unchanged framing when windows open. UI sizing stays independent of the world camera.
